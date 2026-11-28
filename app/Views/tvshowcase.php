@@ -478,6 +478,12 @@
                 </div>
                 <div id="clock-date-full" class="text-[10px] font-medium text-slate-500">1 Jan 2026</div>
             </div>
+
+            <!-- TV Auto-Fit / Zoom Control -->
+            <button id="btn-zoom-toggle" onclick="cycleZoomMode()" class="ml-2 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200/80 transition flex items-center gap-1 shadow-xs" title="Sesuaikan Skala Tampilan TV">
+                <i class="ri-aspect-ratio-line text-xs text-indigo-600"></i>
+                <span id="label-zoom-mode">Auto Fit</span>
+            </button>
         </div>
 
         <!-- Stats Cards Row -->
@@ -2228,6 +2234,72 @@
                 textSpan.classList.add('text-slate-800');
             }
         }
+
+        // ==============================================================
+        // SMART TV AUTO-FIT SCALING ENGINE
+        // ==============================================================
+        const ZOOM_MODES = ['auto', '100%', '85%', '75%'];
+        let currentZoomIndex = 0;
+
+        function applyZoom(mode) {
+            const labelEl = document.getElementById('label-zoom-mode');
+            const targetDesignH = 960;
+            const targetDesignW = 1920;
+            const winH = window.innerHeight;
+            const winW = window.innerWidth;
+
+            let finalZoom = 1;
+
+            if (mode === 'auto') {
+                if (winH < targetDesignH || winW < targetDesignW) {
+                    const scaleH = winH / targetDesignH;
+                    const scaleW = winW / targetDesignW;
+                    finalZoom = Math.max(0.60, Math.min(1.0, Math.min(scaleH, scaleW)));
+                } else {
+                    finalZoom = 1;
+                }
+                if (labelEl) labelEl.textContent = `Auto (${Math.round(finalZoom * 100)}%)`;
+            } else if (mode === '100%') {
+                finalZoom = 1;
+                if (labelEl) labelEl.textContent = '100%';
+            } else if (mode === '85%') {
+                finalZoom = 0.85;
+                if (labelEl) labelEl.textContent = '85%';
+            } else if (mode === '75%') {
+                finalZoom = 0.75;
+                if (labelEl) labelEl.textContent = '75%';
+            }
+
+            if ('zoom' in document.documentElement.style) {
+                document.documentElement.style.zoom = finalZoom;
+            } else {
+                document.body.style.transform = finalZoom === 1 ? '' : `scale(${finalZoom})`;
+                document.body.style.transformOrigin = 'top center';
+            }
+        }
+
+        function cycleZoomMode() {
+            currentZoomIndex = (currentZoomIndex + 1) % ZOOM_MODES.length;
+            const mode = ZOOM_MODES[currentZoomIndex];
+            localStorage.setItem('tv_kbm_zoom_mode', mode);
+            applyZoom(mode);
+        }
+
+        function initZoomEngine() {
+            const savedMode = localStorage.getItem('tv_kbm_zoom_mode') || 'auto';
+            const foundIdx = ZOOM_MODES.indexOf(savedMode);
+            currentZoomIndex = (foundIdx >= 0) ? foundIdx : 0;
+            applyZoom(ZOOM_MODES[currentZoomIndex]);
+        }
+
+        window.addEventListener('resize', () => {
+            if (ZOOM_MODES[currentZoomIndex] === 'auto') {
+                applyZoom('auto');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', initZoomEngine);
+        initZoomEngine();
     </script>
 </body>
 

@@ -181,6 +181,50 @@
             font-family: 'Noto Naskh Arabic', 'Amiri', serif;
             direction: rtl;
         }
+
+        /* Responsive Compact Mode for TV / High-DPI Screens (Height <= 850px) */
+        @media (max-height: 850px) {
+            body {
+                padding: 0.75rem !important;
+                gap: 0.75rem !important;
+            }
+            header .w-28 {
+                width: 5.75rem !important;
+                height: 5.25rem !important;
+                padding: 0.5rem !important;
+            }
+            header .text-3xl {
+                font-size: 1.5rem !important;
+            }
+            header .glass-clock-block {
+                width: 3.25rem !important;
+                height: 3.25rem !important;
+            }
+            header .glass-clock-block span {
+                font-size: 1.75rem !important;
+            }
+            .col-span-3 > div:first-child {
+                height: 8.5rem !important;
+                padding: 1rem !important;
+            }
+            .col-span-3 > div:last-child {
+                padding: 1rem !important;
+            }
+            .my-6 {
+                margin-top: 0.5rem !important;
+                margin-bottom: 0.5rem !important;
+            }
+            .mb-6 {
+                margin-bottom: 0.5rem !important;
+            }
+            footer {
+                min-height: 44px !important;
+                padding: 0.35rem 1.5rem !important;
+            }
+            #quote-container {
+                font-size: 1rem !important;
+            }
+        }
     </style>
 </head>
 
@@ -251,6 +295,12 @@
                 <div id="clock-day" class="text-xs font-bold text-slate-700 uppercase tracking-wide leading-none">AHAD</div>
                 <div id="clock-date-full" class="text-[10px] font-medium text-slate-500">1 Jan 2026</div>
             </div>
+
+            <!-- TV Auto-Fit / Zoom Control -->
+            <button id="btn-zoom-toggle" onclick="cycleZoomMode()" class="ml-2 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200/80 transition flex items-center gap-1 shadow-xs" title="Sesuaikan Skala Tampilan TV">
+                <i class="ri-aspect-ratio-line text-xs text-indigo-600"></i>
+                <span id="label-zoom-mode">Auto Fit</span>
+            </button>
         </div>
 
         <!-- Stats Cards Row -->
@@ -802,7 +852,7 @@
                         </div>
                     `;
                 } else {
-                    html = '<div class="grid grid-cols-2 gap-4 h-full content-start">';
+                    html = '<div class="grid grid-cols-2 grid-rows-3 gap-3 h-full min-h-0">';
 
                     slide.items.forEach(item => {
                         let statusText = '';
@@ -835,20 +885,20 @@
                         const profilePic = p.profile_picture || 'https://ui-avatars.com/api/?name='+encodeURIComponent(p.nama_display)+'&background=F3F4F6&color=1F2937';
 
                         html += `
-                            <div class="flex flex-col justify-between p-4 rounded-3xl border ${borderClass} shadow-sm transition-all duration-300 h-28 relative">
+                            <div class="flex flex-col justify-between p-3.5 rounded-2xl border ${borderClass} shadow-sm transition-all duration-300 h-full min-h-0 relative">
                                 <div class="flex items-start justify-between">
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1.5">
                                             <span class="text-xs font-black px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm font-mono">${item.kelas}</span>
                                             ${oralBadge}
                                         </div>
-                                        <h3 class="text-sm font-extrabold text-slate-800 truncate mt-1.5 leading-tight">${item.mapel}</h3>
-                                        ${item.mapel_ar ? `<span class="text-xs text-slate-400 font-semibold arabic-text mt-0.5 block" dir="rtl">${item.mapel_ar}</span>` : ''}
+                                        <h3 class="text-sm font-extrabold text-slate-800 truncate mt-1 leading-tight">${item.mapel}</h3>
+                                        ${item.mapel_ar ? `<span class="text-[11px] text-slate-400 font-semibold arabic-text mt-0.5 block" dir="rtl">${item.mapel_ar}</span>` : ''}
                                     </div>
                                 </div>
-                                <div class="flex items-center justify-between border-t border-slate-50 pt-2 mt-auto">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <img src="${profilePic}" alt="${p.nama_display}" class="w-6 h-6 rounded-full object-cover border border-slate-100">
+                                <div class="flex items-center justify-between border-t border-slate-50 pt-1.5 mt-auto">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <img src="${profilePic}" alt="${p.nama_display}" class="w-5 h-5 rounded-full object-cover border border-slate-100">
                                         <span class="text-[10px] font-bold text-slate-500 truncate max-w-[120px]">${p.nama_display}</span>
                                     </div>
                                     <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide flex items-center ${statusColor}">
@@ -893,6 +943,75 @@
             rotateQuote();
             quotesInterval = setInterval(rotateQuote, 12000);
         }
+
+        // ==============================================================
+        // SMART TV AUTO-FIT SCALING ENGINE
+        // ==============================================================
+        const ZOOM_MODES = ['auto', '100%', '85%', '75%'];
+        let currentZoomIndex = 0;
+
+        function applyZoom(mode) {
+            const labelEl = document.getElementById('label-zoom-mode');
+            const targetDesignH = 960;
+            const targetDesignW = 1920;
+            const winH = window.innerHeight;
+            const winW = window.innerWidth;
+
+            let finalZoom = 1;
+
+            if (mode === 'auto') {
+                // Di Smart TV (DPR 1.5x / viewport 720p / browser zoom default),
+                // sesuaikan zoom dokumen agar 100% pas satu layar tanpa scroll vertikal
+                if (winH < targetDesignH || winW < targetDesignW) {
+                    const scaleH = winH / targetDesignH;
+                    const scaleW = winW / targetDesignW;
+                    finalZoom = Math.max(0.60, Math.min(1.0, Math.min(scaleH, scaleW)));
+                } else {
+                    finalZoom = 1;
+                }
+                if (labelEl) labelEl.textContent = `Auto (${Math.round(finalZoom * 100)}%)`;
+            } else if (mode === '100%') {
+                finalZoom = 1;
+                if (labelEl) labelEl.textContent = '100%';
+            } else if (mode === '85%') {
+                finalZoom = 0.85;
+                if (labelEl) labelEl.textContent = '85%';
+            } else if (mode === '75%') {
+                finalZoom = 0.75;
+                if (labelEl) labelEl.textContent = '75%';
+            }
+
+            // Terapkan zoom CSS ke dokumen
+            if ('zoom' in document.documentElement.style) {
+                document.documentElement.style.zoom = finalZoom;
+            } else {
+                document.body.style.transform = finalZoom === 1 ? '' : `scale(${finalZoom})`;
+                document.body.style.transformOrigin = 'top center';
+            }
+        }
+
+        function cycleZoomMode() {
+            currentZoomIndex = (currentZoomIndex + 1) % ZOOM_MODES.length;
+            const mode = ZOOM_MODES[currentZoomIndex];
+            localStorage.setItem('tv_exam_zoom_mode', mode);
+            applyZoom(mode);
+        }
+
+        function initZoomEngine() {
+            const savedMode = localStorage.getItem('tv_exam_zoom_mode') || 'auto';
+            const foundIdx = ZOOM_MODES.indexOf(savedMode);
+            currentZoomIndex = (foundIdx >= 0) ? foundIdx : 0;
+            applyZoom(ZOOM_MODES[currentZoomIndex]);
+        }
+
+        window.addEventListener('resize', () => {
+            if (ZOOM_MODES[currentZoomIndex] === 'auto') {
+                applyZoom('auto');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', initZoomEngine);
+        initZoomEngine();
     </script>
 </body>
 
