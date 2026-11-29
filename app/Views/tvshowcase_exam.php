@@ -352,22 +352,22 @@
 
                     <!-- Details Stats -->
                     <div class="grid grid-cols-3 gap-2 text-center">
-                        <div class="p-2 bg-slate-50 rounded-xl">
-                            <div id="stat-total-koreksi" class="text-lg font-extrabold text-slate-800">0</div>
-                            <span class="text-[9px] font-bold text-slate-400 uppercase">Total</span>
+                        <div class="p-2.5 bg-slate-50 rounded-2xl border border-slate-100">
+                            <div id="stat-total-koreksi" class="text-2xl font-black text-slate-800">0</div>
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Total</span>
                         </div>
-                        <div class="p-2 bg-amber-50/50 border border-amber-100/50 rounded-xl">
-                            <div id="stat-proses-koreksi" class="text-lg font-extrabold text-amber-600">0</div>
-                            <span class="text-[9px] font-bold text-amber-500 uppercase">Proses</span>
+                        <div class="p-2.5 bg-amber-50/50 border border-amber-100 rounded-2xl">
+                            <div id="stat-proses-koreksi" class="text-2xl font-black text-amber-600">0</div>
+                            <span class="text-xs font-bold text-amber-500 uppercase tracking-wide">Proses</span>
                         </div>
-                        <div class="p-2 bg-emerald-50/50 border border-emerald-100/50 rounded-xl">
-                            <div id="stat-selesai-koreksi" class="text-lg font-extrabold text-emerald-600">0</div>
-                            <span class="text-[9px] font-bold text-emerald-500 uppercase">Selesai</span>
+                        <div class="p-2.5 bg-emerald-50/50 border border-emerald-100 rounded-2xl">
+                            <div id="stat-selesai-koreksi" class="text-2xl font-black text-emerald-600">0</div>
+                            <span class="text-xs font-bold text-emerald-500 uppercase tracking-wide">Selesai</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="border-t border-slate-100 pt-4 text-[10px] text-center text-slate-400 font-medium">
+                <div class="border-t border-slate-100 pt-3 text-xs text-center text-slate-400 font-medium">
                     Diperbarui otomatis secara real-time
                 </div>
             </div>
@@ -717,14 +717,14 @@
                     appData.panitia.forEach(p => {
                         if (!p) return;
                         html += `
-                            <div class="flex items-center gap-3 p-2.5 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-amber-200 transition-all duration-300">
+                            <div class="flex items-center gap-3.5 p-3 bg-white border border-slate-100 rounded-2xl shadow-xs hover:border-amber-200 transition-all duration-300">
                                 <img src="${p.profile_picture}" alt="${p.nama_display}" 
-                                     class="w-10 h-10 rounded-full object-cover border border-slate-200"
+                                     class="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs flex-shrink-0"
                                      onerror="this.src='https://ui-avatars.com/api/?name='+encodeURIComponent('${p.nama_display}')+'&background=F3F4F6&color=1F2937'">
                                 <div class="flex-1 min-w-0">
-                                    <div class="text-xs font-extrabold text-slate-800 truncate">${p.nama_display}</div>
-                                    <div class="text-[9px] font-bold text-slate-400 mt-0.5 uppercase tracking-wide flex items-center gap-1">
-                                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <div class="text-sm font-extrabold text-slate-800 truncate">${p.nama_display}</div>
+                                    <div class="text-[11px] font-bold text-slate-400 mt-0.5 uppercase tracking-wide flex items-center gap-1.5">
+                                        <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
                                         ${p.badge_text || 'Panitia'}
                                     </div>
                                 </div>
@@ -812,7 +812,7 @@
                         </div>
                     `;
                 } else {
-                    html = '<div class="grid grid-cols-2 grid-rows-3 gap-3 h-full min-h-0">';
+                    html = '<div class="grid grid-cols-2 grid-rows-3 gap-4 h-full min-h-0">';
 
                     slide.items.forEach(item => {
                         let statusText = '';
@@ -820,48 +820,49 @@
                         let borderClass = 'border-slate-100 bg-white hover:border-red-200 hover:shadow-md';
 
                         if (item.status === 'selesai') {
-                            statusText = '<i class="ri-checkbox-circle-fill text-[11px] mr-1"></i>Selesai';
-                            statusColor = 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-                            borderClass = 'border-emerald-100 bg-emerald-50/10 hover:border-emerald-200 hover:shadow-md';
+                            statusText = '<i class="ri-checkbox-circle-fill text-sm mr-1.5"></i>Selesai';
+                            statusColor = 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+                            borderClass = 'border-emerald-200 bg-emerald-50/20 hover:border-emerald-300 hover:shadow-md';
                         } else if (item.status === 'proses') {
-                            statusText = '<i class="ri-time-fill text-[11px] mr-1 animate-spin"></i>Pemeriksaan';
-                            statusColor = 'bg-amber-100 text-amber-800 border border-amber-200 pulse-proses';
-                            borderClass = 'border-amber-100 bg-amber-50/10 hover:border-amber-200 hover:shadow-md';
+                            statusText = '<i class="ri-time-fill text-sm mr-1.5 animate-spin"></i>Pemeriksaan';
+                            statusColor = 'bg-amber-100 text-amber-800 border border-amber-300 pulse-proses';
+                            borderClass = 'border-amber-200 bg-amber-50/20 hover:border-amber-300 hover:shadow-md';
                         } else {
-                            statusText = '<i class="ri-alert-fill text-[11px] mr-1"></i>Belum Mulai';
-                            statusColor = 'bg-slate-100 text-slate-700 border border-slate-200';
+                            statusText = '<i class="ri-alert-fill text-sm mr-1.5"></i>Belum Mulai';
+                            statusColor = 'bg-slate-100 text-slate-700 border border-slate-300';
+                            borderClass = 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md';
                         }
 
                         let oralBadge = '';
                         if (item.has_oral == 1) {
-                            oralBadge = '<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-indigo-50 border border-indigo-100 text-indigo-700 ml-1.5 uppercase tracking-wide">Tulis & Lisan</span>';
+                            oralBadge = '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-indigo-50 border border-indigo-200 text-indigo-700 uppercase tracking-wider">Tulis & Lisan</span>';
                         } else if (item.has_oral == 2) {
-                            oralBadge = '<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-pink-50 border border-pink-100 text-pink-700 ml-1.5 uppercase tracking-wide">Lisan</span>';
+                            oralBadge = '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-pink-50 border border-pink-200 text-pink-700 uppercase tracking-wider">Lisan</span>';
                         } else {
-                            oralBadge = '<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-slate-50 border border-slate-100 text-slate-700 ml-1.5 uppercase tracking-wide">Tulisan</span>';
+                            oralBadge = '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-slate-100 border border-slate-200 text-slate-700 uppercase tracking-wider">Tulisan</span>';
                         }
 
                         const p = item.pengajar_profile || { nama_display: item.pengajar, profile_picture: '', badge_text: 'Ust' };
                         const profilePic = p.profile_picture || 'https://ui-avatars.com/api/?name='+encodeURIComponent(p.nama_display)+'&background=F3F4F6&color=1F2937';
 
                         html += `
-                            <div class="flex flex-col justify-between p-3.5 rounded-2xl border ${borderClass} shadow-sm transition-all duration-300 h-full min-h-0 relative">
-                                <div class="flex items-start justify-between">
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-xs font-black px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm font-mono">${item.kelas}</span>
-                                            ${oralBadge}
-                                        </div>
-                                        <h3 class="text-sm font-extrabold text-slate-800 truncate mt-1 leading-tight">${item.mapel}</h3>
-                                        ${item.mapel_ar ? `<span class="text-[11px] text-slate-400 font-semibold arabic-text mt-0.5 block" dir="rtl">${item.mapel_ar}</span>` : ''}
+                            <div class="flex flex-col justify-between p-5 rounded-2xl border ${borderClass} shadow-xs transition-all duration-300 h-full min-h-0 relative">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-base font-black px-3 py-0.5 rounded-xl bg-slate-900 text-white font-mono shadow-xs">${item.kelas}</span>
+                                        ${oralBadge}
+                                    </div>
+                                    <div class="mt-2.5 flex items-baseline gap-3 flex-wrap">
+                                        <h3 class="text-2xl font-black text-slate-800 leading-tight tracking-tight">${item.mapel}</h3>
+                                        ${item.mapel_ar ? `<span class="text-xl font-bold text-slate-500 arabic-text" dir="rtl">${item.mapel_ar}</span>` : ''}
                                     </div>
                                 </div>
-                                <div class="flex items-center justify-between border-t border-slate-50 pt-1.5 mt-auto">
-                                    <div class="flex items-center gap-1.5 min-w-0">
-                                        <img src="${profilePic}" alt="${p.nama_display}" class="w-5 h-5 rounded-full object-cover border border-slate-100">
-                                        <span class="text-[10px] font-bold text-slate-500 truncate max-w-[120px]">${p.nama_display}</span>
+                                <div class="flex items-center justify-between border-t border-slate-100 pt-3 mt-auto">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <img src="${profilePic}" alt="${p.nama_display}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shadow-2xs flex-shrink-0">
+                                        <span class="text-sm font-extrabold text-slate-700 truncate max-w-[200px]">${p.nama_display}</span>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide flex items-center ${statusColor}">
+                                    <span class="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center shadow-2xs ${statusColor}">
                                         ${statusText}
                                     </span>
                                 </div>
