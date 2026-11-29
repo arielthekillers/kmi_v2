@@ -566,7 +566,7 @@ class SmartTapLogModel extends Model
         // Pengajar
         if ($effectiveTarget === 'teachers') {
             $sqlTeachers = "SELECT u.id, u.username as identifier, u.nama as name, 'teacher' as person_type,
-                                   'Pengajar / Guru' as subinfo, tp.nip, tp.gender
+                                   'Pengajar / Guru' as subinfo, tp.nip, tp.gender, tp.profile_picture as photo
                             FROM users u
                             LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
                             WHERE u.role = 'pengajar' AND u.deleted_at IS NULL AND u.is_active = 1
@@ -581,6 +581,7 @@ class SmartTapLogModel extends Model
                     'identifier' => $t['identifier'] ?: ($t['nip'] ?: '-'),
                     'subinfo' => $t['subinfo'] ?: 'Guru',
                     'gender' => $t['gender'] ?? 'L',
+                    'photo' => $t['photo'] ?? null,
                     'kelas_id' => null
                 ];
             }
@@ -619,6 +620,7 @@ class SmartTapLogModel extends Model
                     'identifier' => $s['identifier'] ?: '-',
                     'subinfo' => $s['subinfo'] ?: 'Santri',
                     'gender' => $s['gender'] ?? 'L',
+                    'photo' => null,
                     'kelas_id' => (int)$s['kelas_id']
                 ];
             }
@@ -813,9 +815,14 @@ class SmartTapLogModel extends Model
                 ];
             }
 
+            // Lewati peserta yang bebas tugas (misal guru senior/pengasuh yang dikecualikan atau tidak ada kewajiban sesi)
+            if ($kewajiban === 0) {
+                continue;
+            }
+
             $totalHadir = $countOnTime + $countLate;
-            $percentKehadiran = $kewajiban > 0 ? round(($totalHadir / $kewajiban) * 100, 1) : 100.0;
-            $percentKepatuhan = $kewajiban > 0 ? round((($totalHadir + $countPermission) / $kewajiban) * 100, 1) : 100.0;
+            $percentKehadiran = round(($totalHadir / $kewajiban) * 100, 1);
+            $percentKepatuhan = round((($totalHadir + $countPermission) / $kewajiban) * 100, 1);
             $percentTepatWaktu = $totalHadir > 0 ? round(($countOnTime / $totalHadir) * 100, 1) : 0;
 
             // Tentukan status kedisiplinan objektif (ringkas & tidak menduplikasi angka alpa/telat)
@@ -823,11 +830,7 @@ class SmartTapLogModel extends Model
             $statusLabel = 'Tertib';
             $badgeColor = 'emerald';
 
-            if ($kewajiban === 0) {
-                $statusDisiplin = 'exempted';
-                $statusLabel = 'Bebas Tugas';
-                $badgeColor = 'gray';
-            } elseif ($totalHadir === 0 && $countPermission === 0) {
+            if ($totalHadir === 0 && $countPermission === 0) {
                 $statusDisiplin = 'alpa_total';
                 $statusLabel = 'Tidak Hadir';
                 $badgeColor = 'rose';
@@ -855,16 +858,12 @@ class SmartTapLogModel extends Model
                 $sholatScore = round(($totalHadir / $wajibEfektif) * 5, 2);
             } else {
                 // Jika seluruh sesi kewajiban adalah izin sah (misal izin pulang / sakit penuh)
-                $sholatScore = ($kewajiban > 0 && $countPermission === $kewajiban) ? 5.0 : 0.0;
+                $sholatScore = ($countPermission === $kewajiban) ? 5.0 : 0.0;
             }
 
             // Standar Tengah Pondok: 3 = Good (60%)
             // 5 = Excellent (>= 4.5), 4 = Very Good (>= 3.5), 3 = Good (>= 2.5), 2 = Fair (>= 1.5), 1 = Poor (>= 0.5), 0 = Very Poor (< 0.5)
-            if ($kewajiban === 0) {
-                $sholatGradeKey = 'exempted';
-                $sholatGradeLabel = 'Bebas';
-                $sholatGradeColor = 'gray';
-            } elseif ($sholatScore >= 4.50) {
+            if ($sholatScore >= 4.50) {
                 $sholatGradeKey = 'excellent';
                 $sholatGradeLabel = 'Excellent';
                 $sholatGradeColor = 'emerald';
@@ -898,19 +897,15 @@ class SmartTapLogModel extends Model
             $summary['sum_izin_all'] += $countPermission;
             $summary['sum_alpa_all'] += $countAlpa;
 
-            if ($percentKepatuhan >= 85 && $kewajiban > 0) $summary['total_peserta_disiplin']++;
-            if ($percentKepatuhan < 85 && $kewajiban > 0) $summary['total_peserta_warning']++;
+            if ($percentKepatuhan >= 85) $summary['total_peserta_disiplin']++;
+            if ($percentKepatuhan < 85) $summary['total_peserta_warning']++;
             if ($countLate > 0) $summary['total_peserta_late']++;
             if ($countAlpa > 0) $summary['total_peserta_alpa']++;
             if ($countPermission > 0) $summary['total_peserta_izin']++;
 
-            if ($kewajiban > 0) {
-                $summary['sum_sholat_scores'] += $sholatScore;
-                if (isset($summary['count_sholat_grades'][$sholatGradeKey])) {
-                    $summary['count_sholat_grades'][$sholatGradeKey]++;
-                }
-            } else {
-                $summary['count_sholat_grades']['exempted']++;
+            $summary['sum_sholat_scores'] += $sholatScore;
+            if (isset($summary['count_sholat_grades'][$sholatGradeKey])) {
+                $summary['count_sholat_grades'][$sholatGradeKey]++;
             }
 
             $rows[] = [
@@ -921,6 +916,7 @@ class SmartTapLogModel extends Model
                 'identifier' => $p['identifier'],
                 'subinfo' => $p['subinfo'],
                 'gender' => $gender,
+                'photo' => $p['photo'] ?? null,
                 'kewajiban' => $kewajiban,
                 'wajib_efektif' => $wajibEfektif,
                 'sholat_score' => $sholatScore,
@@ -945,9 +941,9 @@ class SmartTapLogModel extends Model
         }
 
         // Summary Aggregates
-        $activeParticipantsCount = count(array_filter($rows, fn($r) => ($r['kewajiban'] ?? 0) > 0));
-        if ($activeParticipantsCount > 0) {
-            $summary['avg_sholat_score'] = round($summary['sum_sholat_scores'] / $activeParticipantsCount, 2);
+        $summary['total_target'] = count($rows);
+        if ($summary['total_target'] > 0) {
+            $summary['avg_sholat_score'] = round($summary['sum_sholat_scores'] / $summary['total_target'], 2);
         } else {
             $summary['avg_sholat_score'] = 0.0;
         }

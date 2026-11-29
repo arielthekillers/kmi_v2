@@ -1,5 +1,8 @@
 <?php
+require_once __DIR__ . '/../../../helpers/profile_helper.php';
 renderHeader("Smart Tap – Rekapitulasi & Laporan Kedisiplinan");
+$targetType = $targetType ?? 'teachers';
+
 $summary = $summary ?? [
     'total_target' => count($recap),
     'total_sesi_terselenggara' => 0,
@@ -27,6 +30,7 @@ foreach ($recap as $r) {
         'subinfo' => $r['subinfo'] ?: '-',
         'person_type' => $r['person_type'],
         'gender' => $r['gender'] ?? 'L',
+        'photo_url' => url('/' . get_profile_picture_url($r['person_id'], $r['name'], $r['photo'] ?? null)),
         'kewajiban' => (int)($r['kewajiban'] ?? 0),
         'wajib_efektif' => (int)($r['wajib_efektif'] ?? ($r['kewajiban'] ?? 0)),
         'sholat_score' => (float)($r['sholat_score'] ?? 0),
@@ -48,7 +52,61 @@ foreach ($recap as $r) {
 }
 ?>
 
+<style>
+@media print {
+    /* Print Styles: Bersih, Rapi, Cetak Seluruh Baris yang Cocok */
+    body {
+        background-color: #fff !important;
+        color: #111827 !important;
+        font-size: 11px !important;
+    }
+    .print\:hidden, nav, header, footer, aside, #sidebar, #paginationContainer {
+        display: none !important;
+    }
+    .recap-row.is-matched {
+        display: table-row !important;
+    }
+    .recap-row:not(.is-matched) {
+        display: none !important;
+    }
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+    th, td {
+        border: 1px solid #d1d5db !important;
+        padding: 6px 8px !important;
+        page-break-inside: avoid !important;
+    }
+    th {
+        background-color: #f3f4f6 !important;
+        color: #111827 !important;
+        font-weight: bold !important;
+    }
+}
+</style>
+
 <div class="py-5 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4">
+
+    <!-- Dokumen Header Resmi Khusus Cetak -->
+    <div class="hidden print:block mb-6 border-b-2 border-gray-800 pb-3">
+        <div class="flex items-start justify-between">
+            <div>
+                <h2 class="text-base font-extrabold uppercase tracking-wider text-gray-900">
+                    LAPORAN REKAPITULASI PRESENSI <?= strtoupper(($category === 'sholat' || empty($category)) ? 'SHOLAT 5 WAKTU' : ($category === 'office' ? 'KMI / KANTOR' : 'INSIDENTIL')) ?>
+                </h2>
+                <div class="text-xs text-gray-700 font-medium mt-1 space-x-2">
+                    <span><strong>Sasaran:</strong> <?= $targetType === 'teachers' ? 'Pengajar / Guru' : 'Santri' ?></span>
+                    <span>&bull;</span>
+                    <span><strong>Periode:</strong> <?= date('d M Y', strtotime($startDate)) ?> s/d <?= date('d M Y', strtotime($endDate)) ?></span>
+                </div>
+            </div>
+            <div class="text-right text-[11px] text-gray-500">
+                <div class="font-bold text-gray-800">Kulliyatu-l-Mu'allimin Al-Islamiyyah</div>
+                <div>Dicetak: <?= date('d/m/Y H:i') ?> WIB</div>
+            </div>
+        </div>
+    </div>
 
     <!-- Header Section (Ringkas, Rapi, 1 Baris Tombol Ekspor) -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 sm:p-5 rounded-xl shadow-xs border border-gray-100">
@@ -57,7 +115,7 @@ foreach ($recap as $r) {
                 <i class="ri-file-chart-line text-indigo-600"></i> Rekapitulasi &amp; Kedisiplinan
             </h1>
             <p class="text-xs text-gray-500 mt-0.5">
-                Evaluasi kehadiran presensi santri dan pengajar berbasis Smart Tap.
+                Evaluasi kehadiran presensi pengajar dan santri berbasis Smart Tap.
             </p>
         </div>
 
@@ -74,33 +132,33 @@ foreach ($recap as $r) {
         </div>
     </div>
 
-    <!-- Tab Navigasi Kategori (Sholat vs KMI vs Insidental) & Target (Santri vs Guru) -->
+    <!-- Tab Navigasi Kategori (Sholat vs KMI vs Insidental) & Target (Guru vs Santri) -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3 rounded-xl shadow-xs border border-gray-100 print:hidden">
         <!-- 1. Kategori Presensi -->
         <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold overflow-x-auto max-w-full">
-            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'sholat', 'event_id' => 'cat:sholat']))) ?>" 
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'sholat', 'event_id' => 'cat:sholat', 'target_type' => $targetType]))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'sholat' || empty($category)) ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
                 <i class="ri-time-line text-sm"></i> Presensi Sholat
             </a>
-            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'office', 'event_id' => 'cat:office']))) ?>" 
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'office', 'event_id' => 'cat:office', 'target_type' => $targetType]))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'office') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
                 <i class="ri-building-line text-sm"></i> KMI / Kantor
             </a>
-            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'incidental', 'event_id' => 'cat:incidental']))) ?>" 
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'incidental', 'event_id' => 'cat:incidental', 'target_type' => $targetType]))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'incidental') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
                 <i class="ri-calendar-event-line text-sm"></i> Insidentil
             </a>
         </div>
 
-        <!-- 2. Target Peserta (Santri vs Guru) -->
+        <!-- 2. Target Peserta (Guru vs Santri - Default Guru) -->
         <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold shrink-0">
-            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'students']))) ?>" 
-               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'students') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <i class="ri-user-smile-line text-sm"></i> Santri
-            </a>
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'teachers']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'teachers') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
                 <i class="ri-user-star-line text-sm"></i> Guru / Pengajar
+            </a>
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'students']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'students') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <i class="ri-user-smile-line text-sm"></i> Santri
             </a>
         </div>
     </div>
@@ -109,7 +167,7 @@ foreach ($recap as $r) {
     <div class="bg-white p-3 sm:p-3.5 rounded-xl shadow-xs border border-gray-100 print:hidden">
         <form method="GET" action="<?= url('/smart-tap/reports') ?>" class="flex flex-col md:flex-row md:items-center gap-2.5">
             <input type="hidden" name="category" value="<?= htmlspecialchars($category ?? 'sholat') ?>">
-            <input type="hidden" name="target_type" value="<?= htmlspecialchars($targetType ?? 'students') ?>">
+            <input type="hidden" name="target_type" value="<?= htmlspecialchars($targetType ?? 'teachers') ?>">
 
             <!-- Periode Tanggal -->
             <div class="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500">
@@ -545,17 +603,13 @@ foreach ($recap as $r) {
                                 <!-- Nama Lengkap & NIP/NIS (KLIK LANGSUNG UNTUK LIHAT MODAL DETAIL) -->
                                 <td class="py-2.5 px-3 cursor-pointer" onclick="openDetailModal('<?= $pKey ?>')" data-val="<?= htmlspecialchars($row['name'] ?? '') ?>" title="Klik untuk melihat rincian riwayat sesi">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                                            <?= $initial ?>
-                                        </div>
+                                        <img src="<?= url('/' . get_profile_picture_url($row['person_id'], $row['name'], $row['photo'] ?? null)) ?>" 
+                                             alt="<?= htmlspecialchars($row['name'] ?: 'U') ?>" 
+                                             class="w-7 h-7 rounded-full object-cover shrink-0 border border-gray-200 shadow-2xs group-hover:scale-105 transition-transform"
+                                             onerror="this.src='<?= url('/avatar.php?name=' . urlencode($row['name'] ?: 'U')) ?>'">
                                         <div class="min-w-0">
-                                            <div class="font-bold text-xs text-gray-900 group-hover:text-indigo-600 transition flex items-center gap-1.5 truncate">
+                                            <div class="font-bold text-xs text-gray-900 group-hover:text-indigo-600 transition truncate">
                                                 <?= htmlspecialchars($row['name'] ?: 'Tanpa Nama') ?>
-                                                <?php if ($alpa > 0): ?>
-                                                    <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
-                                                <?php elseif ($telat > 0 && !$isSholatMode): ?>
-                                                    <i class="ri-alarm-warning-fill text-amber-500 text-xs shrink-0" title="Ada Terlambat: <?= $telat ?>x"></i>
-                                                <?php endif; ?>
                                             </div>
                                             <div class="text-[11px] text-gray-400 font-mono tracking-tight leading-none mt-0.5">
                                                 <?= htmlspecialchars($row['identifier'] ?: '-') ?>
@@ -767,6 +821,27 @@ foreach ($recap as $r) {
                 </tbody>
             </table>
         </div>
+
+        <!-- Pagination Controls & Info Bar -->
+        <div id="paginationContainer" class="p-3 sm:p-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-500 print:hidden">
+            <div class="flex items-center gap-3">
+                <span id="paginationInfo">Menampilkan 0 - 0 dari 0 data</span>
+                <div class="flex items-center gap-1.5 border-l border-gray-200 pl-3">
+                    <span class="text-gray-400">Tampilkan:</span>
+                    <select id="pageSizeSelect" onchange="changePageSize(this.value)" class="py-1 px-2 text-xs border border-gray-200 rounded-md bg-gray-50 font-medium text-gray-700 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="25" selected>25 per halaman</option>
+                        <option value="50">50 per halaman</option>
+                        <option value="100">100 per halaman</option>
+                        <option value="-1">Tampilkan Semua</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Page Buttons -->
+            <div class="flex items-center gap-1" id="paginationNav">
+                <!-- Rendered dynamically via JS -->
+            </div>
+        </div>
     </div>
 
 </div>
@@ -782,9 +857,7 @@ foreach ($recap as $r) {
             <!-- Modal Header -->
             <div class="p-4 sm:p-5 border-b border-gray-100 flex items-start justify-between bg-gradient-to-r from-gray-50 via-white to-indigo-50/40">
                 <div class="flex items-center gap-3">
-                    <div id="modalAvatar" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white text-base font-bold flex items-center justify-center shadow-xs shrink-0">
-                        U
-                    </div>
+                    <img id="modalAvatarImg" src="" alt="Avatar" class="w-10 h-10 rounded-xl object-cover shadow-xs border border-gray-200 shrink-0" onerror="this.src='<?= url('/avatar.php?name=U') ?>'">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-base font-bold text-gray-900" id="modalName">-</h3>
@@ -930,14 +1003,19 @@ const participantDetails = <?= json_encode($modalDataMap, JSON_HEX_TAG | JSON_HE
 let currentFilterTag = 'all';
 let currentSortCol = null;
 let currentSortDir = 'asc';
+let currentPage = 1;
+let pageSize = 25;
 
 // Open Participant Detail Modal
 function openDetailModal(key) {
     const data = participantDetails[key];
     if (!data) return;
 
-    // Header info
-    document.getElementById('modalAvatar').innerText = (data.name || 'U').charAt(0).toUpperCase();
+    // Header info & profile picture
+    const avatarImg = document.getElementById('modalAvatarImg');
+    if (avatarImg) {
+        avatarImg.src = data.photo_url || `avatar.php?name=${encodeURIComponent(data.name || 'U')}`;
+    }
     document.getElementById('modalName').innerText = data.name || 'Tanpa Nama';
     document.getElementById('modalIdentifier').innerText = data.identifier || '-';
     document.getElementById('modalSubinfo').innerText = data.subinfo || '-';
@@ -1072,27 +1150,44 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Filter by Status Tab
+// Filter by Status Tab (Konsisten tanpa perubahan warna liar)
 function filterStatus(tag) {
     currentFilterTag = tag;
 
     document.querySelectorAll('.status-tab').forEach(tab => {
-        tab.className = 'status-tab px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900 transition';
+        tab.className = 'status-tab px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900 transition whitespace-nowrap';
     });
     const activeTab = document.getElementById('tab-' + tag);
     if (activeTab) {
-        activeTab.className = 'status-tab px-2.5 py-1 rounded-md bg-white text-gray-900 font-bold shadow-2xs transition';
+        activeTab.className = 'status-tab px-2.5 py-1 rounded-md bg-white text-gray-900 font-bold shadow-2xs transition whitespace-nowrap';
     }
 
+    currentPage = 1;
     applyTableFilters();
 }
 
-// Search and Filter Application
+// Ubah ukuran halaman (pagination)
+function changePageSize(val) {
+    pageSize = parseInt(val, 10);
+    currentPage = 1;
+    applyTableFilters();
+}
+
+// Berpindah halaman
+function goToPage(page) {
+    currentPage = page;
+    applyTableFilters();
+    const tableEl = document.getElementById('recapTable');
+    if (tableEl) {
+        tableEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+// Search, Filter, and Pagination Application
 function applyTableFilters() {
     const searchQuery = (document.getElementById('tableSearch')?.value || '').toLowerCase().trim();
-    const rows = document.querySelectorAll('.recap-row');
-    let visibleCount = 0;
-    let num = 1;
+    const rows = Array.from(document.querySelectorAll('.recap-row'));
+    const matchedRows = [];
 
     rows.forEach(row => {
         const rowFilters = (row.getAttribute('data-filter') || '').split(' ');
@@ -1102,24 +1197,118 @@ function applyTableFilters() {
         const matchesSearch = !searchQuery || rowSearch.includes(searchQuery);
 
         if (matchesTag && matchesSearch) {
+            row.classList.add('is-matched');
+            matchedRows.push(row);
+        } else {
+            row.classList.remove('is-matched');
+            row.style.display = 'none';
+        }
+    });
+
+    const totalMatched = matchedRows.length;
+    const countElem = document.getElementById('visibleCount');
+    if (countElem) {
+        countElem.innerText = totalMatched;
+    }
+
+    // Pagination calculations
+    const effectivePageSize = (pageSize === -1) ? totalMatched : pageSize;
+    const totalPages = effectivePageSize > 0 ? Math.ceil(totalMatched / effectivePageSize) : 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIndex = (currentPage - 1) * effectivePageSize;
+    const endIndex = Math.min(startIndex + effectivePageSize, totalMatched);
+
+    // Render paginated rows
+    matchedRows.forEach((row, idx) => {
+        const rowNum = idx + 1;
+        const numCell = row.querySelector('.row-num');
+        if (numCell) numCell.innerText = rowNum;
+
+        if (pageSize === -1 || (idx >= startIndex && idx < endIndex)) {
             row.style.display = '';
-            visibleCount++;
-            const numCell = row.querySelector('.row-num');
-            if (numCell) numCell.innerText = num++;
         } else {
             row.style.display = 'none';
         }
     });
 
-    const countElem = document.getElementById('visibleCount');
-    if (countElem) {
-        countElem.innerText = visibleCount;
+    // Update Pagination Info
+    const infoElem = document.getElementById('paginationInfo');
+    if (infoElem) {
+        if (totalMatched === 0) {
+            infoElem.innerText = 'Tidak ada data yang cocok dengan filter';
+        } else {
+            infoElem.innerText = `Menampilkan ${startIndex + 1} - ${endIndex} dari ${totalMatched} data`;
+        }
     }
+
+    // Render Navigation Buttons
+    renderPaginationButtons(totalPages);
 }
 
-document.getElementById('tableSearch')?.addEventListener('input', applyTableFilters);
+// Render dynamic pagination buttons
+function renderPaginationButtons(totalPages) {
+    const nav = document.getElementById('paginationNav');
+    if (!nav) return;
 
-// Interactive Table Column Sorter (8 Columns)
+    if (totalPages <= 1) {
+        nav.innerHTML = '';
+        return;
+    }
+
+    let html = '';
+
+    // Prev Button
+    const prevDisabled = currentPage === 1;
+    html += `<button type="button" onclick="goToPage(${currentPage - 1})" ${prevDisabled ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-gray-200 text-xs font-medium ${prevDisabled ? 'text-gray-300 cursor-not-allowed bg-gray-50' : 'text-gray-700 bg-white hover:bg-gray-50'} transition">
+        &laquo; Prev
+    </button>`;
+
+    // Page Numbers windowing (max 5 buttons)
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) {
+        startPage = Math.max(1, endPage - 4);
+    }
+
+    if (startPage > 1) {
+        html += `<button type="button" onclick="goToPage(1)" class="w-7 h-7 rounded-md border border-gray-200 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition">1</button>`;
+        if (startPage > 2) {
+            html += `<span class="px-1 text-gray-400">...</span>`;
+        }
+    }
+
+    for (let p = startPage; p <= endPage; p++) {
+        if (p === currentPage) {
+            html += `<span class="w-7 h-7 rounded-md bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">${p}</span>`;
+        } else {
+            html += `<button type="button" onclick="goToPage(${p})" class="w-7 h-7 rounded-md border border-gray-200 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition">${p}</button>`;
+        }
+    }
+
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            html += `<span class="px-1 text-gray-400">...</span>`;
+        }
+        html += `<button type="button" onclick="goToPage(${totalPages})" class="w-7 h-7 rounded-md border border-gray-200 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 transition">${totalPages}</button>`;
+    }
+
+    // Next Button
+    const nextDisabled = currentPage === totalPages;
+    html += `<button type="button" onclick="goToPage(${currentPage + 1})" ${nextDisabled ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-gray-200 text-xs font-medium ${nextDisabled ? 'text-gray-300 cursor-not-allowed bg-gray-50' : 'text-gray-700 bg-white hover:bg-gray-50'} transition">
+        Next &raquo;
+    </button>`;
+
+    nav.innerHTML = html;
+}
+
+document.getElementById('tableSearch')?.addEventListener('input', () => {
+    currentPage = 1;
+    applyTableFilters();
+});
+
+// Interactive Table Column Sorter
 function sortTable(columnIndex, type) {
     const table = document.getElementById('recapTable');
     const tbody = table.querySelector('tbody');
@@ -1153,6 +1342,24 @@ function sortTable(columnIndex, type) {
     rows.forEach(row => tbody.appendChild(row));
     applyTableFilters();
 }
+
+// Print Handler: Tampilkan seluruh baris cocok saat dialog cetak terbuka
+window.addEventListener('beforeprint', () => {
+    document.querySelectorAll('.recap-row.is-matched').forEach(row => {
+        row.style.display = '';
+    });
+});
+window.addEventListener('afterprint', () => {
+    applyTableFilters();
+});
+
+// Inisialisasi pagination pertama kali
+document.addEventListener('DOMContentLoaded', () => {
+    applyTableFilters();
+});
+// Jalankan langsung jika DOM sudah siap
+applyTableFilters();
+</script>
 </script>
 
 <?php
