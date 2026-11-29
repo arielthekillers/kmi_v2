@@ -435,7 +435,7 @@ class SmartTapLogModel extends Model
         }
 
         // Ambil daftar event aktif yang relevan untuk target (guru atau santri)
-        $sqlAllEv = "SELECT * FROM smart_tap_events WHERE is_active = 1 AND target_type IN ('all', ?)";
+        $sqlAllEv = "SELECT * FROM smart_tap_events WHERE target_type IN ('all', ?)";
         $paramsEv = [$effectiveTarget];
         if (!empty($eventId)) {
             $sqlAllEv .= " AND id = ?";
@@ -483,6 +483,10 @@ class SmartTapLogModel extends Model
         if ($today >= $startDate && $today <= $endDate) {
             $todayDow = (int)date('N');
             foreach ($eventsList as $ev) {
+                // Hanya auto-tambahkan sesi hari ini jika event sedang aktif
+                if (empty($ev['is_active'])) {
+                    continue;
+                }
                 $dows = array_map('intval', explode(',', $ev['days_of_week']));
                 if (in_array($todayDow, $dows)) {
                     $alreadyIn = false;
