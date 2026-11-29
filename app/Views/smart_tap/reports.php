@@ -76,19 +76,19 @@ foreach ($recap as $r) {
 
     <!-- Tab Navigasi Kategori (Sholat vs KMI vs Insidental) & Target (Santri vs Guru) -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3 rounded-xl shadow-xs border border-gray-100 print:hidden">
-        <!-- 1. Kategori Presensi (Fokus Utama) -->
+        <!-- 1. Kategori Presensi -->
         <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold overflow-x-auto max-w-full">
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'sholat', 'event_id' => 'cat:sholat']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'sholat' || empty($category)) ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <span class="text-base">🕌</span> Absen Sholat 5 Waktu
+                <i class="ri-time-line text-sm"></i> Presensi Sholat
             </a>
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'office', 'event_id' => 'cat:office']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'office') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <span class="text-base">🏢</span> Absen KMI / Kantor
+                <i class="ri-building-line text-sm"></i> KMI / Kantor
             </a>
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'incidental', 'event_id' => 'cat:incidental']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'incidental') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <span class="text-base">⭐</span> Absen Insidentil
+                <i class="ri-calendar-event-line text-sm"></i> Insidentil
             </a>
         </div>
 
@@ -96,11 +96,11 @@ foreach ($recap as $r) {
         <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold shrink-0">
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'students']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'students') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <span>🎓</span> Santri
+                <i class="ri-user-smile-line text-sm"></i> Santri
             </a>
             <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'teachers']))) ?>" 
                class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'teachers') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                <span>👨‍🏫</span> Pengajar / Guru
+                <i class="ri-user-star-line text-sm"></i> Guru / Pengajar
             </a>
         </div>
     </div>
@@ -179,63 +179,63 @@ foreach ($recap as $r) {
         </div>
 
         <!-- 2. Excellent (5) -->
-        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-emerald-100 flex flex-col justify-between">
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-emerald-600 uppercase tracking-wide">🌟 Excellent (5)</span>
-                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-black">5</span>
+                <span class="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Excellent</span>
+                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs font-bold font-mono">5</span>
             </div>
             <div class="mt-2">
-                <div class="text-xl sm:text-2xl font-black text-emerald-600"><?= $summary['count_sholat_grades']['excellent'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
-                <div class="text-[10px] text-gray-400 mt-0.5">Skor 4.5 – 5.0</div>
+                <div class="text-xl sm:text-2xl font-black text-gray-900"><?= $summary['count_sholat_grades']['excellent'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 4.50 – 5.00</div>
             </div>
         </div>
 
         <!-- 3. Very Good (4) -->
-        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-teal-100 flex flex-col justify-between">
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-teal-600 uppercase tracking-wide">🟢 Very Good (4)</span>
-                <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-black">4</span>
+                <span class="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Very Good</span>
+                <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs font-bold font-mono">4</span>
             </div>
             <div class="mt-2">
-                <div class="text-xl sm:text-2xl font-black text-teal-600"><?= $summary['count_sholat_grades']['very_good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
-                <div class="text-[10px] text-gray-400 mt-0.5">Skor 3.5 – 4.49</div>
+                <div class="text-xl sm:text-2xl font-black text-gray-900"><?= $summary['count_sholat_grades']['very_good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 3.50 – 4.49</div>
             </div>
         </div>
 
         <!-- 4. Good (3) - Standar Tengah -->
         <div class="bg-white p-3.5 rounded-xl shadow-xs border border-blue-200 bg-blue-50/20 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">🔵 Good (Standar 3)</span>
-                <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-black">3</span>
+                <span class="text-[11px] font-bold text-blue-900 uppercase tracking-wide">Good (Standar)</span>
+                <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold font-mono">3</span>
             </div>
             <div class="mt-2">
-                <div class="text-xl sm:text-2xl font-black text-blue-700"><?= $summary['count_sholat_grades']['good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
-                <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Skor 2.5 – 3.49</div>
+                <div class="text-xl sm:text-2xl font-black text-blue-900"><?= $summary['count_sholat_grades']['good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-blue-700 font-medium mt-0.5">Skor 2.50 – 3.49</div>
             </div>
         </div>
 
         <!-- 5. Fair (2) -->
-        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-amber-100 flex flex-col justify-between">
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wide">🟡 Fair (2)</span>
-                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-black">2</span>
+                <span class="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Fair</span>
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs font-bold font-mono">2</span>
             </div>
             <div class="mt-2">
-                <div class="text-xl sm:text-2xl font-black text-amber-600"><?= $summary['count_sholat_grades']['fair'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
-                <div class="text-[10px] text-gray-400 mt-0.5">Skor 1.5 – 2.49</div>
+                <div class="text-xl sm:text-2xl font-black text-gray-900"><?= $summary['count_sholat_grades']['fair'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 1.50 – 2.49</div>
             </div>
         </div>
 
         <!-- 6. Poor / Very Poor (0-1) -->
-        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-rose-100 flex flex-col justify-between">
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">🔴 Poor &amp; V.Poor</span>
-                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-black">!</span>
+                <span class="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Kurang</span>
+                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center text-xs font-bold font-mono">&lt;2</span>
             </div>
             <div class="mt-2">
                 <?php $totalPoor = ($summary['count_sholat_grades']['poor'] ?? 0) + ($summary['count_sholat_grades']['very_poor'] ?? 0); ?>
                 <div class="text-xl sm:text-2xl font-black text-rose-600"><?= $totalPoor ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
-                <div class="text-[10px] text-rose-500 font-semibold mt-0.5">Skor &lt; 1.5 (Perlu Pembinaan)</div>
+                <div class="text-[10px] text-rose-600 mt-0.5">Skor &lt; 1.50</div>
             </div>
         </div>
     </div>
@@ -364,19 +364,19 @@ foreach ($recap as $r) {
                         Semua
                     </button>
                     <button type="button" onclick="filterStatus('excellent')" id="tab-excellent" class="status-tab px-2.5 py-1 rounded-md text-emerald-700 hover:text-emerald-900 transition whitespace-nowrap">
-                        🌟 Excellent (<?= $summary['count_sholat_grades']['excellent'] ?? 0 ?>)
+                        Excellent (<?= $summary['count_sholat_grades']['excellent'] ?? 0 ?>)
                     </button>
                     <button type="button" onclick="filterStatus('very_good')" id="tab-very_good" class="status-tab px-2.5 py-1 rounded-md text-teal-700 hover:text-teal-900 transition whitespace-nowrap">
-                        🟢 Very Good (<?= $summary['count_sholat_grades']['very_good'] ?? 0 ?>)
+                        Very Good (<?= $summary['count_sholat_grades']['very_good'] ?? 0 ?>)
                     </button>
                     <button type="button" onclick="filterStatus('good')" id="tab-good" class="status-tab px-2.5 py-1 rounded-md text-blue-700 hover:text-blue-900 transition whitespace-nowrap">
-                        🔵 Good (<?= $summary['count_sholat_grades']['good'] ?? 0 ?>)
+                        Good (<?= $summary['count_sholat_grades']['good'] ?? 0 ?>)
                     </button>
                     <button type="button" onclick="filterStatus('fair')" id="tab-fair" class="status-tab px-2.5 py-1 rounded-md text-amber-700 hover:text-amber-900 transition whitespace-nowrap">
-                        🟡 Fair (<?= $summary['count_sholat_grades']['fair'] ?? 0 ?>)
+                        Fair (<?= $summary['count_sholat_grades']['fair'] ?? 0 ?>)
                     </button>
                     <button type="button" onclick="filterStatus('poor')" id="tab-poor" class="status-tab px-2.5 py-1 rounded-md text-rose-700 hover:text-rose-900 transition whitespace-nowrap">
-                        🔴 Poor (<?= ($summary['count_sholat_grades']['poor'] ?? 0) + ($summary['count_sholat_grades']['very_poor'] ?? 0) ?>)
+                        Kurang (<?= ($summary['count_sholat_grades']['poor'] ?? 0) + ($summary['count_sholat_grades']['very_poor'] ?? 0) ?>)
                     </button>
                     <button type="button" onclick="filterStatus('permission')" id="tab-permission" class="status-tab px-2.5 py-1 rounded-md text-blue-700 hover:text-blue-900 transition whitespace-nowrap">
                         Izin Sah (<?= $summary['total_peserta_izin'] ?? 0 ?>)
@@ -551,20 +551,10 @@ foreach ($recap as $r) {
                                         <div class="min-w-0">
                                             <div class="font-bold text-xs text-gray-900 group-hover:text-indigo-600 transition flex items-center gap-1.5 truncate">
                                                 <?= htmlspecialchars($row['name'] ?: 'Tanpa Nama') ?>
-                                                <?php if ($isSholatMode): ?>
-                                                    <?php if ($sholatGradeKey === 'excellent'): ?>
-                                                        <span title="Predikat Excellent">🌟</span>
-                                                    <?php elseif ($alpa > 0): ?>
-                                                        <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
-                                                    <?php endif; ?>
-                                                <?php else: ?>
-                                                    <?php if ($statusKey === 'perfect'): ?>
-                                                        <i class="ri-star-fill text-amber-400 text-xs shrink-0" title="Presensi Sempurna 100%"></i>
-                                                    <?php elseif ($alpa > 0): ?>
-                                                        <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
-                                                    <?php elseif ($telat > 0): ?>
-                                                        <i class="ri-alarm-warning-fill text-amber-500 text-xs shrink-0" title="Ada Terlambat: <?= $telat ?>x"></i>
-                                                    <?php endif; ?>
+                                                <?php if ($alpa > 0): ?>
+                                                    <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
+                                                <?php elseif ($telat > 0 && !$isSholatMode): ?>
+                                                    <i class="ri-alarm-warning-fill text-amber-500 text-xs shrink-0" title="Ada Terlambat: <?= $telat ?>x"></i>
                                                 <?php endif; ?>
                                             </div>
                                             <div class="text-[11px] text-gray-400 font-mono tracking-tight leading-none mt-0.5">
@@ -653,31 +643,31 @@ foreach ($recap as $r) {
                                 <!-- Predikat Sholat (Standar Pondok) -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= htmlspecialchars($sholatGradeLabel) ?>">
                                     <?php if ($sholatGradeKey === 'excellent'): ?>
-                                        <span class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-md border border-emerald-300">
-                                            🌟 Excellent
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Excellent
                                         </span>
                                     <?php elseif ($sholatGradeKey === 'very_good'): ?>
-                                        <span class="text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200">
-                                            🟢 Very Good
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                                            Very Good
                                         </span>
                                     <?php elseif ($sholatGradeKey === 'good'): ?>
-                                        <span class="text-[11px] font-bold text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200" title="Standar Rata-rata 3x Sholat">
-                                            🔵 Good (Standar)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200" title="Standar Rata-rata 3x Sholat">
+                                            Good
                                         </span>
                                     <?php elseif ($sholatGradeKey === 'fair'): ?>
-                                        <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
-                                            🟡 Fair
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            Fair
                                         </span>
                                     <?php elseif ($sholatGradeKey === 'poor'): ?>
-                                        <span class="text-[11px] font-semibold text-orange-800 bg-orange-50 px-2.5 py-0.5 rounded-md border border-orange-200">
-                                            🟠 Poor
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
+                                            Poor
                                         </span>
                                     <?php elseif ($sholatGradeKey === 'very_poor'): ?>
-                                        <span class="text-[11px] font-bold text-rose-800 bg-rose-50 px-2.5 py-0.5 rounded-md border border-rose-200">
-                                            🔴 Very Poor
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                            Very Poor
                                         </span>
                                     <?php else: ?>
-                                        <span class="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200">
                                             Bebas
                                         </span>
                                     <?php endif; ?>
@@ -959,35 +949,35 @@ function openDetailModal(key) {
     if (isSholat) {
         const score = parseFloat(data.sholat_score || 0).toFixed(2);
         badge.innerText = (data.sholat_grade_label || 'Good') + ' • Skor ' + score + '/5';
-        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-md border ';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-md border ';
         if (data.sholat_grade_color === 'emerald') {
-            badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-300';
+            badge.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
         } else if (data.sholat_grade_color === 'teal') {
-            badge.className += 'bg-teal-50 text-teal-800 border-teal-200';
+            badge.className += 'bg-teal-50 text-teal-700 border-teal-200';
         } else if (data.sholat_grade_color === 'blue') {
-            badge.className += 'bg-blue-50 text-blue-800 border-blue-200';
+            badge.className += 'bg-blue-50 text-blue-700 border-blue-200';
         } else if (data.sholat_grade_color === 'amber') {
-            badge.className += 'bg-amber-50 text-amber-800 border-amber-200';
+            badge.className += 'bg-amber-50 text-amber-700 border-amber-200';
         } else if (data.sholat_grade_color === 'orange') {
-            badge.className += 'bg-orange-50 text-orange-800 border-orange-200';
+            badge.className += 'bg-orange-50 text-orange-700 border-orange-200';
         } else if (data.sholat_grade_color === 'rose') {
-            badge.className += 'bg-rose-50 text-rose-800 border-rose-200';
+            badge.className += 'bg-rose-50 text-rose-700 border-rose-200';
         } else {
-            badge.className += 'bg-gray-100 text-gray-700 border-gray-200';
+            badge.className += 'bg-gray-50 text-gray-700 border-gray-200';
         }
     } else {
         badge.innerText = data.status_label || 'Tertib';
-        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md border ';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-md border ';
         if (data.status_key === 'perfect') {
-            badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-200';
+            badge.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
         } else if (data.status_key === 'disiplin' || data.status_key === 'disiplin_late') {
-            badge.className += 'bg-teal-50 text-teal-800 border-teal-200';
+            badge.className += 'bg-teal-50 text-teal-700 border-teal-200';
         } else if (data.status_key === 'warning') {
-            badge.className += 'bg-amber-50 text-amber-800 border-amber-200';
+            badge.className += 'bg-amber-50 text-amber-700 border-amber-200';
         } else if (data.status_key === 'exempted') {
-            badge.className += 'bg-gray-100 text-gray-700 border-gray-200';
+            badge.className += 'bg-gray-50 text-gray-700 border-gray-200';
         } else {
-            badge.className += 'bg-rose-50 text-rose-800 border-rose-200';
+            badge.className += 'bg-rose-50 text-rose-700 border-rose-200';
         }
     }
 
