@@ -342,18 +342,11 @@
                     class="text-4xl font-bold tracking-tighter text-yellow-400 clock-digit">00</span>
             </div>
 
-            <!-- Date (Compact) -->
-            <div class="ml-2 pl-2 border-l border-slate-200 flex-shrink-0">
-                <div id="clock-day" class="text-xs font-bold text-slate-700 uppercase tracking-wide leading-none">SENIN
-                </div>
-                <div id="clock-date-full" class="text-[10px] font-medium text-slate-500">1 Jan 2026</div>
+            <!-- Date -->
+            <div class="ml-4 pl-4 border-l-2 border-slate-200/80 flex flex-col justify-center flex-shrink-0">
+                <div id="clock-day" class="text-lg font-black text-slate-800 uppercase tracking-wider leading-tight">SENIN</div>
+                <div id="clock-date-full" class="text-sm font-bold text-slate-500 tracking-wide mt-0.5">1 Jan 2026</div>
             </div>
-
-            <!-- TV Auto-Fit / Zoom Control -->
-            <button id="btn-zoom-toggle" onclick="cycleZoomMode()" class="ml-2 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200/80 transition flex items-center gap-1 shadow-xs" title="Sesuaikan Skala Tampilan TV">
-                <i class="ri-aspect-ratio-line text-xs text-indigo-600"></i>
-                <span id="label-zoom-mode">Auto Fit</span>
-            </button>
         </div>
 
         <!-- Stats Cards Row -->
@@ -2097,64 +2090,21 @@
         // ==============================================================
         // SMART TV AUTO-FIT STAGE SCALER (16:9 FIXED CANVAS ENGINE)
         // ==============================================================
-        const SCALE_MODES = ['auto', '95%', '90%', '100%'];
-        let currentScaleIndex = 0;
-
-        function fitShowcaseStage(mode) {
+        function fitShowcaseStage() {
             const stage = document.getElementById('tv-stage');
             if (!stage) return;
 
-            if (!mode) {
-                mode = localStorage.getItem('tv_kbm_scale_mode') || 'auto';
-            }
-
             const winW = window.innerWidth;
             const winH = window.innerHeight;
-            const baseScale = Math.min(winW / 1920, winH / 1080);
-            let finalScale = baseScale;
+            const scale = Math.min(winW / 1920, winH / 1080);
 
-            const labelEl = document.getElementById('label-zoom-mode');
-
-            if (mode === 'auto') {
-                finalScale = baseScale;
-                if (labelEl) labelEl.textContent = `Auto (${Math.round(finalScale * 100)}%)`;
-            } else if (mode === '95%') {
-                finalScale = baseScale * 0.95;
-                if (labelEl) labelEl.textContent = 'TV Safe (95%)';
-            } else if (mode === '90%') {
-                finalScale = baseScale * 0.90;
-                if (labelEl) labelEl.textContent = 'Compact (90%)';
-            } else if (mode === '100%') {
-                finalScale = 1.0;
-                if (labelEl) labelEl.textContent = '100%';
-            }
-
-            stage.style.transform = `translate(-50%, -50%) scale(${finalScale})`;
+            stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
         }
 
-        function cycleZoomMode() {
-            currentScaleIndex = (currentScaleIndex + 1) % SCALE_MODES.length;
-            const mode = SCALE_MODES[currentScaleIndex];
-            localStorage.setItem('tv_kbm_scale_mode', mode);
-            fitShowcaseStage(mode);
-        }
-
-        function initZoomEngine() {
-            const savedMode = localStorage.getItem('tv_kbm_scale_mode') || 'auto';
-            const foundIdx = SCALE_MODES.indexOf(savedMode);
-            currentScaleIndex = (foundIdx >= 0) ? foundIdx : 0;
-            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
-        }
-
-        window.addEventListener('resize', () => {
-            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
-        });
-        window.addEventListener('orientationchange', () => {
-            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
-        });
-
-        window.addEventListener('DOMContentLoaded', initZoomEngine);
-        initZoomEngine();
+        window.addEventListener('resize', fitShowcaseStage);
+        window.addEventListener('orientationchange', fitShowcaseStage);
+        window.addEventListener('DOMContentLoaded', fitShowcaseStage);
+        fitShowcaseStage();
     </script>
 </body>
 
