@@ -640,7 +640,18 @@ class SmartTapLogModel extends Model
             'total_peserta_warning' => 0,
             'total_peserta_late' => 0,
             'total_peserta_alpa' => 0,
-            'total_peserta_izin' => 0
+            'total_peserta_izin' => 0,
+            'count_sholat_grades' => [
+                'excellent' => 0,
+                'very_good' => 0,
+                'good' => 0,
+                'fair' => 0,
+                'poor' => 0,
+                'very_poor' => 0,
+                'exempted' => 0
+            ],
+            'sum_sholat_scores' => 0,
+            'avg_sholat_score' => 0.0
         ];
 
         foreach ($participants as $key => $p) {
@@ -838,6 +849,47 @@ class SmartTapLogModel extends Model
                 $badgeColor = 'rose';
             }
 
+            // Hitung evaluasi Skor Sholat 0 - 5 & Opsi A (Waktu izin sah dikeluarkan dari pembagi secara proporsional)
+            $wajibEfektif = max(0, $kewajiban - $countPermission);
+            if ($wajibEfektif > 0) {
+                $sholatScore = round(($totalHadir / $wajibEfektif) * 5, 2);
+            } else {
+                // Jika seluruh sesi kewajiban adalah izin sah (misal izin pulang / sakit penuh)
+                $sholatScore = ($kewajiban > 0 && $countPermission === $kewajiban) ? 5.0 : 0.0;
+            }
+
+            // Standar Tengah Pondok: 3 = Good (60%)
+            // 5 = Excellent (>= 4.5), 4 = Very Good (>= 3.5), 3 = Good (>= 2.5), 2 = Fair (>= 1.5), 1 = Poor (>= 0.5), 0 = Very Poor (< 0.5)
+            if ($kewajiban === 0) {
+                $sholatGradeKey = 'exempted';
+                $sholatGradeLabel = 'Bebas';
+                $sholatGradeColor = 'gray';
+            } elseif ($sholatScore >= 4.50) {
+                $sholatGradeKey = 'excellent';
+                $sholatGradeLabel = 'Excellent';
+                $sholatGradeColor = 'emerald';
+            } elseif ($sholatScore >= 3.50) {
+                $sholatGradeKey = 'very_good';
+                $sholatGradeLabel = 'Very Good';
+                $sholatGradeColor = 'teal';
+            } elseif ($sholatScore >= 2.50) {
+                $sholatGradeKey = 'good';
+                $sholatGradeLabel = 'Good';
+                $sholatGradeColor = 'blue';
+            } elseif ($sholatScore >= 1.50) {
+                $sholatGradeKey = 'fair';
+                $sholatGradeLabel = 'Fair';
+                $sholatGradeColor = 'amber';
+            } elseif ($sholatScore >= 0.50) {
+                $sholatGradeKey = 'poor';
+                $sholatGradeLabel = 'Poor';
+                $sholatGradeColor = 'orange';
+            } else {
+                $sholatGradeKey = 'very_poor';
+                $sholatGradeLabel = 'Very Poor';
+                $sholatGradeColor = 'rose';
+            }
+
             // Summary counters
             $summary['sum_kewajiban_all'] += $kewajiban;
             $summary['sum_hadir_all'] += $totalHadir;
@@ -852,6 +904,15 @@ class SmartTapLogModel extends Model
             if ($countAlpa > 0) $summary['total_peserta_alpa']++;
             if ($countPermission > 0) $summary['total_peserta_izin']++;
 
+            if ($kewajiban > 0) {
+                $summary['sum_sholat_scores'] += $sholatScore;
+                if (isset($summary['count_sholat_grades'][$sholatGradeKey])) {
+                    $summary['count_sholat_grades'][$sholatGradeKey]++;
+                }
+            } else {
+                $summary['count_sholat_grades']['exempted']++;
+            }
+
             $rows[] = [
                 'participant_key' => $key,
                 'person_type' => $pType,
@@ -861,6 +922,11 @@ class SmartTapLogModel extends Model
                 'subinfo' => $p['subinfo'],
                 'gender' => $gender,
                 'kewajiban' => $kewajiban,
+                'wajib_efektif' => $wajibEfektif,
+                'sholat_score' => $sholatScore,
+                'sholat_grade_key' => $sholatGradeKey,
+                'sholat_grade_label' => $sholatGradeLabel,
+                'sholat_grade_color' => $sholatGradeColor,
                 'total_attendance' => $totalHadir,
                 'count_on_time' => $countOnTime,
                 'count_late' => $countLate,
@@ -879,6 +945,13 @@ class SmartTapLogModel extends Model
         }
 
         // Summary Aggregates
+        $activeParticipantsCount = count(array_filter($rows, fn($r) => ($r['kewajiban'] ?? 0) > 0));
+        if ($activeParticipantsCount > 0) {
+            $summary['avg_sholat_score'] = round($summary['sum_sholat_scores'] / $activeParticipantsCount, 2);
+        } else {
+            $summary['avg_sholat_score'] = 0.0;
+        }
+
         if ($summary['sum_kewajiban_all'] > 0) {
             $summary['percent_presence_aggregate'] = round(($summary['sum_hadir_all'] / $summary['sum_kewajiban_all']) * 100, 1);
         } else {

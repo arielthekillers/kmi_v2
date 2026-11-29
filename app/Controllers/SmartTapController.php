@@ -165,18 +165,23 @@ class SmartTapController extends Controller
 
         $startDate = $_GET['start_date'] ?? date('Y-m-01');
         $endDate = $_GET['end_date'] ?? date('Y-m-d');
-        $targetType = $_GET['target_type'] ?? 'teachers';
+        $targetType = $_GET['target_type'] ?? 'students';
         if (!in_array($targetType, ['teachers', 'students'])) {
-            $targetType = 'teachers';
+            $targetType = 'students';
         }
         $rawEventId = $_GET['event_id'] ?? '';
-        $category = null;
+        $category = $_GET['category'] ?? ($_GET['tab'] ?? null);
         $eventId = null;
 
         if (is_string($rawEventId) && (str_starts_with($rawEventId, 'cat:') || str_starts_with($rawEventId, 'cat_') || str_starts_with($rawEventId, 'category:'))) {
             $category = str_replace(['category:', 'cat_', 'cat:'], '', $rawEventId);
         } elseif (!empty($rawEventId) && is_numeric($rawEventId) && (int)$rawEventId > 0) {
             $eventId = (int)$rawEventId;
+        }
+
+        // Default tab: Sholat 5 Waktu
+        if (empty($category) && empty($eventId)) {
+            $category = 'sholat';
         }
 
         $events = $this->eventModel->getAllEvents();
@@ -210,18 +215,23 @@ class SmartTapController extends Controller
 
         $startDate = $_GET['start_date'] ?? date('Y-m-01');
         $endDate = $_GET['end_date'] ?? date('Y-m-d');
-        $targetType = $_GET['target_type'] ?? 'teachers';
+        $targetType = $_GET['target_type'] ?? 'students';
         if (!in_array($targetType, ['teachers', 'students'])) {
-            $targetType = 'teachers';
+            $targetType = 'students';
         }
         $rawEventId = $_GET['event_id'] ?? '';
-        $category = null;
+        $category = $_GET['category'] ?? ($_GET['tab'] ?? null);
         $eventId = null;
 
         if (is_string($rawEventId) && (str_starts_with($rawEventId, 'cat:') || str_starts_with($rawEventId, 'cat_') || str_starts_with($rawEventId, 'category:'))) {
             $category = str_replace(['category:', 'cat_', 'cat:'], '', $rawEventId);
         } elseif (!empty($rawEventId) && is_numeric($rawEventId) && (int)$rawEventId > 0) {
             $eventId = (int)$rawEventId;
+        }
+
+        // Default tab: Sholat 5 Waktu
+        if (empty($category) && empty($eventId)) {
+            $category = 'sholat';
         }
 
         $format = $_GET['format'] ?? 'xls';
@@ -256,29 +266,42 @@ class SmartTapController extends Controller
             fputcsv($output, ['Periode', $startDate . ' s/d ' . $endDate]);
             fputcsv($output, ['Kegiatan', $eventTitle]);
             fputcsv($output, []);
-            fputcsv($output, [
+            $isSholat = ($category === 'sholat');
+            $headerCsv = [
                 'No', 'Nama Lengkap', 'NIP / NIS', 'Peran / Kategori',
-                'Kewajiban Sesi', 'Total Hadir', 'Tepat Waktu', 'Terlambat',
-                'Izin / Dispensasi', 'Alpa', '% Kehadiran', '% Kepatuhan', 'Status Kedisiplinan'
-            ]);
+                'Kewajiban Sesi', 'Izin / Sakit', 'Wajib Efektif', 'Total Hadir', 'Tepat Waktu', 'Terlambat',
+                'Alpa', '% Kehadiran'
+            ];
+            if ($isSholat) {
+                $headerCsv[] = 'Skor Sholat (0-5)';
+                $headerCsv[] = 'Predikat Sholat';
+            }
+            $headerCsv[] = 'Status Kedisiplinan';
+
+            fputcsv($output, $headerCsv);
 
             $no = 1;
             foreach ($rows as $r) {
-                fputcsv($output, [
+                $rowCsv = [
                     $no++,
                     $r['name'],
                     "'" . ($r['identifier'] ?: '-'),
                     $r['subinfo'],
                     $r['kewajiban'],
+                    $r['count_permission'],
+                    $r['wajib_efektif'] ?? $r['kewajiban'],
                     $r['total_attendance'],
                     $r['count_on_time'],
                     $r['count_late'],
-                    $r['count_permission'],
                     $r['count_alpa'],
-                    $r['percent_presence'] . '%',
-                    $r['percent_compliance'] . '%',
-                    $r['status_label']
-                ]);
+                    $r['percent_presence'] . '%'
+                ];
+                if ($isSholat) {
+                    $rowCsv[] = number_format($r['sholat_score'] ?? 0, 2);
+                    $rowCsv[] = $r['sholat_grade_label'] ?? '-';
+                }
+                $rowCsv[] = $r['status_label'];
+                fputcsv($output, $rowCsv);
             }
 
             fclose($output);
@@ -423,12 +446,15 @@ class SmartTapController extends Controller
     <Cell ss:StyleID="Header"><Data ss:Type="String">NIP / NIS</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Peran / Kelas</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Kewajiban</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Izin Sah</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Wajib Efektif</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Total Hadir</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Tepat</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Telat</Data></Cell>
-    <Cell ss:StyleID="Header"><Data ss:Type="String">Izin</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Alpa</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">% Hadir</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Skor (0-5)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Predikat Sholat</Data></Cell>
     <Cell ss:StyleID="Header"><Data ss:Type="String">Status Kedisiplinan</Data></Cell>
    </Row>';
 
@@ -439,8 +465,11 @@ class SmartTapController extends Controller
             $tpt = (int)($r['count_on_time'] ?? 0);
             $tlt = (int)($r['count_late'] ?? 0);
             $izn = (int)($r['count_permission'] ?? 0);
+            $eff = (int)($r['wajib_efektif'] ?? $kew);
             $alp = (int)($r['count_alpa'] ?? 0);
             $pct = number_format((float)($r['percent_presence'] ?? 0), 1) . '%';
+            $skor = number_format((float)($r['sholat_score'] ?? 0), 2);
+            $predikat = $r['sholat_grade_label'] ?? '-';
             $alpaStyle = $alp > 0 ? 'CellAlpa' : 'CellNumber';
 
             $xml .= '<Row ss:Height="20">';
@@ -449,12 +478,15 @@ class SmartTapController extends Controller
             $xml .= '<Cell ss:StyleID="CellCenter"><Data ss:Type="String">' . $escape($r['identifier'] ?: '-') . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="Cell"><Data ss:Type="String">' . $escape($r['subinfo'] ?: '-') . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $kew . '</Data></Cell>';
+            $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $izn . '</Data></Cell>';
+            $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $eff . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="CellHadir"><Data ss:Type="Number">' . $hdr . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $tpt . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $tlt . '</Data></Cell>';
-            $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $izn . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="' . $alpaStyle . '"><Data ss:Type="Number">' . $alp . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="CellPercent"><Data ss:Type="String">' . $pct . '</Data></Cell>';
+            $xml .= '<Cell ss:StyleID="CellNumber"><Data ss:Type="Number">' . $skor . '</Data></Cell>';
+            $xml .= '<Cell ss:StyleID="CellCenter"><Data ss:Type="String">' . $escape($predikat) . '</Data></Cell>';
             $xml .= '<Cell ss:StyleID="Cell"><Data ss:Type="String">' . $escape($r['status_label']) . '</Data></Cell>';
             $xml .= '</Row>';
         }

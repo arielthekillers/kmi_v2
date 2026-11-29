@@ -28,6 +28,10 @@ foreach ($recap as $r) {
         'person_type' => $r['person_type'],
         'gender' => $r['gender'] ?? 'L',
         'kewajiban' => (int)($r['kewajiban'] ?? 0),
+        'wajib_efektif' => (int)($r['wajib_efektif'] ?? ($r['kewajiban'] ?? 0)),
+        'sholat_score' => (float)($r['sholat_score'] ?? 0),
+        'sholat_grade_label' => $r['sholat_grade_label'] ?? '-',
+        'sholat_grade_color' => $r['sholat_grade_color'] ?? 'gray',
         'total_attendance' => (int)($r['total_attendance'] ?? 0),
         'count_on_time' => (int)($r['count_on_time'] ?? 0),
         'count_late' => (int)($r['count_late'] ?? 0),
@@ -70,9 +74,43 @@ foreach ($recap as $r) {
         </div>
     </div>
 
+    <!-- Tab Navigasi Kategori (Sholat vs KMI vs Insidental) & Target (Santri vs Guru) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3 rounded-xl shadow-xs border border-gray-100 print:hidden">
+        <!-- 1. Kategori Presensi (Fokus Utama) -->
+        <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold overflow-x-auto max-w-full">
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'sholat', 'event_id' => 'cat:sholat']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'sholat' || empty($category)) ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <span class="text-base">🕌</span> Absen Sholat 5 Waktu
+            </a>
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'office', 'event_id' => 'cat:office']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'office') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <span class="text-base">🏢</span> Absen KMI / Kantor
+            </a>
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['category' => 'incidental', 'event_id' => 'cat:incidental']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap <?= ($category === 'incidental') ? 'bg-white text-indigo-600 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <span class="text-base">⭐</span> Absen Insidentil
+            </a>
+        </div>
+
+        <!-- 2. Target Peserta (Santri vs Guru) -->
+        <div class="inline-flex p-1 bg-gray-100/90 rounded-xl text-xs font-semibold shrink-0">
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'students']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'students') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <span>🎓</span> Santri
+            </a>
+            <a href="<?= url('/smart-tap/reports?' . http_build_query(array_merge($_GET, ['target_type' => 'teachers']))) ?>" 
+               class="px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 <?= ($targetType === 'teachers') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                <span>👨‍🏫</span> Pengajar / Guru
+            </a>
+        </div>
+    </div>
+
     <!-- Filter Bar (1 Baris Bersih) -->
     <div class="bg-white p-3 sm:p-3.5 rounded-xl shadow-xs border border-gray-100 print:hidden">
         <form method="GET" action="<?= url('/smart-tap/reports') ?>" class="flex flex-col md:flex-row md:items-center gap-2.5">
+            <input type="hidden" name="category" value="<?= htmlspecialchars($category ?? 'sholat') ?>">
+            <input type="hidden" name="target_type" value="<?= htmlspecialchars($targetType ?? 'students') ?>">
+
             <!-- Periode Tanggal -->
             <div class="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500">
                 <span class="text-xs font-semibold text-gray-500 flex items-center gap-1 shrink-0">
@@ -83,87 +121,29 @@ foreach ($recap as $r) {
                 <input type="date" name="end_date" value="<?= htmlspecialchars($endDate) ?>" class="bg-transparent text-xs text-gray-800 border-none p-0 focus:ring-0 focus:outline-none">
             </div>
 
-            <!-- Kategori Peserta (Data Santri & Guru Terpisah Penuh, Tidak Pernah Digabung) -->
-            <div class="w-full md:w-44 shrink-0">
-                <select name="target_type" onchange="this.form.submit()" class="w-full text-xs font-bold text-gray-800 rounded-lg border border-gray-200 bg-gray-50 py-1.5 px-2.5 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="teachers" <?= $targetType === 'teachers' ? 'selected' : '' ?>>👨‍🏫 Pengajar / Guru</option>
-                    <option value="students" <?= $targetType === 'students' ? 'selected' : '' ?>>🎓 Santri</option>
-                </select>
-            </div>
-
-            <!-- Event / Kategori Tertentu -->
+            <!-- Event / Waktu Spesifik di Dalam Kategori -->
             <div class="w-full md:flex-1">
                 <?php
-                // Filter daftar event hanya yang relevan untuk target terpilih (guru atau santri)
+                // Filter daftar event hanya yang relevan untuk target terpilih dan kategori aktif
                 $relevantEvents = array_filter($events, fn($e) => in_array($e['target_type'] ?? 'all', ['all', $targetType]));
-                $sholatEvents = array_filter($relevantEvents, fn($e) => ($e['category'] ?? '') === 'sholat');
-                $officeEvents = array_filter($relevantEvents, fn($e) => ($e['category'] ?? '') === 'office');
-                $incidentalEvents = array_filter($relevantEvents, fn($e) => ($e['category'] ?? '') === 'incidental');
-                $otherEvents = array_filter($relevantEvents, fn($e) => !in_array($e['category'] ?? '', ['sholat', 'office', 'incidental']));
+                if (!empty($category)) {
+                    $categoryEvents = array_filter($relevantEvents, fn($e) => ($e['category'] ?? '') === $category);
+                } else {
+                    $categoryEvents = $relevantEvents;
+                }
                 $currentFilterEvent = $filterEvent ?? ($eventId ?? '');
                 ?>
-                <select name="event_id" class="w-full text-xs font-medium text-gray-700 rounded-lg border border-gray-200 bg-gray-50 py-1.5 px-2.5 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">Semua Kegiatan (<?= $targetType === 'teachers' ? 'Guru' : 'Santri' ?>)</option>
+                <select name="event_id" onchange="this.form.submit()" class="w-full text-xs font-medium text-gray-700 rounded-lg border border-gray-200 bg-gray-50 py-1.5 px-2.5 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500">
+                    <option value="cat:<?= htmlspecialchars($category ?? 'sholat') ?>">
+                        Semua <?= $category === 'sholat' ? 'Waktu Sholat (Subuh s/d Isya)' : ($category === 'office' ? 'Kegiatan KMI / Kantor' : 'Kegiatan Insidentil') ?> (<?= $targetType === 'teachers' ? 'Guru' : 'Santri' ?>)
+                    </option>
 
-                    <!-- Gabungan Kategori (Fokus Utama) -->
-                    <optgroup label="── Gabungan Per Kategori ──">
-                        <option value="cat:sholat" <?= $currentFilterEvent === 'cat:sholat' ? 'selected' : '' ?>>
-                            🕌 Sholat 5 Waktu (Subuh, Dzuhur, Ashar, Maghrib, Isya)
-                        </option>
-                        <?php if ($targetType === 'teachers' && !empty($officeEvents)): ?>
-                            <option value="cat:office" <?= $currentFilterEvent === 'cat:office' ? 'selected' : '' ?>>
-                                🏢 Presensi Kantor / Rutin Harian (Guru)
+                    <?php if (!empty($categoryEvents)): ?>
+                        <?php foreach ($categoryEvents as $ev): ?>
+                            <option value="<?= $ev['id'] ?>" <?= (string)$currentFilterEvent === (string)$ev['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($ev['name']) ?>
                             </option>
-                        <?php endif; ?>
-                        <?php if (!empty($incidentalEvents)): ?>
-                            <option value="cat:incidental" <?= $currentFilterEvent === 'cat:incidental' ? 'selected' : '' ?>>
-                                ⭐ Kegiatan Insidental / Khusus
-                            </option>
-                        <?php endif; ?>
-                    </optgroup>
-
-                    <!-- Sholat Satuan -->
-                    <?php if (!empty($sholatEvents)): ?>
-                        <optgroup label="── Sholat Satuan (Per Waktu) ──">
-                            <?php foreach ($sholatEvents as $ev): ?>
-                                <option value="<?= $ev['id'] ?>" <?= (string)$currentFilterEvent === (string)$ev['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($ev['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
-                    <?php endif; ?>
-
-                    <!-- Kantor Satuan (Hanya Guru) -->
-                    <?php if (!empty($officeEvents)): ?>
-                        <optgroup label="── Presensi Rutin Guru Satuan ──">
-                            <?php foreach ($officeEvents as $ev): ?>
-                                <option value="<?= $ev['id'] ?>" <?= (string)$currentFilterEvent === (string)$ev['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($ev['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
-                    <?php endif; ?>
-
-                    <!-- Insidental Satuan -->
-                    <?php if (!empty($incidentalEvents)): ?>
-                        <optgroup label="── Kegiatan Insidental Satuan ──">
-                            <?php foreach ($incidentalEvents as $ev): ?>
-                                <option value="<?= $ev['id'] ?>" <?= (string)$currentFilterEvent === (string)$ev['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($ev['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
-                    <?php endif; ?>
-
-                    <!-- Lainnya -->
-                    <?php if (!empty($otherEvents)): ?>
-                        <optgroup label="── Kegiatan Lainnya ──">
-                            <?php foreach ($otherEvents as $ev): ?>
-                                <option value="<?= $ev['id'] ?>" <?= (string)$currentFilterEvent === (string)$ev['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($ev['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                 </select>
             </div>
@@ -173,14 +153,94 @@ foreach ($recap as $r) {
                 <button type="submit" class="inline-flex items-center gap-1 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition">
                     <i class="ri-filter-3-line"></i> Terapkan
                 </button>
-                <a href="<?= url('/smart-tap/reports') ?>" title="Reset Filter" class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
+                <a href="<?= url('/smart-tap/reports?category=' . urlencode($category ?? 'sholat') . '&target_type=' . urlencode($targetType ?? 'students')) ?>" title="Reset Filter" class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
                     <i class="ri-refresh-line"></i>
                 </a>
             </div>
         </form>
     </div>
 
-    <!-- KPI Summary Cards (Compact) -->
+    <!-- KPI Summary Cards (Berdasarkan Kategori Aktif) -->
+    <?php if ($category === 'sholat' || empty($category)): ?>
+    <!-- 6 Kartu Evaluasi Sholat 5-Tingkat (Standar Tengah = 3 Good, Izin Opsi A Proporsional) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+        <!-- 1. Rata-Rata Skor Sholat -->
+        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-3.5 rounded-xl shadow-xs flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-indigo-100 uppercase tracking-wide">Rata-Rata Skor</span>
+                <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm">
+                    <i class="ri-scales-3-line"></i>
+                </span>
+            </div>
+            <div class="mt-2">
+                <div class="text-2xl sm:text-3xl font-black"><?= number_format($summary['avg_sholat_score'] ?? 0, 2) ?> <span class="text-xs font-normal text-indigo-200">/ 5.0</span></div>
+                <div class="text-[10px] text-indigo-200 mt-0.5 font-medium">Standar Tengah: 3.0 (Good)</div>
+            </div>
+        </div>
+
+        <!-- 2. Excellent (5) -->
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-emerald-100 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-emerald-600 uppercase tracking-wide">🌟 Excellent (5)</span>
+                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-black">5</span>
+            </div>
+            <div class="mt-2">
+                <div class="text-xl sm:text-2xl font-black text-emerald-600"><?= $summary['count_sholat_grades']['excellent'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 4.5 – 5.0</div>
+            </div>
+        </div>
+
+        <!-- 3. Very Good (4) -->
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-teal-100 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-teal-600 uppercase tracking-wide">🟢 Very Good (4)</span>
+                <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-black">4</span>
+            </div>
+            <div class="mt-2">
+                <div class="text-xl sm:text-2xl font-black text-teal-600"><?= $summary['count_sholat_grades']['very_good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 3.5 – 4.49</div>
+            </div>
+        </div>
+
+        <!-- 4. Good (3) - Standar Tengah -->
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-blue-200 bg-blue-50/20 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">🔵 Good (Standar 3)</span>
+                <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-black">3</span>
+            </div>
+            <div class="mt-2">
+                <div class="text-xl sm:text-2xl font-black text-blue-700"><?= $summary['count_sholat_grades']['good'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Skor 2.5 – 3.49</div>
+            </div>
+        </div>
+
+        <!-- 5. Fair (2) -->
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-amber-100 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wide">🟡 Fair (2)</span>
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-black">2</span>
+            </div>
+            <div class="mt-2">
+                <div class="text-xl sm:text-2xl font-black text-amber-600"><?= $summary['count_sholat_grades']['fair'] ?? 0 ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">Skor 1.5 – 2.49</div>
+            </div>
+        </div>
+
+        <!-- 6. Poor / Very Poor (0-1) -->
+        <div class="bg-white p-3.5 rounded-xl shadow-xs border border-rose-100 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">🔴 Poor &amp; V.Poor</span>
+                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-black">!</span>
+            </div>
+            <div class="mt-2">
+                <?php $totalPoor = ($summary['count_sholat_grades']['poor'] ?? 0) + ($summary['count_sholat_grades']['very_poor'] ?? 0); ?>
+                <div class="text-xl sm:text-2xl font-black text-rose-600"><?= $totalPoor ?> <span class="text-xs font-normal text-gray-400">orang</span></div>
+                <div class="text-[10px] text-rose-500 font-semibold mt-0.5">Skor &lt; 1.5 (Perlu Pembinaan)</div>
+            </div>
+        </div>
+    </div>
+    <?php else: ?>
+    <!-- KPI Summary Standar (KMI / Insidentil) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
         <!-- 1. Total Sesi Wajib -->
         <div class="bg-white p-3.5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
@@ -272,6 +332,7 @@ foreach ($recap as $r) {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Data Table Container (Sleek, Lega, Bersih Tanpa Redundansi) -->
     <div class="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden">
@@ -280,7 +341,7 @@ foreach ($recap as $r) {
         <div class="p-3 sm:p-4 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div class="flex items-center gap-2">
                 <h3 class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                    Data Kehadiran
+                    Data Kehadiran <?= ($category === 'sholat' || empty($category)) ? 'Sholat 5 Waktu' : ($category === 'office' ? 'KMI / Kantor' : 'Insidentil') ?>
                     <span class="text-xs font-normal text-gray-400 font-mono">(<span id="visibleCount"><?= count($recap) ?></span>)</span>
                 </h3>
                 <span class="text-xs text-gray-300">&bull;</span>
@@ -296,6 +357,33 @@ foreach ($recap as $r) {
                     <input type="text" id="tableSearch" placeholder="Cari nama / NIS / NIP..." class="w-full pl-8 pr-3 py-1 text-xs rounded-lg border border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
                 </div>
 
+                <?php if ($category === 'sholat' || empty($category)): ?>
+                <!-- Quick Filter Sholat 5 Tingkat & Izin -->
+                <div class="inline-flex p-0.5 bg-gray-100 rounded-lg text-xs font-medium text-gray-600 overflow-x-auto max-w-full">
+                    <button type="button" onclick="filterStatus('all')" id="tab-all" class="status-tab px-2.5 py-1 rounded-md bg-white text-gray-900 font-bold shadow-2xs transition whitespace-nowrap">
+                        Semua
+                    </button>
+                    <button type="button" onclick="filterStatus('excellent')" id="tab-excellent" class="status-tab px-2.5 py-1 rounded-md text-emerald-700 hover:text-emerald-900 transition whitespace-nowrap">
+                        🌟 Excellent (<?= $summary['count_sholat_grades']['excellent'] ?? 0 ?>)
+                    </button>
+                    <button type="button" onclick="filterStatus('very_good')" id="tab-very_good" class="status-tab px-2.5 py-1 rounded-md text-teal-700 hover:text-teal-900 transition whitespace-nowrap">
+                        🟢 Very Good (<?= $summary['count_sholat_grades']['very_good'] ?? 0 ?>)
+                    </button>
+                    <button type="button" onclick="filterStatus('good')" id="tab-good" class="status-tab px-2.5 py-1 rounded-md text-blue-700 hover:text-blue-900 transition whitespace-nowrap">
+                        🔵 Good (<?= $summary['count_sholat_grades']['good'] ?? 0 ?>)
+                    </button>
+                    <button type="button" onclick="filterStatus('fair')" id="tab-fair" class="status-tab px-2.5 py-1 rounded-md text-amber-700 hover:text-amber-900 transition whitespace-nowrap">
+                        🟡 Fair (<?= $summary['count_sholat_grades']['fair'] ?? 0 ?>)
+                    </button>
+                    <button type="button" onclick="filterStatus('poor')" id="tab-poor" class="status-tab px-2.5 py-1 rounded-md text-rose-700 hover:text-rose-900 transition whitespace-nowrap">
+                        🔴 Poor (<?= ($summary['count_sholat_grades']['poor'] ?? 0) + ($summary['count_sholat_grades']['very_poor'] ?? 0) ?>)
+                    </button>
+                    <button type="button" onclick="filterStatus('permission')" id="tab-permission" class="status-tab px-2.5 py-1 rounded-md text-blue-700 hover:text-blue-900 transition whitespace-nowrap">
+                        Izin Sah (<?= $summary['total_peserta_izin'] ?? 0 ?>)
+                    </button>
+                </div>
+                <?php else: ?>
+                <!-- Quick Filter Standar (KMI / Insidentil) -->
                 <div class="inline-flex p-0.5 bg-gray-100 rounded-lg text-xs font-medium text-gray-600">
                     <button type="button" onclick="filterStatus('all')" id="tab-all" class="status-tab px-2.5 py-1 rounded-md bg-white text-gray-900 font-bold shadow-2xs transition">
                         Semua
@@ -316,13 +404,52 @@ foreach ($recap as $r) {
                         Izin (<?= $summary['total_peserta_izin'] ?? 0 ?>)
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
         </div>
 
-        <!-- Tabel Bersih (8 Kolom Tanpa Tombol Detail Redundan) -->
+        <?php $isSholatMode = ($category === 'sholat' || empty($category)); ?>
+
+        <!-- Tabel Bersih -->
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse" id="recapTable">
                 <thead>
+                    <?php if ($isSholatMode): ?>
+                    <!-- Header Khusus Sholat 5 Waktu (Dengan Skor Skala 0-5 & Opsi A Izin Sah Dikeluarkan) -->
+                    <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100 select-none">
+                        <th class="py-3 px-3 text-center w-10 cursor-pointer hover:bg-gray-100" onclick="sortTable(0, 'int')">
+                            No <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
+                        </th>
+                        <th class="py-3 px-3 cursor-pointer hover:bg-gray-100 min-w-[200px]" onclick="sortTable(1, 'str')">
+                            Nama Lengkap &amp; NIP/NIS <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
+                        </th>
+                        <th class="py-3 px-3 cursor-pointer hover:bg-gray-100" onclick="sortTable(2, 'str')">
+                            <?= $targetType === 'students' ? 'Kelas' : 'Status / Tugas' ?> <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-gray-600" onclick="sortTable(3, 'int')" title="Total sesi sholat terjadwal (5x sehari)">
+                            Kewajiban <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-blue-700" onclick="sortTable(4, 'int')" title="Izin sah / sakit / dispensasi yang mengurangi pembagi (Opsi A)">
+                            Izin Sah <i class="ri-arrow-up-down-line text-[10px] text-blue-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-indigo-900" onclick="sortTable(5, 'int')" title="Kewajiban efektif (Kewajiban - Izin Sah)">
+                            Wajib Efektif <i class="ri-arrow-up-down-line text-[10px] text-indigo-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-emerald-800" onclick="sortTable(6, 'int')" title="Total kehadiran sholat aktual">
+                            Hadir <i class="ri-arrow-up-down-line text-[10px] text-emerald-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-rose-700" onclick="sortTable(7, 'int')" title="Tidak sholat tanpa keterangan">
+                            Alpa <i class="ri-arrow-up-down-line text-[10px] text-rose-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 text-indigo-700 w-24" onclick="sortTable(8, 'float')" title="Skor Sholat (Skala 0 - 5)">
+                            Skor (0-5) <i class="ri-arrow-up-down-line text-[10px] text-indigo-400"></i>
+                        </th>
+                        <th class="py-3 px-3 text-center cursor-pointer hover:bg-gray-100 min-w-[120px]" onclick="sortTable(9, 'str')" title="Predikat Sholat Berdasarkan Standar Pondok">
+                            Predikat <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
+                        </th>
+                    </tr>
+                    <?php else: ?>
+                    <!-- Header Standar (KMI / Insidentil) -->
                     <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100 select-none">
                         <th class="py-3 px-3 text-center w-10 cursor-pointer hover:bg-gray-100" onclick="sortTable(0, 'int')">
                             No <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
@@ -349,11 +476,12 @@ foreach ($recap as $r) {
                             Status <i class="ri-arrow-up-down-line text-[10px] text-gray-400"></i>
                         </th>
                     </tr>
+                    <?php endif; ?>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-sm">
                     <?php if (empty($recap)): ?>
                         <tr>
-                            <td colspan="8" class="text-center py-10 text-gray-400">
+                            <td colspan="<?= $isSholatMode ? 10 : 8 ?>" class="text-center py-10 text-gray-400">
                                 <i class="ri-inbox-line text-2xl mb-1 block"></i>
                                 Tidak ada data santri atau pengajar pada rentang tanggal atau filter ini.
                             </td>
@@ -364,6 +492,7 @@ foreach ($recap as $r) {
                         foreach ($recap as $row): 
                             $pKey = $row['participant_key'] ?? ($row['person_type'] . '_' . $row['person_id']);
                             $kewajiban = (int)($row['kewajiban'] ?? 0);
+                            $wajibEfektif = (int)($row['wajib_efektif'] ?? $kewajiban);
                             $hadir = (int)($row['total_attendance'] ?? 0);
                             $tepat = (int)($row['count_on_time'] ?? 0);
                             $telat = (int)($row['count_late'] ?? 0);
@@ -374,6 +503,12 @@ foreach ($recap as $r) {
                             $statusKey = $row['status_key'] ?? 'disiplin';
                             $statusLabel = $row['status_label'] ?? 'Tertib';
                             $permReasons = $row['permission_reasons'] ?? '';
+
+                            // Data Sholat
+                            $sholatScore = (float)($row['sholat_score'] ?? 0);
+                            $sholatGradeKey = $row['sholat_grade_key'] ?? 'good';
+                            $sholatGradeLabel = $row['sholat_grade_label'] ?? 'Good';
+                            $sholatGradeColor = $row['sholat_grade_color'] ?? 'blue';
 
                             // Tag data-filter
                             $filterTags = [];
@@ -394,7 +529,12 @@ foreach ($recap as $r) {
                             if ($izin > 0) {
                                 $filterTags[] = 'permission';
                             }
-                            $filterTagsStr = implode(' ', $filterTags);
+                            // Sholat Grade filter tags
+                            $filterTags[] = $sholatGradeKey;
+                            if ($sholatGradeKey === 'very_poor') {
+                                $filterTags[] = 'poor'; // Grouped into poor button
+                            }
+                            $filterTagsStr = implode(' ', array_unique($filterTags));
 
                             // Initial avatar
                             $initial = strtoupper(mb_substr($row['name'] ?: 'U', 0, 1));
@@ -411,12 +551,20 @@ foreach ($recap as $r) {
                                         <div class="min-w-0">
                                             <div class="font-bold text-xs text-gray-900 group-hover:text-indigo-600 transition flex items-center gap-1.5 truncate">
                                                 <?= htmlspecialchars($row['name'] ?: 'Tanpa Nama') ?>
-                                                <?php if ($statusKey === 'perfect'): ?>
-                                                    <i class="ri-star-fill text-amber-400 text-xs shrink-0" title="Presensi Sempurna 100%"></i>
-                                                <?php elseif ($alpa > 0): ?>
-                                                    <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
-                                                <?php elseif ($telat > 0): ?>
-                                                    <i class="ri-alarm-warning-fill text-amber-500 text-xs shrink-0" title="Ada Terlambat: <?= $telat ?>x"></i>
+                                                <?php if ($isSholatMode): ?>
+                                                    <?php if ($sholatGradeKey === 'excellent'): ?>
+                                                        <span title="Predikat Excellent">🌟</span>
+                                                    <?php elseif ($alpa > 0): ?>
+                                                        <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <?php if ($statusKey === 'perfect'): ?>
+                                                        <i class="ri-star-fill text-amber-400 text-xs shrink-0" title="Presensi Sempurna 100%"></i>
+                                                    <?php elseif ($alpa > 0): ?>
+                                                        <i class="ri-close-circle-fill text-rose-500 text-xs shrink-0" title="Ada Alpa: <?= $alpa ?>x"></i>
+                                                    <?php elseif ($telat > 0): ?>
+                                                        <i class="ri-alarm-warning-fill text-amber-500 text-xs shrink-0" title="Ada Terlambat: <?= $telat ?>x"></i>
+                                                    <?php endif; ?>
                                                 <?php endif; ?>
                                             </div>
                                             <div class="text-[11px] text-gray-400 font-mono tracking-tight leading-none mt-0.5">
@@ -433,16 +581,39 @@ foreach ($recap as $r) {
                                     </span>
                                 </td>
 
-                                <!-- Kewajiban (Cukup Angka Saja, Tanpa Kata 'Sesi' Berulang) -->
+                                <?php if ($isSholatMode): ?>
+                                <!-- MODE SHOLAT 5 WAKTU -->
+                                
+                                <!-- Kewajiban Sesi Sholat -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= $kewajiban ?>">
                                     <?php if ($kewajiban > 0): ?>
-                                        <span class="text-xs font-bold text-gray-800 font-mono"><?= $kewajiban ?></span>
+                                        <span class="text-xs font-bold text-gray-700 font-mono"><?= $kewajiban ?></span>
                                     <?php else: ?>
                                         <span class="text-xs text-gray-300">-</span>
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Realisasi Hadir (Jika 0 tampilkan '-', Jika ada tampilkan angka + telat) -->
+                                <!-- Izin Sah (Opsi A - Mengurangi Pembagi) -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $izin ?>">
+                                    <?php if ($izin > 0): ?>
+                                        <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200" title="<?= htmlspecialchars($permReasons ?: 'Izin / Sakit') ?>">
+                                            <?= $izin ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Wajib Efektif -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $wajibEfektif ?>">
+                                    <?php if ($kewajiban > 0): ?>
+                                        <span class="text-xs font-extrabold text-indigo-900 font-mono"><?= $wajibEfektif ?></span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Hadir Aktual -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= $hadir ?>">
                                     <?php if ($hadir > 0): ?>
                                         <div class="inline-flex items-baseline gap-1">
@@ -456,7 +627,89 @@ foreach ($recap as $r) {
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Alpa / Izin (Hanya Tampil Jika Ada Angka) -->
+                                <!-- Alpa (Bolos Sholat) -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $alpa ?>">
+                                    <?php if ($alpa > 0): ?>
+                                        <span class="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
+                                            <?= $alpa ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Skor Sholat (0 - 5.00) -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $sholatScore ?>">
+                                    <?php if ($kewajiban > 0): ?>
+                                        <div class="inline-flex items-baseline gap-0.5">
+                                            <span class="text-xs font-black text-indigo-800 font-mono"><?= number_format($sholatScore, 2) ?></span>
+                                            <span class="text-[10px] text-gray-400 font-medium">/5</span>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Predikat Sholat (Standar Pondok) -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= htmlspecialchars($sholatGradeLabel) ?>">
+                                    <?php if ($sholatGradeKey === 'excellent'): ?>
+                                        <span class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-md border border-emerald-300">
+                                            🌟 Excellent
+                                        </span>
+                                    <?php elseif ($sholatGradeKey === 'very_good'): ?>
+                                        <span class="text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200">
+                                            🟢 Very Good
+                                        </span>
+                                    <?php elseif ($sholatGradeKey === 'good'): ?>
+                                        <span class="text-[11px] font-bold text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200" title="Standar Rata-rata 3x Sholat">
+                                            🔵 Good (Standar)
+                                        </span>
+                                    <?php elseif ($sholatGradeKey === 'fair'): ?>
+                                        <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
+                                            🟡 Fair
+                                        </span>
+                                    <?php elseif ($sholatGradeKey === 'poor'): ?>
+                                        <span class="text-[11px] font-semibold text-orange-800 bg-orange-50 px-2.5 py-0.5 rounded-md border border-orange-200">
+                                            🟠 Poor
+                                        </span>
+                                    <?php elseif ($sholatGradeKey === 'very_poor'): ?>
+                                        <span class="text-[11px] font-bold text-rose-800 bg-rose-50 px-2.5 py-0.5 rounded-md border border-rose-200">
+                                            🔴 Very Poor
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
+                                            Bebas
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <?php else: ?>
+                                <!-- MODE STANDAR (KMI / INSIDENTIL) -->
+                                
+                                <!-- Kewajiban -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $kewajiban ?>">
+                                    <?php if ($kewajiban > 0): ?>
+                                        <span class="text-xs font-bold text-gray-800 font-mono"><?= $kewajiban ?></span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Realisasi Hadir -->
+                                <td class="py-2.5 px-3 text-center" data-val="<?= $hadir ?>">
+                                    <?php if ($hadir > 0): ?>
+                                        <div class="inline-flex items-baseline gap-1">
+                                            <span class="text-xs font-extrabold text-emerald-700 font-mono"><?= $hadir ?></span>
+                                            <?php if ($telat > 0): ?>
+                                                <span class="text-[10px] text-amber-600 font-medium">(<?= $telat ?> telat)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-300">-</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Alpa / Izin -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= $alpa * 100 + $izin ?>">
                                     <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
                                         <?php if ($alpa > 0): ?>
@@ -475,7 +728,7 @@ foreach ($recap as $r) {
                                     </div>
                                 </td>
 
-                                <!-- % Kehadiran & Visual Mini Bar (Tanpa Teks 0/38 Redundan) -->
+                                <!-- % Kehadiran & Visual Mini Bar -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= $pctHadir ?>">
                                     <?php if ($kewajiban > 0): ?>
                                         <div class="text-xs font-bold text-gray-700 mb-0.5 font-mono">
@@ -489,7 +742,7 @@ foreach ($recap as $r) {
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Status (Ringkas, Tanpa Menyebut Ulang Angka Alpa/Telat) -->
+                                <!-- Status -->
                                 <td class="py-2.5 px-3 text-center" data-val="<?= htmlspecialchars($statusLabel) ?>">
                                     <?php if ($statusKey === 'exempted'): ?>
                                         <span class="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
@@ -517,6 +770,7 @@ foreach ($recap as $r) {
                                         </span>
                                     <?php endif; ?>
                                 </td>
+                                <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -561,7 +815,36 @@ foreach ($recap as $r) {
 
             <!-- Modal Body (Scrollable) -->
             <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
-                <!-- KPI Breakdown Cards -->
+                <?php if ($isSholatMode): ?>
+                <!-- KPI Breakdown Cards Mode Sholat (Termasuk Wajib Efektif Opsi A & Skor Sholat) -->
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-center">
+                        <div class="text-[10px] font-semibold text-gray-500 uppercase">Kewajiban</div>
+                        <div class="text-base sm:text-lg font-black text-gray-800 mt-0.5" id="modalKewajiban">0</div>
+                    </div>
+                    <div class="bg-blue-50/60 p-2.5 rounded-lg border border-blue-100 text-center">
+                        <div class="text-[10px] font-semibold text-blue-700 uppercase" title="Izin sah / sakit dikeluarkan dari pembagi">Izin Sah</div>
+                        <div class="text-base sm:text-lg font-black text-blue-700 mt-0.5" id="modalPermission">0</div>
+                    </div>
+                    <div class="bg-indigo-50/60 p-2.5 rounded-lg border border-indigo-100 text-center">
+                        <div class="text-[10px] font-semibold text-indigo-700 uppercase" title="Kewajiban dikurangi Izin Sah">Wajib Efektif</div>
+                        <div class="text-base sm:text-lg font-black text-indigo-900 mt-0.5" id="modalWajibEfektif">0</div>
+                    </div>
+                    <div class="bg-emerald-50/60 p-2.5 rounded-lg border border-emerald-100 text-center">
+                        <div class="text-[10px] font-semibold text-emerald-700 uppercase">Hadir</div>
+                        <div class="text-base sm:text-lg font-black text-emerald-700 mt-0.5" id="modalHadir">0</div>
+                    </div>
+                    <div class="bg-rose-50/60 p-2.5 rounded-lg border border-rose-100 text-center">
+                        <div class="text-[10px] font-semibold text-rose-700 uppercase">Alpa</div>
+                        <div class="text-base sm:text-lg font-black text-rose-700 mt-0.5" id="modalAlpa">0</div>
+                    </div>
+                    <div class="bg-purple-50/60 p-2.5 rounded-lg border border-purple-200 text-center">
+                        <div class="text-[10px] font-bold text-purple-700 uppercase">Skor (0-5)</div>
+                        <div class="text-base sm:text-lg font-black text-purple-900 mt-0.5" id="modalSholatScore">0.00</div>
+                    </div>
+                </div>
+                <?php else: ?>
+                <!-- KPI Breakdown Cards Standar -->
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-center">
                         <div class="text-[10px] font-semibold text-gray-500 uppercase">Kewajiban</div>
@@ -584,6 +867,7 @@ foreach ($recap as $r) {
                         <div class="text-lg font-black text-rose-700 mt-0.5" id="modalAlpa">0</div>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Progress & Compliance Rate -->
                 <div class="p-3 rounded-lg bg-gray-50 border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -668,28 +952,64 @@ function openDetailModal(key) {
     document.getElementById('modalIdentifier').innerText = data.identifier || '-';
     document.getElementById('modalSubinfo').innerText = data.subinfo || '-';
 
-    // Status Badge
+    // Status Badge & Predikat
     const badge = document.getElementById('modalStatusBadge');
-    badge.innerText = data.status_label || 'Tertib';
-    badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md ';
-    if (data.status_key === 'perfect') {
-        badge.className += 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-    } else if (data.status_key === 'disiplin' || data.status_key === 'disiplin_late') {
-        badge.className += 'bg-teal-50 text-teal-800 border border-teal-200';
-    } else if (data.status_key === 'warning') {
-        badge.className += 'bg-amber-50 text-amber-800 border border-amber-200';
-    } else if (data.status_key === 'exempted') {
-        badge.className += 'bg-gray-100 text-gray-700 border border-gray-200';
+    const isSholat = <?= $isSholatMode ? 'true' : 'false' ?>;
+
+    if (isSholat) {
+        const score = parseFloat(data.sholat_score || 0).toFixed(2);
+        badge.innerText = (data.sholat_grade_label || 'Good') + ' • Skor ' + score + '/5';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-md border ';
+        if (data.sholat_grade_color === 'emerald') {
+            badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        } else if (data.sholat_grade_color === 'teal') {
+            badge.className += 'bg-teal-50 text-teal-800 border-teal-200';
+        } else if (data.sholat_grade_color === 'blue') {
+            badge.className += 'bg-blue-50 text-blue-800 border-blue-200';
+        } else if (data.sholat_grade_color === 'amber') {
+            badge.className += 'bg-amber-50 text-amber-800 border-amber-200';
+        } else if (data.sholat_grade_color === 'orange') {
+            badge.className += 'bg-orange-50 text-orange-800 border-orange-200';
+        } else if (data.sholat_grade_color === 'rose') {
+            badge.className += 'bg-rose-50 text-rose-800 border-rose-200';
+        } else {
+            badge.className += 'bg-gray-100 text-gray-700 border-gray-200';
+        }
     } else {
-        badge.className += 'bg-rose-50 text-rose-800 border border-rose-200';
+        badge.innerText = data.status_label || 'Tertib';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md border ';
+        if (data.status_key === 'perfect') {
+            badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        } else if (data.status_key === 'disiplin' || data.status_key === 'disiplin_late') {
+            badge.className += 'bg-teal-50 text-teal-800 border-teal-200';
+        } else if (data.status_key === 'warning') {
+            badge.className += 'bg-amber-50 text-amber-800 border-amber-200';
+        } else if (data.status_key === 'exempted') {
+            badge.className += 'bg-gray-100 text-gray-700 border-gray-200';
+        } else {
+            badge.className += 'bg-rose-50 text-rose-800 border-rose-200';
+        }
     }
 
     // KPI Numbers
-    document.getElementById('modalKewajiban').innerText = data.kewajiban;
-    document.getElementById('modalOnTime').innerText = data.count_on_time;
-    document.getElementById('modalLate').innerText = data.count_late;
-    document.getElementById('modalPermission').innerText = data.count_permission;
-    document.getElementById('modalAlpa').innerText = data.count_alpa;
+    const elKew = document.getElementById('modalKewajiban');
+    if (elKew) elKew.innerText = data.kewajiban;
+    const elTpt = document.getElementById('modalOnTime');
+    if (elTpt) elTpt.innerText = data.count_on_time;
+    const elTlt = document.getElementById('modalLate');
+    if (elTlt) elTlt.innerText = data.count_late;
+    const elIzn = document.getElementById('modalPermission');
+    if (elIzn) elIzn.innerText = data.count_permission;
+    const elAlp = document.getElementById('modalAlpa');
+    if (elAlp) elAlp.innerText = data.count_alpa;
+
+    // Elemen tambahan mode Sholat
+    const elEff = document.getElementById('modalWajibEfektif');
+    if (elEff) elEff.innerText = data.wajib_efektif !== undefined ? data.wajib_efektif : data.kewajiban;
+    const elHdr = document.getElementById('modalHadir');
+    if (elHdr) elHdr.innerText = data.total_attendance || 0;
+    const elSkor = document.getElementById('modalSholatScore');
+    if (elSkor) elSkor.innerText = parseFloat(data.sholat_score || 0).toFixed(2);
 
     // Progress Bars
     const pctPres = Math.min(100, Math.max(0, data.percent_presence));
