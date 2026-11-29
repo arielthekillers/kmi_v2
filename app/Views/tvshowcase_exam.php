@@ -182,53 +182,10 @@
             direction: rtl;
         }
 
-        /* Responsive Compact Mode for TV / High-DPI Screens (Height <= 850px) */
-        @media (max-height: 850px) {
-            body {
-                padding: 0.75rem !important;
-                gap: 0.75rem !important;
-            }
-            header .w-28 {
-                width: 5.75rem !important;
-                height: 5.25rem !important;
-                padding: 0.5rem !important;
-            }
-            header .text-3xl {
-                font-size: 1.5rem !important;
-            }
-            header .glass-clock-block {
-                width: 3.25rem !important;
-                height: 3.25rem !important;
-            }
-            header .glass-clock-block span {
-                font-size: 1.75rem !important;
-            }
-            .col-span-3 > div:first-child {
-                height: 8.5rem !important;
-                padding: 1rem !important;
-            }
-            .col-span-3 > div:last-child {
-                padding: 1rem !important;
-            }
-            .my-6 {
-                margin-top: 0.5rem !important;
-                margin-bottom: 0.5rem !important;
-            }
-            .mb-6 {
-                margin-bottom: 0.5rem !important;
-            }
-            footer {
-                min-height: 44px !important;
-                padding: 0.35rem 1.5rem !important;
-            }
-            #quote-container {
-                font-size: 1rem !important;
-            }
-        }
     </style>
 </head>
 
-<body class="h-screen flex flex-col p-6 gap-6 selection:bg-indigo-200 selection:text-indigo-900">
+<body class="w-screen h-screen overflow-hidden m-0 p-0 relative bg-[#f8fafc] selection:bg-indigo-200 selection:text-indigo-900">
 
     <!-- Splash Screen -->
     <div id="splash-screen">
@@ -258,8 +215,11 @@
         </div>
     </div>
 
-    <!-- Top Bar: Logo + Clock + Stats Cards -->
-    <header class="flex items-center gap-4">
+    <!-- 16:9 Fixed Stage Canvas (1920x1080) -->
+    <div id="tv-stage" class="w-[1920px] h-[1080px] p-6 flex flex-col justify-between gap-5 relative overflow-hidden flex-shrink-0" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1); transform-origin: center center;">
+
+        <!-- Top Bar: Logo + Clock + Stats Cards -->
+        <header class="flex items-center gap-4 flex-shrink-0">
         <div class="flex items-center gap-3 flex-shrink-0">
             <img src="<?= url('/img/kmi.png') ?>" alt="Logo" class="h-12 w-auto object-contain drop-shadow-md"
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
@@ -473,11 +433,21 @@
     </main>
 
     <!-- Footer: Quote Rotator -->
-    <footer class="rounded-2xl py-2 px-8 flex items-center justify-center min-h-[60px] relative overflow-hidden shadow-xl border border-white/20 bg-gradient-to-r from-red-600 via-rose-600 to-orange-600 bg-[length:200%_200%] animate-gradient-x text-white">
-        <div id="quote-container" class="text-xl font-bold text-center transition-all duration-500 opacity-0 transform translate-y-2 text-white">
+    <footer class="rounded-2xl py-2 px-8 flex items-center justify-center min-h-[56px] h-[56px] flex-shrink-0 relative overflow-hidden shadow-xl border border-white/20 bg-gradient-to-r from-red-600 via-rose-600 to-orange-600 bg-[length:200%_200%] animate-gradient-x text-white">
+        <div id="quote-container" class="text-xl font-bold text-center transition-all duration-500 opacity-0 transform translate-y-2 text-white px-14">
             <!-- Quote injected here -->
         </div>
+
+        <!-- Integrated Music Control -->
+        <button id="music-toggle" onclick="toggleMusic()"
+            class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 backdrop-blur-md rounded-full text-red-600 hover:bg-white hover:scale-105 transition-all shadow-md z-20 flex items-center justify-center border border-red-100" title="Putar / Jeda Musik">
+            <i id="icon-play" class="ri-play-fill text-lg"></i>
+            <i id="icon-pause" class="ri-pause-fill text-lg hidden"></i>
+        </button>
     </footer>
+
+    </div>
+    <!-- /#tv-stage -->
 
     <!-- Audio Player -->
     <audio id="bgm" loop>
@@ -490,16 +460,6 @@
     <div id="youtube-player-container" style="position: absolute; left: -9999px; top: -9999px;">
         <div id="youtube-player"></div>
     </div>
-
-    <!-- Music Control -->
-    <button id="music-toggle" onclick="toggleMusic()"
-        class="fixed bottom-6 right-6 p-4 bg-white/80 backdrop-blur-md rounded-full text-red-600 hover:bg-white hover:scale-110 hover:shadow-red-500/30 transition-all shadow-lg z-50 group border border-red-100">
-        <i id="icon-play" class="ri-play-fill text-2xl"></i>
-        <i id="icon-pause" class="ri-pause-fill text-2xl hidden"></i>
-        <span class="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-800 text-white px-3 py-1 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-            Play Music
-        </span>
-    </button>
 
     <script>
         const API_URL = '<?= url('/api/tv-data') ?>?mode=exam';
@@ -947,67 +907,63 @@
         // ==============================================================
         // SMART TV AUTO-FIT SCALING ENGINE
         // ==============================================================
-        const ZOOM_MODES = ['auto', '100%', '85%', '75%'];
-        let currentZoomIndex = 0;
+        // ==============================================================
+        // SMART TV AUTO-FIT STAGE SCALER (16:9 FIXED CANVAS ENGINE)
+        // ==============================================================
+        const SCALE_MODES = ['auto', '95%', '90%', '100%'];
+        let currentScaleIndex = 0;
 
-        function applyZoom(mode) {
-            const labelEl = document.getElementById('label-zoom-mode');
-            const targetDesignH = 960;
-            const targetDesignW = 1920;
-            const winH = window.innerHeight;
+        function fitShowcaseStage(mode) {
+            const stage = document.getElementById('tv-stage');
+            if (!stage) return;
+
+            if (!mode) {
+                mode = localStorage.getItem('tv_exam_scale_mode') || 'auto';
+            }
+
             const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const baseScale = Math.min(winW / 1920, winH / 1080);
+            let finalScale = baseScale;
 
-            let finalZoom = 1;
+            const labelEl = document.getElementById('label-zoom-mode');
 
             if (mode === 'auto') {
-                // Di Smart TV (DPR 1.5x / viewport 720p / browser zoom default),
-                // sesuaikan zoom dokumen agar 100% pas satu layar tanpa scroll vertikal
-                if (winH < targetDesignH || winW < targetDesignW) {
-                    const scaleH = winH / targetDesignH;
-                    const scaleW = winW / targetDesignW;
-                    finalZoom = Math.max(0.60, Math.min(1.0, Math.min(scaleH, scaleW)));
-                } else {
-                    finalZoom = 1;
-                }
-                if (labelEl) labelEl.textContent = `Auto (${Math.round(finalZoom * 100)}%)`;
+                finalScale = baseScale;
+                if (labelEl) labelEl.textContent = `Auto (${Math.round(finalScale * 100)}%)`;
+            } else if (mode === '95%') {
+                finalScale = baseScale * 0.95;
+                if (labelEl) labelEl.textContent = 'TV Safe (95%)';
+            } else if (mode === '90%') {
+                finalScale = baseScale * 0.90;
+                if (labelEl) labelEl.textContent = 'Compact (90%)';
             } else if (mode === '100%') {
-                finalZoom = 1;
+                finalScale = 1.0;
                 if (labelEl) labelEl.textContent = '100%';
-            } else if (mode === '85%') {
-                finalZoom = 0.85;
-                if (labelEl) labelEl.textContent = '85%';
-            } else if (mode === '75%') {
-                finalZoom = 0.75;
-                if (labelEl) labelEl.textContent = '75%';
             }
 
-            // Terapkan zoom CSS ke dokumen
-            if ('zoom' in document.documentElement.style) {
-                document.documentElement.style.zoom = finalZoom;
-            } else {
-                document.body.style.transform = finalZoom === 1 ? '' : `scale(${finalZoom})`;
-                document.body.style.transformOrigin = 'top center';
-            }
+            stage.style.transform = `translate(-50%, -50%) scale(${finalScale})`;
         }
 
         function cycleZoomMode() {
-            currentZoomIndex = (currentZoomIndex + 1) % ZOOM_MODES.length;
-            const mode = ZOOM_MODES[currentZoomIndex];
-            localStorage.setItem('tv_exam_zoom_mode', mode);
-            applyZoom(mode);
+            currentScaleIndex = (currentScaleIndex + 1) % SCALE_MODES.length;
+            const mode = SCALE_MODES[currentScaleIndex];
+            localStorage.setItem('tv_exam_scale_mode', mode);
+            fitShowcaseStage(mode);
         }
 
         function initZoomEngine() {
-            const savedMode = localStorage.getItem('tv_exam_zoom_mode') || 'auto';
-            const foundIdx = ZOOM_MODES.indexOf(savedMode);
-            currentZoomIndex = (foundIdx >= 0) ? foundIdx : 0;
-            applyZoom(ZOOM_MODES[currentZoomIndex]);
+            const savedMode = localStorage.getItem('tv_exam_scale_mode') || 'auto';
+            const foundIdx = SCALE_MODES.indexOf(savedMode);
+            currentScaleIndex = (foundIdx >= 0) ? foundIdx : 0;
+            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
         }
 
         window.addEventListener('resize', () => {
-            if (ZOOM_MODES[currentZoomIndex] === 'auto') {
-                applyZoom('auto');
-            }
+            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
+        });
+        window.addEventListener('orientationchange', () => {
+            fitShowcaseStage(SCALE_MODES[currentScaleIndex]);
         });
 
         window.addEventListener('DOMContentLoaded', initZoomEngine);
