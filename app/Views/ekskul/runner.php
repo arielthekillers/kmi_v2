@@ -554,7 +554,9 @@ function runner_format_pace($seconds) {
                                         </a>
                                     <?php endif; ?>
 
-                                    <button type="button" onclick='openEditActivityModal(<?= json_encode($act) ?>)'
+                                    <button type="button" 
+                                            data-act="<?= htmlspecialchars(json_encode($act, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                            onclick="openEditActivityModal(JSON.parse(this.dataset.act))"
                                             class="p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Edit Data Lari">
                                         <i class="ri-edit-line text-sm"></i>
                                     </button>
@@ -748,7 +750,9 @@ function runner_format_pace($seconds) {
                                 </td>
                                 <td class="py-4 px-6 text-center">
                                     <div class="inline-flex items-center gap-2">
-                                        <button type="button" onclick='openEditEventModal(<?= json_encode($ev) ?>)'
+                                        <button type="button" 
+                                                data-ev="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                                onclick="openEditEventModal(JSON.parse(this.dataset.ev))"
                                                 class="text-emerald-600 hover:text-emerald-800 font-bold transition-colors">
                                             Edit
                                         </button>
@@ -1151,7 +1155,9 @@ function runner_format_pace($seconds) {
                                     </td>
                                     <td class="py-2.5 px-3 text-center">
                                         <div class="inline-flex items-center gap-2">
-                                            <button type="button" onclick='editGroup(<?= json_encode($grp) ?>)' 
+                                            <button type="button" 
+                                                    data-grp="<?= htmlspecialchars(json_encode($grp, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                                    onclick="editGroup(JSON.parse(this.dataset.grp))" 
                                                     class="text-emerald-600 hover:text-emerald-800 font-bold transition-colors">
                                                 Edit
                                             </button>

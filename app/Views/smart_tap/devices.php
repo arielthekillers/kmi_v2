@@ -252,7 +252,12 @@ $unpairedDevices = $totalDevices - $pairedDevices;
 
                             <!-- Inisiasi Perangkat Action -->
                             <div class="space-y-2 mb-4">
-                                <button type="button" onclick="startDeviceSetup(<?= $d['id'] ?>, '<?= htmlspecialchars(addslashes($d['device_name'])) ?>', '<?= htmlspecialchars(addslashes($d['device_code'])) ?>')" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition hover:shadow-md">
+                                <button type="button" 
+                                        data-device-id="<?= $d['id'] ?>" 
+                                        data-device-name="<?= htmlspecialchars($d['device_name'], ENT_QUOTES, 'UTF-8') ?>" 
+                                        data-device-code="<?= htmlspecialchars($d['device_code'], ENT_QUOTES, 'UTF-8') ?>" 
+                                        onclick="startDeviceSetup(this.dataset.deviceId, this.dataset.deviceName, this.dataset.deviceCode)" 
+                                        class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition hover:shadow-md">
                                     <i class="ri-shield-keyhole-line text-sm"></i>
                                     <span><?= $isPaired ? 'Inisiasi Ulang Perangkat' : 'Mulai Inisiasi Perangkat (Wizard)' ?></span>
                                 </button>
@@ -272,10 +277,16 @@ $unpairedDevices = $totalDevices - $pairedDevices;
                             </a>
 
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick='editDevice(<?= json_encode($d) ?>)' class="px-3 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
+                                <button type="button" 
+                                        data-device="<?= htmlspecialchars(json_encode($d, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                        onclick="editDevice(JSON.parse(this.dataset.device))" 
+                                        class="px-3 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
                                     Edit
                                 </button>
-                                <a href="<?= url('/smart-tap/devices/delete?id=' . $d['id']) ?>" onclick="return confirm('Hapus perangkat <?= htmlspecialchars(addslashes($d['device_name'])) ?>?')" class="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                                <a href="<?= url('/smart-tap/devices/delete?id=' . $d['id']) ?>" 
+                                   data-name="<?= htmlspecialchars($d['device_name'], ENT_QUOTES, 'UTF-8') ?>" 
+                                   onclick="return confirm('Hapus perangkat ' + this.dataset.name + '?')" 
+                                   class="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">
                                     Hapus
                                 </a>
                             </div>
@@ -645,6 +656,14 @@ function openDeviceModal() {
 }
 
 function editDevice(d) {
+    if (typeof d === 'string') {
+        try {
+            d = JSON.parse(d);
+        } catch (e) {
+            console.error('Gagal parse data perangkat:', e);
+            return;
+        }
+    }
     document.getElementById('device_id').value = d.id;
     document.getElementById('device_code').value = d.device_code;
     document.getElementById('device_name').value = d.device_name;

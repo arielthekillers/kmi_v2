@@ -261,10 +261,16 @@ foreach ($events as $ev) {
 
                     <!-- Compact Footer Actions -->
                     <div class="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-gray-100">
-                        <button type="button" onclick='editEvent(<?= json_encode($ev) ?>)' class="px-2.5 py-1 text-[11px] font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                        <button type="button" 
+                                data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                onclick="editEvent(JSON.parse(this.dataset.event))" 
+                                class="px-2.5 py-1 text-[11px] font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                             <i class="ri-edit-line"></i> Edit
                         </button>
-                        <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" onclick="return confirm('Hapus jadwal <?= htmlspecialchars(addslashes($ev['name'])) ?>?')" class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus">
+                        <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
+                           data-name="<?= htmlspecialchars($ev['name'], ENT_QUOTES, 'UTF-8') ?>" 
+                           onclick="return confirm('Hapus jadwal ' + this.dataset.name + '?')" 
+                           class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus">
                             <i class="ri-delete-bin-line text-xs"></i>
                         </a>
                     </div>
@@ -360,13 +366,19 @@ foreach ($events as $ev) {
                                     <span class="font-bold text-indigo-700 flex items-center gap-1">
                                         <i class="ri-calendar-check-line text-indigo-500"></i> Ikuti Kalender KBM
                                     </span>
-                                    <button type="button" onclick='openDirectParticipantModal(<?= json_encode($ev) ?>)' class="font-bold px-2 py-0.5 rounded-md <?= !empty($ev['target_teachers']) ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' ?>">
+                                    <button type="button" 
+                                            data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                            onclick="openDirectParticipantModal(JSON.parse(this.dataset.event))" 
+                                            class="font-bold px-2 py-0.5 rounded-md <?= !empty($ev['target_teachers']) ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' ?>">
                                         <i class="ri-user-star-line"></i> <?= !empty($ev['target_teachers']) ? count(array_filter(explode(',', $ev['target_teachers']))) . ' Staf Khusus' : 'Semua Staf' ?>
                                     </button>
                                 </div>
                             <?php else: ?>
                                 <div class="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-end text-[10px]">
-                                    <button type="button" onclick='openDirectParticipantModal(<?= json_encode($ev) ?>)' class="font-bold px-2 py-0.5 rounded-md <?= !empty($ev['target_teachers']) ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' ?>">
+                                    <button type="button" 
+                                            data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                            onclick="openDirectParticipantModal(JSON.parse(this.dataset.event))" 
+                                            class="font-bold px-2 py-0.5 rounded-md <?= !empty($ev['target_teachers']) ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' ?>">
                                         <i class="ri-user-star-line"></i> <?= !empty($ev['target_teachers']) ? count(array_filter(explode(',', $ev['target_teachers']))) . ' Staf Khusus' : 'Semua Staf' ?>
                                     </button>
                                 </div>
@@ -378,10 +390,16 @@ foreach ($events as $ev) {
                                 <?= $ev['allow_any_device'] ? 'Bebas terminal' : 'Terminal tertentu' ?>
                             </span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick='editEvent(<?= json_encode($ev) ?>)' class="px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                <button type="button" 
+                                        data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                        onclick="editEvent(JSON.parse(this.dataset.event))" 
+                                        class="px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                                     <i class="ri-edit-line"></i> Edit
                                 </button>
-                                <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" onclick="return confirm('Hapus event kantor ini?')" class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition">
+                                <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
+                                   data-name="<?= htmlspecialchars($ev['name'], ENT_QUOTES, 'UTF-8') ?>" 
+                                   onclick="return confirm('Hapus event kantor ' + this.dataset.name + '?')" 
+                                   class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition">
                                     <i class="ri-delete-bin-line text-xs"></i>
                                 </a>
                             </div>
@@ -508,10 +526,16 @@ foreach ($events as $ev) {
                                     </td>
                                     <td class="py-3.5 px-4 text-center">
                                         <div class="flex items-center justify-center gap-1">
-                                            <button type="button" onclick='editEvent(<?= json_encode($ev) ?>)' class="px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                            <button type="button" 
+                                                    data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                                    onclick="editEvent(JSON.parse(this.dataset.event))" 
+                                                    class="px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                                                 <i class="ri-edit-line"></i> Edit
                                             </button>
-                                            <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" onclick="return confirm('Hapus event insidental ini?')" class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus">
+                                            <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
+                                               data-name="<?= htmlspecialchars($ev['name'], ENT_QUOTES, 'UTF-8') ?>" 
+                                               onclick="return confirm('Hapus event insidental ' + this.dataset.name + '?')" 
+                                               class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus">
                                                 <i class="ri-delete-bin-line text-xs"></i>
                                             </a>
                                         </div>
@@ -594,10 +618,16 @@ foreach ($events as $ev) {
                                     </td>
                                     <td class="py-3.5 px-4 text-center">
                                         <div class="flex items-center justify-center gap-2">
-                                            <button type="button" onclick='duplicateEvent(<?= json_encode($ev) ?>)' class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl transition border border-indigo-200" title="Gunakan ulang data ini untuk tanggal baru">
+                                            <button type="button" 
+                                                    data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                                    onclick="duplicateEvent(JSON.parse(this.dataset.event))" 
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl transition border border-indigo-200" title="Gunakan ulang data ini untuk tanggal baru">
                                                 <i class="ri-file-copy-line"></i> Gunakan Lagi
                                             </button>
-                                            <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" onclick="return confirm('Hapus permanen arsip ini?')" class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus Arsip">
+                                            <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
+                                               data-name="<?= htmlspecialchars($ev['name'], ENT_QUOTES, 'UTF-8') ?>" 
+                                               onclick="return confirm('Hapus permanen arsip ' + this.dataset.name + '?')" 
+                                               class="p-1 text-gray-400 hover:text-rose-600 rounded-lg transition" title="Hapus Arsip">
                                                 <i class="ri-delete-bin-line text-xs"></i>
                                             </a>
                                         </div>
@@ -1232,6 +1262,9 @@ document.getElementById('form_event_main').addEventListener('submit', function(e
 });
 
 function editEvent(ev) {
+    if (typeof ev === 'string') {
+        try { ev = JSON.parse(ev); } catch (e) { console.error('Gagal parse event JSON:', e); return; }
+    }
     document.getElementById('event_id').value = ev.id;
     let cat = ev.category || 'sholat';
     if (!ev.category) {
@@ -1380,6 +1413,9 @@ function openParticipantModalFromForm(context) {
 }
 
 function openDirectParticipantModal(ev) {
+    if (typeof ev === 'string') {
+        try { ev = JSON.parse(ev); } catch (e) { console.error('Gagal parse direct participant event JSON:', e); return; }
+    }
     currentModalMode = 'direct';
     directTargetEventId = ev.id;
 
