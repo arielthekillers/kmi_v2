@@ -344,7 +344,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.3.3';
+        $latestVersion = '1.3.4';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -358,7 +358,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.3:\n- Strict Device Filtering: Memfilter daftar event manual agar HANYA menampilkan event yang berhak dijalankan oleh terminal ini\n- Keamanan Presensi Terisolasi: Mencegah akses ke event di luar lokasi terminal yang diizinkan", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.4:\n- Perbaikan Race Condition Tap Ganda: Menambahkan thread-lock pada antrean tap agar satu tap kartu tidak diproses dua kali\n- Mencegah munculnya notifikasi palsu 'Sudah Melakukan Absensi Sebelumnya' saat tap pertama kali", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
