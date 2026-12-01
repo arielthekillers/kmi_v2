@@ -39,13 +39,13 @@ $unpairedDevices = $totalDevices - $pairedDevices;
 
     <!-- Master Header Card -->
     <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <!-- Left Info -->
-            <div class="flex items-start gap-4">
+            <div class="flex items-start gap-4 min-w-0 flex-1">
                 <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl flex-shrink-0 shadow-xs">
                     <i class="ri-base-station-line"></i>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Terminal (Device)</h1>
                     <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-2xl leading-relaxed">
                         Kelola perangkat terminal presensi di berbagai titik (Masjid, Kantor, Gerbang, Aula) serta inisiasi sinkronisasi data offline terminal.
@@ -54,7 +54,7 @@ $unpairedDevices = $totalDevices - $pairedDevices;
             </div>
 
             <!-- Right Action Button -->
-            <div class="flex items-center gap-3 self-start lg:self-center flex-wrap">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 self-start lg:self-center">
                 <a href="<?= url('/smart-tap/download-client') ?>" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-indigo-50/50 text-gray-700 hover:text-indigo-700 text-sm font-semibold rounded-2xl border border-gray-200 hover:border-indigo-200 shadow-xs transition-all whitespace-nowrap" title="Unduh Paket Lengkap Aplikasi Terminal Presensi (.zip Siap Ekstrak)">
                     <i class="ri-download-cloud-2-line text-indigo-600 text-lg"></i>
                     <span>Unduh Kiosk Client (.zip)</span>
