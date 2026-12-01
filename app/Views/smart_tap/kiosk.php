@@ -639,28 +639,45 @@
 
     // 5. Evaluate Active Event (Auto vs Manual)
     function evaluateActiveEvent() {
-        const events = masterData.today_events || [];
+        const events = [...(masterData.today_events || [])].sort((a, b) => (a.open_time || '').localeCompare(b.open_time || ''));
         if (!events.length) {
             activeEvent = null;
             document.getElementById('active-event-name').innerText = 'Tidak Ada Sesi Aktif';
             document.getElementById('active-window-time').innerText = 'Tutup';
+            document.getElementById('active-cat-badge').innerText = 'STANDBY';
+            document.getElementById('standby-sub').innerText = 'Belum ada jadwal sesi absensi aktif hari ini.';
+            document.getElementById('standby-pill-text').innerText = 'Standby Terminal';
             return;
         }
 
         const now = new Date();
         const curTime = now.toTimeString().substring(0, 8); // "HH:MM:SS"
+        let nextUpcoming = null;
 
         if (operationalMode === 'manual' && manualEventId) {
             activeEvent = events.find(ev => ev.id == manualEventId) || events[0];
             document.getElementById('active-mode-badge').innerText = 'Manual (Portabel)';
         } else {
-            // Mode Auto Schedule: cari event yang sedang buka
-            let matched = events.find(ev => curTime >= ev.open_time && curTime <= ev.close_time);
+            // Mode Auto Schedule (sinkron dengan absensi-client):
+            // Pass 1: Event yang sedang berada di dalam jendela buka-tutup resmi
+            let matched = events.find(ev => curTime >= (ev.open_time || '00:00:00') && curTime <= (ev.close_time || '23:59:59'));
+
+            // Pass 2: Jika tidak ada yang buka resmi, cari event terakhir yang mengizinkan very_late
             if (!matched) {
-                // Cari yang paling mendekati / toleransi
-                matched = events[0];
+                let recentVeryLate = null;
+                for (const ev of events) {
+                    const openT = ev.open_time || '00:00:00';
+                    const closeT = ev.close_time || '23:59:59';
+                    if (curTime > closeT && ev.after_close_action === 'very_late') {
+                        recentVeryLate = ev;
+                    } else if (curTime < openT && (!nextUpcoming || openT < nextUpcoming.open_time)) {
+                        nextUpcoming = ev;
+                    }
+                }
+                matched = recentVeryLate;
             }
-            activeEvent = matched;
+
+            activeEvent = matched || null;
             document.getElementById('active-mode-badge').innerText = 'Otomatis (Jadwal)';
         }
 
@@ -673,6 +690,16 @@
             
             document.getElementById('standby-sub').innerText = `Absensi aktif untuk ${activeEvent.name}. Silakan dekatkan kartu.`;
             document.getElementById('standby-pill-text').innerText = `Sesi ${activeEvent.name} Buka`;
+        } else {
+            document.getElementById('active-event-name').innerText = 'Standby Terminal';
+            document.getElementById('active-window-time').innerText = nextUpcoming
+                ? `Berikutnya: ${nextUpcoming.name} (${nextUpcoming.open_time.substring(0, 5)})`
+                : 'Di luar jam sesi';
+            document.getElementById('active-cat-badge').innerText = 'STANDBY';
+            document.getElementById('standby-sub').innerText = nextUpcoming
+                ? `Menunggu waktu ${nextUpcoming.name} pada pukul ${nextUpcoming.open_time.substring(0, 5)} WIB.`
+                : 'Belum ada sesi absensi aktif saat ini.';
+            document.getElementById('standby-pill-text').innerText = 'Standby Otomatis';
         }
     }
 
@@ -692,15 +719,24 @@
         return tGen === pGender;
     }
 
+    // Debounce tap ganda per UID (mencegah burst scan / double Enter dalam < 2.5 detik)
+    const recentTapsHistory = {};
+
     // 6. Handle RFID Card Tap (Local Evaluation)
     function handleCardTap(uid) {
         if (!uid) return;
 
         uid = uid.trim().toUpperCase();
+        const nowMs = Date.now();
+        if (recentTapsHistory[uid] && (nowMs - recentTapsHistory[uid]) < 2500) {
+            return;
+        }
+        recentTapsHistory[uid] = nowMs;
+
         const now = new Date();
         const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
         const curTime = now.toTimeString().substring(0, 8);
-        const todayStr = now.toISOString().substring(0, 10);
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
         // 1. Cari Pemilik Kartu
         let person = null;
@@ -746,7 +782,7 @@
         }
 
         const personGender = person.gender || 'L';
-        const allTodayEvents = masterData.today_events || [];
+        const allTodayEvents = [...(masterData.today_events || [])].sort((a, b) => (a.open_time || '').localeCompare(b.open_time || ''));
 
         // 2. Tentukan Sesi Terbaik untuk Orang Ini (Auto Resolving Audience & Gender)
         let currentTapEvent = null;
@@ -764,23 +800,22 @@
             const openMatch = allTodayEvents.find(ev => {
                 return isAudienceMatch(ev, personType) &&
                        isGenderMatch(ev, personGender) &&
-                       (curTime >= ev.open_time && curTime <= ev.close_time);
+                       (curTime >= (ev.open_time || '00:00:00') && curTime <= (ev.close_time || '23:59:59'));
             });
             if (openMatch) {
                 currentTapEvent = openMatch;
             }
         }
 
-        // Cari sesi yang baru selesai dan mengizinkan very_late:
+        // Cari sesi terakhir yang baru selesai dan mengizinkan very_late:
         if (!currentTapEvent) {
-            const veryLateMatch = allTodayEvents.find(ev => {
-                return isAudienceMatch(ev, personType) &&
-                       isGenderMatch(ev, personGender) &&
-                       ev.after_close_action === 'very_late' &&
-                       curTime > ev.close_time;
-            });
-            if (veryLateMatch) {
-                currentTapEvent = veryLateMatch;
+            for (const ev of allTodayEvents) {
+                if (isAudienceMatch(ev, personType) &&
+                    isGenderMatch(ev, personGender) &&
+                    ev.after_close_action === 'very_late' &&
+                    curTime > (ev.close_time || '23:59:59')) {
+                    currentTapEvent = ev;
+                }
             }
         }
 
