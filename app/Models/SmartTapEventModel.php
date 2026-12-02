@@ -115,7 +115,7 @@ class SmartTapEventModel extends Model
         $params = [$dayOfWeek, $dateStr];
 
         if (!empty($deviceId)) {
-            $deviceFilter = "AND (allow_any_device IS NULL OR allow_any_device = 1 OR FIND_IN_SET(?, allowed_devices) > 0)";
+            $deviceFilter = "AND (allow_any_device IS NULL OR allow_any_device = 1 OR FIND_IN_SET(?, REPLACE(allowed_devices, ' ', '')) > 0)";
             $params[] = $deviceId;
         }
 
