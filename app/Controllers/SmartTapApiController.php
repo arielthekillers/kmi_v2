@@ -344,7 +344,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.3.7';
+        $latestVersion = '1.3.8';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -358,7 +358,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.7:\n- Perbaikan daftar pilihan event di pengaturan yang sebelumnya macet\n- Pause scanner otomatis saat memasukkan PIN/Pengaturan agar PIN tidak terbaca sebagai kartu\n- Debounce anti tap ganda diperpanjang ke 5 detik", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.8:\n- Memastikan ketikan PIN / input di layar pengaturan tidak pernah memicu popup 'Kartu Tidak Dikenal'", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
