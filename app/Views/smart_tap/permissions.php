@@ -1,4 +1,10 @@
 <?php
+if (!function_exists('get_profile_picture_url')) {
+    $profileHelperPath = dirname(__DIR__, 3) . '/helpers/profile_helper.php';
+    if (file_exists($profileHelperPath)) {
+        require_once $profileHelperPath;
+    }
+}
 renderHeader("Smart Tap — Manajemen Perizinan & Dispensasi Guru");
 $tab = $tab ?? 'permissions';
 $eventMap = [];
@@ -191,11 +197,16 @@ if (!empty($events)) {
                                 <?php $no = 1; foreach ($exemptions as $ex): ?>
                                     <tr class="hover:bg-amber-50/20 transition">
                                         <td class="py-4 px-5 text-xs font-medium text-gray-400 text-center"><?= $no++ ?></td>
-                                        <td class="py-4 px-5">
-                                            <div class="flex items-center gap-3">
-                                                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-xs">
-                                                    <?= mb_substr($ex['nama'], 0, 1) ?>
-                                                </div>
+                                        <td class="py-3 px-4">
+                                            <div class="flex items-center gap-2.5">
+                                                <?php
+                                                    $exAvatar = url('/' . get_profile_picture_url((int)$ex['user_id'], $ex['nama'] ?? '', $ex['profile_picture'] ?? null));
+                                                    $exFallback = url('/avatar.php?name=' . urlencode($ex['nama'] ?? 'U'));
+                                                ?>
+                                                <img src="<?= htmlspecialchars($exAvatar) ?>"
+                                                     alt="<?= htmlspecialchars($ex['nama']) ?>"
+                                                     class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-amber-200 shadow-2xs bg-amber-50"
+                                                     onerror="this.onerror=null; this.src='<?= htmlspecialchars($exFallback) ?>'">
                                                 <div>
                                                     <div class="font-bold text-gray-900"><?= htmlspecialchars($ex['nama_gelar'] ?: $ex['nama']) ?></div>
                                                     <div class="text-[11px] text-gray-400 font-medium">
@@ -447,15 +458,41 @@ if (!empty($events)) {
             <!-- Unified Card with Integrated Filters & Table -->
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                 <!-- Integrated Filter Header Bar -->
-                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50">
+                <?php
+                $todayPerm = date('Y-m-d');
+                $activePermCount = 0;
+                $pastPermCount = 0;
+                foreach ($permissions as $pm) {
+                    if (($pm['end_date'] ?? '') < $todayPerm) {
+                        $pastPermCount++;
+                    } else {
+                        $activePermCount++;
+                    }
+                }
+                $defaultPermPeriod = !empty($filters['date']) ? 'all' : 'active';
+                ?>
+                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50 space-y-2.5">
                     <form method="GET" action="<?= url('/smart-tap/permissions') ?>" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <input type="hidden" name="tab" value="permissions">
 
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-bold text-gray-900">Daftar Perizinan Aktif & Terdata</h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm font-bold text-gray-900">Daftar Perizinan</h3>
                             <span id="perm-visible-badge" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                                <?= count($permissions) ?> Data
+                                <?= $defaultPermPeriod === 'active' ? $activePermCount : count($permissions) ?> Data
                             </span>
+
+                            <!-- Pemisah Aktif vs Riwayat (Sudah Lewat) -->
+                            <div class="inline-flex p-0.5 bg-gray-200/70 rounded-lg text-[11px] font-semibold ml-1">
+                                <button type="button" onclick="setPermPeriod('active')" id="perm-tab-active" class="perm-period-tab px-2.5 py-1 rounded-md transition <?= $defaultPermPeriod === 'active' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                                    Aktif &amp; Mendatang (<?= $activePermCount ?>)
+                                </button>
+                                <button type="button" onclick="setPermPeriod('past')" id="perm-tab-past" class="perm-period-tab px-2.5 py-1 rounded-md transition text-gray-600 hover:text-gray-900">
+                                    Riwayat Lewat (<?= $pastPermCount ?>)
+                                </button>
+                                <button type="button" onclick="setPermPeriod('all')" id="perm-tab-all" class="perm-period-tab px-2.5 py-1 rounded-md transition <?= $defaultPermPeriod === 'all' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                                    Semua (<?= count($permissions) ?>)
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Filter Controls + Pencarian Nama -->
@@ -536,6 +573,7 @@ if (!empty($events)) {
                                 <?php foreach ($permissions as $p): 
                                     $startTs = strtotime($p['start_date']);
                                     $endTs = strtotime($p['end_date']);
+                                    $isExpired = ($p['end_date'] < $todayPerm);
                                     if ($p['start_date'] === $p['end_date']) {
                                         $dateLabel = date('d M Y', $startTs);
                                     } elseif (date('Y-m', $startTs) === date('Y-m', $endTs)) {
@@ -543,13 +581,24 @@ if (!empty($events)) {
                                     } else {
                                         $dateLabel = date('d M', $startTs) . ' – ' . date('d M Y', $endTs);
                                     }
+
+                                    if (($p['person_type'] ?? '') === 'teacher') {
+                                        $pAvatar = url('/' . get_profile_picture_url((int)$p['person_id'], $p['person_name'] ?? '', $p['person_photo'] ?? null));
+                                    } else {
+                                        $pAvatar = url('/avatar.php?name=' . urlencode($p['person_name'] ?? 'S'));
+                                    }
+                                    $pFallback = url('/avatar.php?name=' . urlencode($p['person_name'] ?? 'U'));
                                 ?>
-                                    <tr class="perm-row hover:bg-gray-50/70 transition" data-search="<?= strtolower(htmlspecialchars(($p['person_name'] ?? '') . ' ' . ($p['person_identifier'] ?? '') . ' ' . ($p['person_subinfo'] ?? ''))) ?>">
+                                    <tr class="perm-row hover:bg-gray-50/70 transition <?= $isExpired ? 'bg-gray-50/40' : '' ?>"
+                                        style="<?= ($defaultPermPeriod === 'active' && $isExpired) ? 'display:none;' : '' ?>"
+                                        data-period="<?= $isExpired ? 'past' : 'active' ?>"
+                                        data-search="<?= strtolower(htmlspecialchars(($p['person_name'] ?? '') . ' ' . ($p['person_identifier'] ?? '') . ' ' . ($p['person_subinfo'] ?? ''))) ?>">
                                         <td class="py-2.5 px-4">
                                             <div class="flex items-center gap-2.5">
-                                                <div class="w-8 h-8 rounded-lg <?= $p['person_type'] == 'student' ? 'bg-indigo-100 text-indigo-700' : 'bg-purple-100 text-purple-700' ?> font-bold text-xs flex items-center justify-center flex-shrink-0">
-                                                    <?= mb_substr($p['person_name'], 0, 1) ?>
-                                                </div>
+                                                <img src="<?= htmlspecialchars($pAvatar) ?>"
+                                                     alt="<?= htmlspecialchars($p['person_name']) ?>"
+                                                     class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-200 shadow-2xs bg-gray-100"
+                                                     onerror="this.onerror=null; this.src='<?= htmlspecialchars($pFallback) ?>'">
                                                 <div class="min-w-0">
                                                     <div class="font-bold text-gray-900 truncate max-w-[210px] leading-tight"><?= htmlspecialchars($p['person_name']) ?></div>
                                                     <div class="text-[11px] text-gray-400 font-mono leading-tight mt-0.5"><?= htmlspecialchars($p['person_identifier']) ?></div>
@@ -1440,13 +1489,31 @@ function clearSelectedPerson() {
     document.getElementById('person_search_input').value = '';
 }
 
+let currentPermPeriod = '<?= $defaultPermPeriod ?? "active" ?>';
+
+function setPermPeriod(period) {
+    currentPermPeriod = period;
+    document.querySelectorAll('.perm-period-tab').forEach(btn => {
+        btn.className = 'perm-period-tab px-2.5 py-1 rounded-md transition text-gray-600 hover:text-gray-900';
+    });
+    const activeBtn = document.getElementById('perm-tab-' + period);
+    if (activeBtn) {
+        activeBtn.className = 'perm-period-tab px-2.5 py-1 rounded-md transition bg-white text-indigo-700 font-bold shadow-2xs';
+    }
+    const q = document.getElementById('perm-search') ? document.getElementById('perm-search').value : '';
+    filterPermissionsTable(q);
+}
+
 function filterPermissionsTable(query) {
     const q = (query || '').toLowerCase().trim();
     const rows = document.querySelectorAll('.perm-row');
     let visible = 0;
     rows.forEach(row => {
         const hay = row.getAttribute('data-search') || '';
-        if (!q || hay.includes(q)) {
+        const period = row.getAttribute('data-period') || 'active';
+        const periodOk = (currentPermPeriod === 'all') || (period === currentPermPeriod);
+        const searchOk = (!q || hay.includes(q));
+        if (periodOk && searchOk) {
             row.style.display = '';
             visible++;
         } else {

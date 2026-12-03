@@ -66,12 +66,17 @@ class SmartTapPermissionModel extends Model
                     WHEN p.person_type = 'student' THEN s.nis
                     WHEN p.person_type = 'teacher' THEN u.username
                     ELSE '-'
-                END as person_identifier
+                END as person_identifier,
+                CASE
+                    WHEN p.person_type = 'teacher' THEN tp.profile_picture
+                    ELSE NULL
+                END as person_photo
                 FROM smart_tap_permissions p
                 LEFT JOIN students s ON p.person_type = 'student' AND p.person_id = s.id
                 LEFT JOIN student_enrollments se ON s.id = se.student_id AND se.academic_year_id = ?
                 LEFT JOIN kelas k ON se.kelas_id = k.id
                 LEFT JOIN users u ON p.person_type = 'teacher' AND p.person_id = u.id
+                LEFT JOIN teacher_profiles tp ON p.person_type = 'teacher' AND p.person_id = tp.user_id
                 WHERE $whereClause
                 ORDER BY p.id DESC";
 
