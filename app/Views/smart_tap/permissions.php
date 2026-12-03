@@ -9,7 +9,7 @@ if (!empty($events)) {
 }
 ?>
 
-<div class="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+<div class="py-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4">
 
     <!-- Flash Messages -->
     <?php if (isset($_SESSION['success'])): ?>
@@ -54,38 +54,38 @@ if (!empty($events)) {
     ?>
 
     <!-- Master Header & Tab Card -->
-    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <!-- Left Info -->
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl <?= $headerBg ?> flex items-center justify-center text-2xl flex-shrink-0 shadow-xs">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl <?= $headerBg ?> flex items-center justify-center text-xl flex-shrink-0 shadow-xs">
                     <i class="<?= $headerIcon ?>"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900 tracking-tight">
+                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">
                         <?= $headerTitle ?>
                     </h1>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-2xl leading-relaxed">
+                    <p class="text-xs text-gray-500 mt-0.5 max-w-2xl leading-relaxed">
                         <?= $headerSubtitle ?>
                     </p>
                 </div>
             </div>
 
             <!-- Right Action Button -->
-            <div class="flex items-center gap-3 self-start lg:self-center">
+            <div class="flex items-center gap-2.5 self-start lg:self-center shrink-0">
                 <?php if ($tab === 'exemptions'): ?>
-                    <button onclick="openExemptionModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white text-sm font-bold rounded-2xl shadow-sm shadow-amber-200 transition-all hover:shadow-md">
-                        <i class="ri-user-add-line text-base"></i>
+                    <button onclick="openExemptionModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all">
+                        <i class="ri-user-add-line text-sm"></i>
                         <span>Tetapkan Guru Bebas</span>
                     </button>
                 <?php elseif ($tab === 'waivers'): ?>
-                    <button onclick="openWaiverModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white text-sm font-bold rounded-2xl shadow-sm shadow-cyan-200 transition-all hover:shadow-md">
-                        <i class="ri-add-line text-base"></i>
+                    <button onclick="openWaiverModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all">
+                        <i class="ri-add-line text-sm"></i>
                         <span>Catat Udzur / Libur Baru</span>
                     </button>
                 <?php else: ?>
-                    <button onclick="openPermissionModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-sm font-bold rounded-2xl shadow-sm shadow-indigo-200 transition-all hover:shadow-md">
-                        <i class="ri-add-line text-base"></i>
+                    <button onclick="openPermissionModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all">
+                        <i class="ri-add-line text-sm"></i>
                         <span>Tambah Izin / Sakit</span>
                     </button>
                 <?php endif; ?>
@@ -93,30 +93,30 @@ if (!empty($events)) {
         </div>
 
         <!-- Seamless Segmented Tabs -->
-        <div class="mt-6 pt-5 border-t border-gray-100 flex items-center gap-2 overflow-x-auto pb-1">
+        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center gap-2 overflow-x-auto pb-0.5">
             <a href="<?= url('/smart-tap/permissions?tab=permissions') ?>" 
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'permissions' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
+               class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap <?= $tab === 'permissions' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
                 <i class="ri-hotel-bed-line text-sm"></i>
                 <span>Izin & Sakit Sementara</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold <?= $tab === 'permissions' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold <?= $tab === 'permissions' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
                     <?= count($permissions) ?>
                 </span>
             </a>
             
             <a href="<?= url('/smart-tap/permissions?tab=exemptions') ?>" 
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'exemptions' ? 'bg-amber-50 text-amber-800 border border-amber-200/80 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
+               class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap <?= $tab === 'exemptions' ? 'bg-amber-50 text-amber-800 border border-amber-200/80 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
                 <i class="ri-shield-star-line text-sm text-amber-500"></i>
                 <span>Guru Bebas Smart Tap (Senior / Pengasuh)</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold <?= $tab === 'exemptions' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold <?= $tab === 'exemptions' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
                     <?= count($exemptions) ?>
                 </span>
             </a>
 
             <a href="<?= url('/smart-tap/permissions?tab=waivers') ?>" 
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'waivers' ? 'bg-cyan-50 text-cyan-800 border border-cyan-200/80 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
+               class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap <?= $tab === 'waivers' ? 'bg-cyan-50 text-cyan-800 border border-cyan-200/80 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
                 <i class="ri-umbrella-line text-sm text-cyan-600"></i>
                 <span>Udzur & Libur Massal</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold <?= $tab === 'waivers' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold <?= $tab === 'waivers' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
                     <?= count($waivers ?? []) ?>
                 </span>
             </a>
@@ -447,21 +447,26 @@ if (!empty($events)) {
             <!-- Unified Card with Integrated Filters & Table -->
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                 <!-- Integrated Filter Header Bar -->
-                <div class="p-5 border-b border-gray-100 bg-gray-50/50">
-                    <form method="GET" action="<?= url('/smart-tap/permissions') ?>" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50">
+                    <form method="GET" action="<?= url('/smart-tap/permissions') ?>" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <input type="hidden" name="tab" value="permissions">
 
                         <div class="flex items-center gap-2">
-                            <h3 class="text-base font-bold text-gray-900">Daftar Perizinan Aktif & Terdata</h3>
-                            <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            <h3 class="text-sm font-bold text-gray-900">Daftar Perizinan Aktif & Terdata</h3>
+                            <span id="perm-visible-badge" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
                                 <?= count($permissions) ?> Data
                             </span>
                         </div>
 
-                        <!-- Filter Controls -->
-                        <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Filter Controls + Pencarian Nama -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="relative w-full sm:w-48">
+                                <i class="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                                <input type="text" id="perm-search" oninput="filterPermissionsTable(this.value)" placeholder="Cari nama / NIS / NIP..." class="w-full text-xs rounded-xl border border-gray-200 bg-white pl-7 pr-2.5 py-1.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-700">
+                            </div>
+
                             <div class="relative">
-                                <select name="person_type" class="text-xs rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-8 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+                                <select name="person_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
                                     <option value="">Semua Kategori</option>
                                     <option value="student" <?= ($filters['person_type'] ?? '') == 'student' ? 'selected' : '' ?>>Santri Saja</option>
                                     <option value="teacher" <?= ($filters['person_type'] ?? '') == 'teacher' ? 'selected' : '' ?>>Pengajar Saja</option>
@@ -469,7 +474,7 @@ if (!empty($events)) {
                             </div>
 
                             <div class="relative">
-                                <select name="permission_type" class="text-xs rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-8 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+                                <select name="permission_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
                                     <option value="">Semua Jenis Izin</option>
                                     <option value="sakit" <?= ($filters['permission_type'] ?? '') == 'sakit' ? 'selected' : '' ?>>Sakit (Klinik)</option>
                                     <option value="izin" <?= ($filters['permission_type'] ?? '') == 'izin' ? 'selected' : '' ?>>Izin Pulang / Dinas</option>
@@ -478,15 +483,15 @@ if (!empty($events)) {
                             </div>
 
                             <div>
-                                <input type="date" name="date" value="<?= htmlspecialchars($filters['date'] ?? '') ?>" class="text-xs rounded-xl border border-gray-200 bg-white py-2 px-3 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+                                <input type="date" name="date" value="<?= htmlspecialchars($filters['date'] ?? '') ?>" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 px-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
                             </div>
 
-                            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">
+                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">
                                 <i class="ri-filter-3-line"></i> Filter
                             </button>
                             
                             <?php if (!empty($filters['person_type']) || !empty($filters['permission_type']) || !empty($filters['date'])): ?>
-                                <a href="<?= url('/smart-tap/permissions?tab=permissions') ?>" class="text-xs font-semibold text-gray-400 hover:text-gray-700 px-2 py-2">
+                                <a href="<?= url('/smart-tap/permissions?tab=permissions') ?>" class="text-xs font-semibold text-gray-400 hover:text-gray-700 px-1.5 py-1.5">
                                     Reset
                                 </a>
                             <?php endif; ?>
@@ -499,19 +504,19 @@ if (!empty($events)) {
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                                <th class="py-3.5 px-5">Nama Santri / Pengajar</th>
-                                <th class="py-3.5 px-5">Kategori & Kelas</th>
-                                <th class="py-3.5 px-5">Jenis Izin</th>
-                                <th class="py-3.5 px-5">Rentang Tanggal</th>
-                                <th class="py-3.5 px-5">Alasan / Catatan</th>
-                                <th class="py-3.5 px-5 text-center w-28">Aksi</th>
+                                <th class="py-2.5 px-4">Nama Santri / Pengajar</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Kategori & Kelas</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Jenis Izin</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Rentang Tanggal</th>
+                                <th class="py-2.5 px-4">Alasan / Catatan</th>
+                                <th class="py-2.5 px-4 text-center w-24">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100 text-sm">
+                        <tbody class="divide-y divide-gray-100 text-xs">
                             <?php if (empty($permissions)): ?>
                                 <tr>
-                                    <td colspan="7" class="text-center py-16 px-4">
-                                        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">
+                                    <td colspan="6" class="text-center py-12 px-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto text-2xl mb-2.5 shadow-inner">
                                             <i class="ri-file-shield-line"></i>
                                         </div>
                                         <h4 class="font-bold text-gray-800 text-sm">Belum Ada Data Perizinan</h4>
@@ -522,32 +527,42 @@ if (!empty($events)) {
                                                 Saat ini tidak ada santri atau guru yang tercatat dalam status izin sakit atau izin keluar.
                                             <?php endif; ?>
                                         </p>
-                                        <button type="button" onclick="openPermissionModal()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition border border-indigo-200">
+                                        <button type="button" onclick="openPermissionModal()" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition border border-indigo-200">
                                             <i class="ri-add-line"></i> Tambah Izin Baru
                                         </button>
                                     </td>
                                 </tr>
                             <?php else: ?>
-                                <?php foreach ($permissions as $p): ?>
-                                    <tr class="hover:bg-gray-50/70 transition">
-                                        <td class="py-4 px-5">
-                                            <div class="flex items-center gap-3">
-                                                <div class="w-9 h-9 rounded-xl <?= $p['person_type'] == 'student' ? 'bg-indigo-100 text-indigo-700' : 'bg-purple-100 text-purple-700' ?> font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                <?php foreach ($permissions as $p): 
+                                    $startTs = strtotime($p['start_date']);
+                                    $endTs = strtotime($p['end_date']);
+                                    if ($p['start_date'] === $p['end_date']) {
+                                        $dateLabel = date('d M Y', $startTs);
+                                    } elseif (date('Y-m', $startTs) === date('Y-m', $endTs)) {
+                                        $dateLabel = date('d', $startTs) . '–' . date('d M Y', $endTs);
+                                    } else {
+                                        $dateLabel = date('d M', $startTs) . ' – ' . date('d M Y', $endTs);
+                                    }
+                                ?>
+                                    <tr class="perm-row hover:bg-gray-50/70 transition" data-search="<?= strtolower(htmlspecialchars(($p['person_name'] ?? '') . ' ' . ($p['person_identifier'] ?? '') . ' ' . ($p['person_subinfo'] ?? ''))) ?>">
+                                        <td class="py-2.5 px-4">
+                                            <div class="flex items-center gap-2.5">
+                                                <div class="w-8 h-8 rounded-lg <?= $p['person_type'] == 'student' ? 'bg-indigo-100 text-indigo-700' : 'bg-purple-100 text-purple-700' ?> font-bold text-xs flex items-center justify-center flex-shrink-0">
                                                     <?= mb_substr($p['person_name'], 0, 1) ?>
                                                 </div>
-                                                <div>
-                                                    <div class="font-bold text-gray-900"><?= htmlspecialchars($p['person_name']) ?></div>
-                                                    <div class="text-[11px] text-gray-400 font-medium"><?= htmlspecialchars($p['person_identifier']) ?></div>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 truncate max-w-[210px] leading-tight"><?= htmlspecialchars($p['person_name']) ?></div>
+                                                    <div class="text-[11px] text-gray-400 font-mono leading-tight mt-0.5"><?= htmlspecialchars($p['person_identifier']) ?></div>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="py-4 px-5">
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium <?= $p['person_type'] == 'student' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-purple-50 text-purple-700 border border-purple-100' ?>">
-                                                <i class="<?= $p['person_type'] == 'student' ? 'ri-user-line' : 'ri-user-star-line' ?> text-[11px]"></i>
+                                        <td class="py-2.5 px-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium <?= $p['person_type'] == 'student' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-purple-50 text-purple-700 border border-purple-100' ?>">
+                                                <i class="<?= $p['person_type'] == 'student' ? 'ri-user-line' : 'ri-user-star-line' ?> text-[10px]"></i>
                                                 <?= htmlspecialchars($p['person_subinfo']) ?>
                                             </span>
                                         </td>
-                                        <td class="py-4 px-5">
+                                        <td class="py-2.5 px-4 whitespace-nowrap">
                                             <?php 
                                             $pBg = 'bg-blue-50 text-blue-700 border-blue-200';
                                             $pIcon = 'ri-file-text-line';
@@ -559,42 +574,36 @@ if (!empty($events)) {
                                                 $pIcon = 'ri-briefcase-line';
                                             }
                                             ?>
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold uppercase border <?= $pBg ?>">
-                                                <i class="<?= $pIcon ?> text-[11px]"></i>
-                                                <?= htmlspecialchars($p['permission_type']) ?>
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase border <?= $pBg ?>">
+                                                <i class="<?= $pIcon ?> text-[10px]"></i>
+                                                <?= htmlspecialchars(str_replace('_', ' ', $p['permission_type'])) ?>
                                             </span>
                                         </td>
-                                        <td class="py-4 px-5 text-xs font-medium text-gray-700">
-                                            <div class="space-y-1">
-                                                <div class="flex items-center gap-1.5">
-                                                    <i class="ri-calendar-line text-gray-400"></i>
-                                                    <span class="font-bold text-gray-900">
-                                                        <?= date('d M Y', strtotime($p['start_date'])) ?> 
-                                                        <?php if ($p['start_date'] != $p['end_date']): ?>
-                                                            &mdash; <?= date('d M Y', strtotime($p['end_date'])) ?>
-                                                        <?php endif; ?>
+                                        <td class="py-2.5 px-4 whitespace-nowrap">
+                                            <div class="leading-tight font-bold text-gray-900">
+                                                <?= $dateLabel ?>
+                                            </div>
+                                            <div class="mt-0.5 leading-tight">
+                                                <?php if (empty($p['is_full_day']) || (int)$p['is_full_day'] === 1): ?>
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        Seharian (Full Day)
                                                     </span>
-                                                </div>
-                                                <div>
-                                                    <?php if (empty($p['is_full_day']) || (int)$p['is_full_day'] === 1): ?>
-                                                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                            <i class="ri-calendar-check-line text-[10px]"></i> Seharian (Full Day)
-                                                        </span>
-                                                    <?php else: ?>
-                                                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                                                            <i class="ri-time-line text-[10px] text-amber-600"></i> Jam <?= substr($p['start_time'] ?? '00:00', 0, 5) ?> - <?= substr($p['end_time'] ?? '23:59', 0, 5) ?> WIB
-                                                        </span>
-                                                    <?php endif; ?>
-                                                </div>
+                                                <?php else: ?>
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                                        <?= substr($p['start_time'] ?? '00:00', 0, 5) ?>–<?= substr($p['end_time'] ?? '23:59', 0, 5) ?> WIB
+                                                    </span>
+                                                <?php endif; ?>
                                             </div>
                                         </td>
-                                        <td class="py-4 px-5 text-xs text-gray-500 max-w-xs truncate">
-                                            <?= htmlspecialchars($p['reason'] ?: '-') ?>
+                                        <td class="py-2.5 px-4 text-xs text-gray-500 max-w-[220px]">
+                                            <div class="line-clamp-2 leading-snug" title="<?= htmlspecialchars($p['reason'] ?: '-') ?>">
+                                                <?= htmlspecialchars($p['reason'] ?: '-') ?>
+                                            </div>
                                         </td>
-                                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                                        <td class="py-2.5 px-4 text-center whitespace-nowrap">
                                             <div class="flex items-center justify-center gap-1">
                                                 <button type="button" 
-                                                        onclick='editPermission(<?= htmlspecialchars(json_encode([
+                                                        data-perm="<?= htmlspecialchars(json_encode([
                                                             "id" => $p["id"],
                                                             "person_type" => $p["person_type"],
                                                             "person_id" => $p["person_id"],
@@ -606,14 +615,16 @@ if (!empty($events)) {
                                                             "start_date" => $p["start_date"],
                                                             "end_date" => $p["end_date"],
                                                             "reason" => $p["reason"] ?? ""
-                                                        ]), ENT_QUOTES, "UTF-8") ?>)' 
-                                                        class="inline-flex items-center justify-center w-8 h-8 rounded-xl text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition"
+                                                        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, "UTF-8") ?>"
+                                                        onclick="editPermission(JSON.parse(this.dataset.perm))" 
+                                                        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition"
                                                         title="Edit Izin">
                                                     <i class="ri-edit-line"></i>
                                                 </button>
                                                 <a href="<?= url('/smart-tap/permissions/delete?id=' . $p['id']) ?>" 
-                                                   onclick="return confirm('Hapus data izin <?= htmlspecialchars(addslashes($p['person_name'])) ?>?')" 
-                                                   class="inline-flex items-center justify-center w-8 h-8 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition"
+                                                   data-name="<?= htmlspecialchars($p['person_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                   onclick="return confirm('Hapus data izin ' + this.dataset.name + '?')" 
+                                                   class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition"
                                                    title="Hapus Izin">
                                                     <i class="ri-delete-bin-line"></i>
                                                 </a>
@@ -1427,6 +1438,25 @@ function clearSelectedPerson() {
     document.getElementById('selected_person_text').innerText = '';
     document.getElementById('selected_person_badge').classList.add('hidden');
     document.getElementById('person_search_input').value = '';
+}
+
+function filterPermissionsTable(query) {
+    const q = (query || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('.perm-row');
+    let visible = 0;
+    rows.forEach(row => {
+        const hay = row.getAttribute('data-search') || '';
+        if (!q || hay.includes(q)) {
+            row.style.display = '';
+            visible++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const badge = document.getElementById('perm-visible-badge');
+    if (badge) {
+        badge.innerText = visible + ' Data';
+    }
 }
 </script>
 
