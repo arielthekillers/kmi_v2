@@ -134,6 +134,10 @@ class SmartTapLogModel extends Model
                     WHEN l.person_type = 'teacher' THEN 'Pengajar / Guru'
                     ELSE '-'
                 END as person_subinfo,
+                CASE
+                    WHEN l.person_type = 'teacher' THEN tp.profile_picture
+                    ELSE NULL
+                END as person_photo,
                 d.device_name,
                 e.name as event_name,
                 COALESCE(e.category, 'sholat') as event_category
@@ -144,6 +148,7 @@ class SmartTapLogModel extends Model
                 LEFT JOIN student_enrollments se ON s.id = se.student_id AND se.academic_year_id = ?
                 LEFT JOIN kelas k ON se.kelas_id = k.id
                 LEFT JOIN users u ON l.person_type = 'teacher' AND l.person_id = u.id
+                LEFT JOIN teacher_profiles tp ON l.person_type = 'teacher' AND l.person_id = tp.user_id
                 WHERE $whereClause
                 ORDER BY l.tapped_at DESC
                 LIMIT $limit";
@@ -151,7 +156,22 @@ class SmartTapLogModel extends Model
         $execParams = array_merge([$this->academic_year_id], $params);
         $stmt = $this->db->prepare($sql);
         $stmt->execute($execParams);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (function_exists('get_profile_picture_url')) {
+            foreach ($rows as &$r) {
+                if (($r['person_type'] ?? '') === 'teacher') {
+                    $rel = get_profile_picture_url((int)$r['person_id'], $r['person_name'] ?? '', $r['person_photo'] ?? null);
+                    $r['avatar_url'] = function_exists('url') ? url('/' . ltrim($rel, '/')) : ('/' . ltrim($rel, '/'));
+                } else {
+                    $av = 'avatar.php?name=' . urlencode($r['person_name'] ?? 'S');
+                    $r['avatar_url'] = function_exists('url') ? url('/' . $av) : ('/' . $av);
+                }
+            }
+            unset($r);
+        }
+
+        return $rows;
     }
 
     /**
