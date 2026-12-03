@@ -888,7 +888,7 @@ class SmartTapController extends Controller
             $this->redirect('/');
         }
 
-        $tab = $_GET['tab'] ?? 'students';
+        $tab = $_GET['tab'] ?? 'teachers';
         $search = trim($_GET['search'] ?? '');
         $statusCard = $_GET['has_card'] ?? '';
         $kelasId = !empty($_GET['kelas_id']) ? (int)$_GET['kelas_id'] : null;

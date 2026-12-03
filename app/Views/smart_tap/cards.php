@@ -1,7 +1,7 @@
 <?php
 renderHeader("Smart Tap — Pairing & Manajemen Kartu RFID");
 
-$tab = $tab ?? 'students';
+$tab = $tab ?? 'teachers';
 $currentStats = ($tab === 'students') ? ($stats['students'] ?? ['total' => 0, 'paired' => 0, 'unpaired' => 0]) : ($stats['teachers'] ?? ['total' => 0, 'paired' => 0, 'unpaired' => 0]);
 $totalCurrent = $currentStats['total'];
 $pairedCurrent = $currentStats['paired'];
@@ -9,7 +9,7 @@ $unpairedCurrent = $currentStats['unpaired'];
 $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 100) : 0;
 ?>
 
-<div class="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+<div class="py-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4">
 
     <!-- Flash Messages -->
     <?php if (isset($_SESSION['success'])): ?>
@@ -35,30 +35,30 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
     <?php endif; ?>
 
     <!-- Master Header & Tab Card -->
-    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <!-- Left Info -->
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl flex-shrink-0 shadow-xs">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl flex-shrink-0">
                     <i class="ri-bank-card-line"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Pairing & Manajemen Kartu RFID</h1>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-2xl leading-relaxed">
-                        Hubungkan UID kartu fisik RFID ke akun santri dan guru untuk digunakan pada terminal perangkat saat absensi sholat maupun kegiatan pondok.
+                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-tight">Pairing & Manajemen Kartu RFID</h1>
+                    <p class="text-xs text-gray-500 mt-0.5 max-w-2xl">
+                        Hubungkan UID kartu fisik RFID ke akun pengajar dan santri untuk terminal absensi.
                     </p>
                 </div>
             </div>
 
             <!-- Right Quick Stat Pill -->
             <div class="flex items-center gap-3 self-start lg:self-center">
-                <div class="bg-gray-50 px-4 py-2.5 rounded-2xl border border-gray-200/80 flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base">
+                <div class="bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200/80 flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
                         <i class="ri-rfid-line"></i>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase font-bold text-gray-400">Progres Terhubung</div>
-                        <div class="text-xs font-bold text-gray-800">
+                        <div class="text-[10px] uppercase font-bold text-gray-400 leading-none">Progres Terhubung</div>
+                        <div class="text-xs font-bold text-gray-800 mt-0.5">
                             <span class="text-indigo-600"><?= $pairedCurrent ?></span> dari <?= $totalCurrent ?> (<?= $pairedPercent ?>%)
                         </div>
                     </div>
@@ -67,72 +67,72 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
         </div>
 
         <!-- Seamless Segmented Tabs -->
-        <div class="mt-6 pt-5 border-t border-gray-100 flex items-center gap-2 overflow-x-auto pb-1">
-            <a href="<?= url('/smart-tap/cards?tab=students') ?>" 
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'students' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
-                <i class="ri-graduation-cap-line text-sm"></i>
-                <span>Data Kartu Santri</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold <?= $tab === 'students' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
-                    <?= $stats['students']['total'] ?? 0 ?>
-                </span>
-            </a>
-            
+        <div class="mt-4 pt-3.5 border-t border-gray-100 flex items-center gap-2 overflow-x-auto pb-0.5">
             <a href="<?= url('/smart-tap/cards?tab=teachers') ?>" 
-               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'teachers' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
+               class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'teachers' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-2xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
                 <i class="ri-user-star-line text-sm"></i>
                 <span>Data Kartu Pengajar & Staf</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold <?= $tab === 'teachers' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold <?= $tab === 'teachers' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
                     <?= $stats['teachers']['total'] ?? 0 ?>
+                </span>
+            </a>
+
+            <a href="<?= url('/smart-tap/cards?tab=students') ?>" 
+               class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap <?= $tab === 'students' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-2xs' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' ?>">
+                <i class="ri-graduation-cap-line text-sm"></i>
+                <span>Data Kartu Santri</span>
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold <?= $tab === 'students' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' ?>">
+                    <?= $stats['students']['total'] ?? 0 ?>
                 </span>
             </a>
         </div>
     </div>
 
     <!-- Quick Stats Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <!-- Total -->
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
+        <div class="bg-white px-4 py-3 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
             <div>
-                <span class="text-xs font-semibold text-gray-400 block mb-1">
+                <span class="text-[11px] font-semibold text-gray-400 block">
                     Total <?= $tab === 'students' ? 'Santri Terdaftar' : 'Pengajar Terdaftar' ?>
                 </span>
-                <span class="text-2xl font-bold text-gray-900"><?= $totalCurrent ?></span>
+                <span class="text-xl font-bold text-gray-900"><?= $totalCurrent ?></span>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
                 <i class="<?= $tab === 'students' ? 'ri-team-line' : 'ri-user-tie-line' ?>"></i>
             </div>
         </div>
 
         <!-- Paired -->
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
+        <div class="bg-white px-4 py-3 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
             <div>
-                <span class="text-xs font-semibold text-emerald-600 block mb-1">Sudah Memiliki Kartu</span>
+                <span class="text-[11px] font-semibold text-emerald-600 block">Sudah Memiliki Kartu</span>
                 <div class="flex items-baseline gap-2">
-                    <span class="text-2xl font-bold text-emerald-700"><?= $pairedCurrent ?></span>
-                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100"><?= $pairedPercent ?>%</span>
+                    <span class="text-xl font-bold text-emerald-700"><?= $pairedCurrent ?></span>
+                    <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100"><?= $pairedPercent ?>%</span>
                 </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
                 <i class="ri-checkbox-circle-line"></i>
             </div>
         </div>
 
         <!-- Unpaired -->
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
+        <div class="bg-white px-4 py-3 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
             <div>
-                <span class="text-xs font-semibold text-amber-600 block mb-1">Belum Terhubung (Pending)</span>
-                <span class="text-2xl font-bold text-amber-700"><?= $unpairedCurrent ?></span>
+                <span class="text-[11px] font-semibold text-amber-600 block">Belum Terhubung (Pending)</span>
+                <span class="text-xl font-bold text-amber-700"><?= $unpairedCurrent ?></span>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
                 <i class="ri-error-warning-line"></i>
             </div>
         </div>
     </div>
 
     <!-- Unified Table Card with Integrated Toolbar -->
-    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-xs border border-gray-100 overflow-hidden">
         <!-- Integrated Filter Bar -->
-        <div class="p-5 border-b border-gray-100 bg-gray-50/50">
+        <div class="px-4 py-3 border-b border-gray-100 bg-gray-50/50">
             <form method="GET" action="<?= url('/smart-tap/cards') ?>" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
 
@@ -196,21 +196,22 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
             <table class="w-full text-left border-collapse" id="table-cards">
                 <thead>
                     <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                        <th class="py-3.5 px-5">Nama Lengkap</th>
-                        <th class="py-3.5 px-5"><?= $tab === 'students' ? 'Kelas' : 'Jabatan / Info' ?></th>
-                        <th class="py-3.5 px-5">UID Kartu RFID</th>
-                        <th class="py-3.5 px-5 text-center">Status Kartu</th>
-                        <th class="py-3.5 px-5 text-center w-36">Aksi Pairing</th>
+                        <th class="py-2.5 px-4 w-10 text-center">No</th>
+                        <th class="py-2.5 px-4">Nama Lengkap</th>
+                        <th class="py-2.5 px-4"><?= $tab === 'students' ? 'Kelas' : 'Jabatan / Info' ?></th>
+                        <th class="py-2.5 px-4">UID Kartu RFID</th>
+                        <th class="py-2.5 px-4 text-center">Status Kartu</th>
+                        <th class="py-2.5 px-4 text-center w-32">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 text-sm">
+                <tbody class="divide-y divide-gray-100 text-xs sm:text-sm">
                     <?php 
                     $list = ($tab === 'students') ? $students : $teachers;
                     if (empty($list)): 
                     ?>
                         <tr>
-                            <td colspan="5" class="text-center py-16 px-4 text-gray-400">
-                                <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">
+                            <td colspan="6" class="text-center py-12 px-4 text-gray-400">
+                                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto text-2xl mb-3 shadow-inner">
                                     <i class="ri-user-search-line"></i>
                                 </div>
                                 <h4 class="font-bold text-gray-800 text-sm">Tidak Ditemukan Data yang Sesuai</h4>
@@ -220,68 +221,83 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($list as $item): 
+                        <?php $rowNo = ($tab === 'students') ? (($page - 1) * 50 + 1) : 1; foreach ($list as $item): 
                             $hasUid = !empty($item['rfid_uid']) && trim($item['rfid_uid']) !== '';
                             $personType = ($tab === 'students') ? 'student' : 'teacher';
                             $initial = mb_substr($item['nama'], 0, 1);
+                            $identifier = ($tab === 'students')
+                                ? ($item['nis'] ?: '-')
+                                : (($item['nip'] ?? '') ?: ($item['username'] ?: '-'));
                         ?>
                             <tr class="hover:bg-indigo-50/20 transition card-row" id="row-<?= $personType ?>-<?= $item['id'] ?>" data-person-id="<?= $item['id'] ?>" data-person-type="<?= $personType ?>" data-person-name="<?= htmlspecialchars($item['nama']) ?>" data-has-uid="<?= $hasUid ? '1' : '0' ?>">
-                                <td class="py-4 px-5">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-2xl <?= $tab === 'students' ? 'bg-indigo-100 text-indigo-700' : 'bg-purple-100 text-purple-700' ?> font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs">
-                                            <?= $initial ?>
-                                        </div>
-                                        <div>
-                                            <div class="font-bold text-gray-900 leading-tight"><?= htmlspecialchars($item['nama']) ?></div>
-                                            <div class="text-[11px] text-gray-400 font-medium mt-0.5">
-                                                <?= $tab === 'students' ? 'NIS: ' . htmlspecialchars($item['nis'] ?: '-') : 'Username: ' . htmlspecialchars($item['username']) ?>
+                                <td class="py-2.5 px-4 text-xs font-mono text-gray-400 text-center"><?= $rowNo++ ?></td>
+                                <td class="py-2.5 px-4">
+                                    <div class="flex items-center gap-2.5">
+                                        <?php if ($tab === 'teachers'): ?>
+                                            <?php
+                                                $tAvatar = url('/' . get_profile_picture_url((int)$item['id'], $item['nama'] ?? '', $item['profile_picture'] ?? null));
+                                                $tFallback = url('/avatar.php?name=' . urlencode($item['nama'] ?? 'U'));
+                                            ?>
+                                            <img src="<?= htmlspecialchars($tAvatar) ?>"
+                                                 alt="<?= htmlspecialchars($item['nama']) ?>"
+                                                 class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-indigo-200/80 shadow-2xs bg-indigo-50"
+                                                 onerror="this.onerror=null; this.src='<?= htmlspecialchars($tFallback) ?>'">
+                                        <?php else: ?>
+                                            <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                                <?= $initial ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-gray-900 truncate max-w-[240px] leading-tight" title="<?= htmlspecialchars($item['nama']) ?>"><?= htmlspecialchars($item['nama']) ?></div>
+                                            <div class="text-[11px] text-gray-400 font-mono truncate max-w-[240px] leading-tight mt-0.5">
+                                                <?= htmlspecialchars($identifier) ?>
                                             </div>
                                         </div>
                                     </div>
                                 </td>
 
-                                <td class="py-4 px-5">
+                                <td class="py-2.5 px-4 whitespace-nowrap">
                                     <?php if ($tab === 'students'): ?>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200/60">
-                                            <i class="ri-door-line text-[11px] text-gray-400"></i>
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-700 border border-gray-200/60">
+                                            <i class="ri-door-line text-[10px] text-gray-400"></i>
                                             <?= htmlspecialchars(!empty($item['kelas_nama']) ? 'Kelas ' . $item['kelas_nama'] : 'Belum Ditentukan') ?>
                                         </span>
                                     <?php else: ?>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-100">
-                                            <i class="ri-user-star-line text-[11px]"></i>
-                                            <?= htmlspecialchars($item['nip'] ? 'NIP: ' . $item['nip'] : 'Dewan Pengajar') ?>
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-100">
+                                            <i class="ri-user-star-line text-[10px]"></i>
+                                            Dewan Pengajar
                                         </span>
                                     <?php endif; ?>
                                 </td>
 
-                                <td class="py-4 px-5">
+                                <td class="py-2.5 px-4 whitespace-nowrap">
                                     <div id="uid-container-<?= $personType ?>-<?= $item['id'] ?>">
                                         <?php if ($hasUid): ?>
-                                            <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200/80 shadow-xs" id="uid-badge-<?= $personType ?>-<?= $item['id'] ?>">
-                                                <i class="ri-rfid-line text-indigo-500"></i>
+                                            <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200/80" id="uid-badge-<?= $personType ?>-<?= $item['id'] ?>">
+                                                <i class="ri-rfid-line text-indigo-500 text-[11px]"></i>
                                                 <?= htmlspecialchars($item['rfid_uid']) ?>
                                             </span>
                                         <?php else: ?>
-                                            <span class="inline-flex items-center gap-1 text-xs text-gray-400 font-medium px-2.5 py-1 rounded-lg border border-dashed border-gray-200" id="uid-badge-<?= $personType ?>-<?= $item['id'] ?>">
-                                                <i class="ri-indeterminate-circle-line text-[11px]"></i> Belum Terhubung
+                                            <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 font-medium px-2 py-0.5 rounded-lg border border-dashed border-gray-200" id="uid-badge-<?= $personType ?>-<?= $item['id'] ?>">
+                                                <i class="ri-indeterminate-circle-line text-[10px]"></i> Belum Terhubung
                                             </span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
 
-                                <td class="py-4 px-5 text-center">
-                                    <span id="status-pill-<?= $personType ?>-<?= $item['id'] ?>" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold <?= $hasUid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200/70' : 'bg-gray-100 text-gray-500 border border-gray-200/60' ?>">
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                    <span id="status-pill-<?= $personType ?>-<?= $item['id'] ?>" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold <?= $hasUid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200/70' : 'bg-gray-100 text-gray-500 border border-gray-200/60' ?>">
                                         <span class="w-1.5 h-1.5 rounded-full <?= $hasUid ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400' ?>"></span>
                                         <?= $hasUid ? 'Terhubung' : 'Kosong' ?>
                                     </span>
                                 </td>
 
-                                <td class="py-4 px-5 text-center">
-                                    <div class="inline-flex items-center justify-center gap-1.5">
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-center gap-1">
                                         <button type="button" 
                                                 id="btn-pair-<?= $personType ?>-<?= $item['id'] ?>"
                                                 onclick="openPairModal('<?= $personType ?>', <?= $item['id'] ?>, '<?= htmlspecialchars(addslashes($item['nama'])) ?>', '<?= htmlspecialchars($item['rfid_uid'] ?? '') ?>')" 
-                                                class="px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center gap-1 <?= $hasUid ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' ?>">
+                                                class="px-2.5 py-1 text-[11px] font-bold rounded-lg transition flex items-center gap-1 <?= $hasUid ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs' ?>">
                                             <i class="ri-bank-card-line"></i>
                                             <span><?= $hasUid ? 'Ganti' : 'Hubungkan' ?></span>
                                         </button>
@@ -290,7 +306,7 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
                                             <button type="button" 
                                                     id="btn-unpair-<?= $personType ?>-<?= $item['id'] ?>"
                                                     onclick="unpairCard('<?= $personType ?>', <?= $item['id'] ?>, '<?= htmlspecialchars(addslashes($item['nama'])) ?>')" 
-                                                    class="p-1.5 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition border border-rose-200/70" 
+                                                    class="p-1 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition border border-rose-200/70" 
                                                     title="Lepas Kartu">
                                                 <i class="ri-link-unlink-m"></i>
                                             </button>
@@ -462,8 +478,8 @@ function submitPair(e) {
             const uidContainer = document.getElementById(`uid-container-${type}-${id}`);
             if (uidContainer) {
                 uidContainer.innerHTML = `
-                    <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200/80 shadow-xs" id="uid-badge-${type}-${id}">
-                        <i class="ri-rfid-line text-indigo-500"></i>
+                    <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200/80" id="uid-badge-${type}-${id}">
+                        <i class="ri-rfid-line text-indigo-500 text-[11px]"></i>
                         ${uid}
                     </span>
                 `;
@@ -471,7 +487,7 @@ function submitPair(e) {
 
             const statusPill = document.getElementById(`status-pill-${type}-${id}`);
             if (statusPill) {
-                statusPill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200/70";
+                statusPill.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200/70";
                 statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Terhubung`;
             }
 
@@ -480,7 +496,7 @@ function submitPair(e) {
                 row.setAttribute('data-has-uid', '1');
                 const btnPair = document.getElementById(`btn-pair-${type}-${id}`);
                 if (btnPair) {
-                    btnPair.className = "px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center gap-1 bg-gray-100 text-gray-700 hover:bg-gray-200";
+                    btnPair.className = "px-2.5 py-1 text-[11px] font-bold rounded-lg transition flex items-center gap-1 bg-gray-100 text-gray-700 hover:bg-gray-200";
                     btnPair.innerHTML = `<i class="ri-bank-card-line"></i><span>Ganti</span>`;
                 }
             }
@@ -541,14 +557,14 @@ function unpairCard(type, id, name) {
             const uidContainer = document.getElementById(`uid-container-${type}-${id}`);
             if (uidContainer) {
                 uidContainer.innerHTML = `
-                    <span class="inline-flex items-center gap-1 text-xs text-gray-400 font-medium px-2.5 py-1 rounded-lg border border-dashed border-gray-200" id="uid-badge-${type}-${id}">
-                        <i class="ri-indeterminate-circle-line text-[11px]"></i> Belum Terhubung
+                    <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 font-medium px-2 py-0.5 rounded-lg border border-dashed border-gray-200" id="uid-badge-${type}-${id}">
+                        <i class="ri-indeterminate-circle-line text-[10px]"></i> Belum Terhubung
                     </span>
                 `;
             }
             const statusPill = document.getElementById(`status-pill-${type}-${id}`);
             if (statusPill) {
-                statusPill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-500 border border-gray-200/60";
+                statusPill.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500 border border-gray-200/60";
                 statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Kosong`;
             }
             const btnUnpair = document.getElementById(`btn-unpair-${type}-${id}`);
@@ -556,7 +572,7 @@ function unpairCard(type, id, name) {
 
             const btnPair = document.getElementById(`btn-pair-${type}-${id}`);
             if (btnPair) {
-                btnPair.className = "px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs";
+                btnPair.className = "px-2.5 py-1 text-[11px] font-bold rounded-lg transition flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs";
                 btnPair.innerHTML = `<i class="ri-bank-card-line"></i><span>Hubungkan</span>`;
             }
 
