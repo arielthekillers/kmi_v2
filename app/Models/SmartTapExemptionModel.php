@@ -29,7 +29,14 @@ class SmartTapExemptionModel extends Model
                 ORDER BY e.created_at DESC";
 
         $stmt = $this->db->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            if (in_array($row['category'] ?? '', ['Guru Laju / Domisili Luar', 'Guru Laju / Domisili Luar Pondok'], true)) {
+                $row['category'] = 'Domisili Luar Pondok';
+            }
+        }
+        unset($row);
+        return $rows;
     }
 
     public function getExemptedUserIds($eventId = null, $eventCategory = null)
