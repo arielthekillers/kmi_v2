@@ -860,21 +860,32 @@ if (!empty($events)) {
             <button onclick="closeExemptionModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
         </div>
 
-        <form method="POST" action="<?= url('/smart-tap/exemptions/store') ?>" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
-            <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">Pilih Pengajar / Guru <span class="text-rose-500">*</span></label>
-                <select name="user_id" id="exemption_user_id" required class="w-full text-xs rounded-2xl border-gray-200 focus:border-amber-500 focus:ring-amber-500 py-2.5 px-3 font-medium text-gray-800">
-                    <option value="">-- Pilih Guru / Asatidz --</option>
-                    <?php 
-                    $exemptedUserIds = array_column($exemptions ?? [], 'user_id');
-                    foreach ($teachers as $t): 
-                        $isAlreadyExempt = in_array($t['id'], $exemptedUserIds);
-                    ?>
-                        <option value="<?= $t['id'] ?>" data-exempt="<?= $isAlreadyExempt ? '1' : '0' ?>" <?= $isAlreadyExempt ? 'class="text-amber-800 font-semibold bg-amber-50/50"' : '' ?>>
-                            <?= htmlspecialchars($t['nama']) ?> <?= $isAlreadyExempt ? '(Sudah Ada - Klik untuk Ubah Aturan)' : '' ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+        <form method="POST" action="<?= url('/smart-tap/exemptions/store') ?>" onsubmit="return validateExemptionForm()" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+            <?php
+            $exemptedUserIds = array_column($exemptions ?? [], 'user_id');
+            $exTeachersList = [];
+            foreach ($teachers as $t) {
+                $exTeachersList[] = [
+                    'id' => (int)$t['id'],
+                    'nama' => $t['nama'],
+                    'nip' => $t['nip'] ?? ($t['username'] ?? ''),
+                    'is_exempt' => in_array($t['id'], $exemptedUserIds)
+                ];
+            }
+            ?>
+            <div class="relative">
+                <label class="block text-xs font-bold text-gray-700 mb-1.5">Cari &amp; Pilih Pengajar / Guru <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                    <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="exemption_teacher_search" oninput="searchExemptionTeacher(this.value)" autocomplete="off" placeholder="Ketik nama atau NIP/HP guru..." class="w-full text-xs rounded-2xl border-gray-200 focus:border-amber-500 focus:ring-amber-500 py-2.5 pl-8 pr-8 font-medium text-gray-800">
+                    <button type="button" id="exemption_teacher_clear" onclick="clearExemptionTeacher()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-rose-500 text-base leading-none">&times;</button>
+                </div>
+                <input type="hidden" name="user_id" id="exemption_user_id" required>
+                <div id="exemption_teacher_results" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg divide-y divide-gray-100"></div>
+                <div id="exemption_teacher_badge" class="hidden mt-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                    <i class="ri-check-line text-amber-600"></i>
+                    <span id="exemption_teacher_badge_text"></span>
+                </div>
             </div>
 
             <div>
@@ -882,7 +893,7 @@ if (!empty($events)) {
                 <select name="category" id="exemption_category" class="w-full text-xs rounded-2xl border-gray-200 focus:border-amber-500 focus:ring-amber-500 py-2.5 px-3 font-medium text-gray-800">
                     <option value="Guru Senior">Guru Senior (Asatidz Sepuh)</option>
                     <option value="Pimpinan / Pengasuh">Pimpinan / Dewan Pengasuh</option>
-                    <option value="Guru Laju / Domisili Luar">Guru Laju / Domisili Luar Pondok</option>
+                    <option value="Domisili Luar Pondok">Domisili Luar Pondok</option>
                     <option value="Ibu Menyusui / Balita">Ibu Menyusui / Mengasuh Balita</option>
                     <option value="Tugas Khusus">Tugas Khusus / Luar</option>
                     <option value="Lainnya">Lainnya</option>
@@ -916,7 +927,7 @@ if (!empty($events)) {
                                 <span>Khusus Sholat 5 Waktu Berjamaah</span>
                             </div>
                             <p class="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
-                                Bebas dari absensi sholat berjamaah (guru domisili luar/laju atau punya balita), namun <strong>tetap wajib tap</strong> pada jadwal piket kantor, rapat dinas, dan event non-sholat.
+                                Bebas dari absensi sholat berjamaah (guru domisili luar pondok atau punya balita), namun <strong>tetap wajib tap</strong> pada jadwal piket kantor, rapat dinas, dan event non-sholat.
                             </p>
                         </div>
                     </label>
@@ -1410,15 +1421,77 @@ function toggleAllEvents(check) {
     });
 }
 
+const exemptionTeachersData = <?= json_encode($exTeachersList ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+function searchExemptionTeacher(query) {
+    const q = (query || '').toLowerCase().trim();
+    const box = document.getElementById('exemption_teacher_results');
+    const clearBtn = document.getElementById('exemption_teacher_clear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+    if (q.length < 1) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+    }
+
+    const matches = exemptionTeachersData.filter(t =>
+        (t.nama || '').toLowerCase().includes(q) || (t.nip || '').toLowerCase().includes(q)
+    ).slice(0, 15);
+
+    if (matches.length === 0) {
+        box.innerHTML = '<div class="p-3 text-xs text-gray-400 text-center">Guru tidak ditemukan.</div>';
+    } else {
+        box.innerHTML = matches.map(t => `
+            <button type="button"
+                    data-id="${t.id}"
+                    data-nama="${String(t.nama || '').replace(/"/g, '&quot;')}"
+                    onclick="selectExemptionTeacher(this.dataset.id, this.dataset.nama)"
+                    class="w-full text-left px-3 py-2 hover:bg-amber-50 text-xs flex items-center justify-between gap-2 transition">
+                <span class="font-bold text-gray-900 truncate">${t.nama}</span>
+                ${t.is_exempt ? '<span class="text-[10px] font-semibold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">Sudah Ada</span>' : ''}
+            </button>
+        `).join('');
+    }
+    box.classList.remove('hidden');
+}
+
+function selectExemptionTeacher(id, nama) {
+    document.getElementById('exemption_user_id').value = id;
+    document.getElementById('exemption_teacher_search').value = nama;
+    document.getElementById('exemption_teacher_badge_text').innerText = 'Dipilih: ' + nama;
+    document.getElementById('exemption_teacher_badge').classList.remove('hidden');
+    document.getElementById('exemption_teacher_clear').classList.remove('hidden');
+    document.getElementById('exemption_teacher_results').classList.add('hidden');
+}
+
+function clearExemptionTeacher() {
+    document.getElementById('exemption_user_id').value = '';
+    document.getElementById('exemption_teacher_search').value = '';
+    document.getElementById('exemption_teacher_badge').classList.add('hidden');
+    document.getElementById('exemption_teacher_clear').classList.add('hidden');
+    document.getElementById('exemption_teacher_results').classList.add('hidden');
+}
+
+function validateExemptionForm() {
+    if (!document.getElementById('exemption_user_id').value) {
+        alert('Silakan cari dan pilih Pengajar / Guru terlebih dahulu.');
+        document.getElementById('exemption_teacher_search').focus();
+        return false;
+    }
+    return true;
+}
+
 function editExemption(data) {
     openExemptionModal();
     document.getElementById('modal-exemption-title').innerText = 'Edit Dispensasi Guru';
     document.getElementById('modal-exemption-subtitle').innerText = 'Perbarui aturan dan cakupan dispensasi guru';
     
-    const userSelect = document.getElementById('exemption_user_id');
-    userSelect.value = data.user_id;
+    selectExemptionTeacher(data.user_id, data.nama || '');
 
-    document.getElementById('exemption_category').value = data.category || 'Guru Senior';
+    let cat = data.category || 'Guru Senior';
+    if (cat === 'Guru Laju / Domisili Luar') cat = 'Domisili Luar Pondok';
+    document.getElementById('exemption_category').value = cat;
     document.getElementById('exemption_reason').value = data.reason || '';
 
     const scope = data.scope || 'all';
@@ -1433,7 +1506,7 @@ function editExemption(data) {
 function resetExemptionModal() {
     document.getElementById('modal-exemption-title').innerText = 'Tetapkan Guru Bebas Smart Tap';
     document.getElementById('modal-exemption-subtitle').innerText = 'Dispensasi fleksibel untuk asatidz & pengasuh';
-    document.getElementById('exemption_user_id').value = '';
+    clearExemptionTeacher();
     document.getElementById('exemption_category').value = 'Guru Senior';
     document.getElementById('exemption_reason').value = '';
     setExemptionScope('all');
