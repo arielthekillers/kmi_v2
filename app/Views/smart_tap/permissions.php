@@ -471,64 +471,61 @@ if (!empty($events)) {
                 }
                 $defaultPermPeriod = !empty($filters['date']) ? 'all' : 'active';
                 ?>
-                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50 space-y-2.5">
-                    <form method="GET" action="<?= url('/smart-tap/permissions') ?>" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <input type="hidden" name="tab" value="permissions">
-
-                        <div class="flex items-center gap-2 flex-wrap">
+                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50 space-y-3">
+                    <!-- Baris 1: Judul + Pemisah Aktif/Riwayat -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2">
                             <h3 class="text-sm font-bold text-gray-900">Daftar Perizinan</h3>
                             <span id="perm-visible-badge" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
                                 <?= $defaultPermPeriod === 'active' ? $activePermCount : count($permissions) ?> Data
                             </span>
-
-                            <!-- Pemisah Aktif vs Riwayat (Sudah Lewat) -->
-                            <div class="inline-flex p-0.5 bg-gray-200/70 rounded-lg text-[11px] font-semibold ml-1">
-                                <button type="button" onclick="setPermPeriod('active')" id="perm-tab-active" class="perm-period-tab px-2.5 py-1 rounded-md transition <?= $defaultPermPeriod === 'active' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                                    Aktif &amp; Mendatang (<?= $activePermCount ?>)
-                                </button>
-                                <button type="button" onclick="setPermPeriod('past')" id="perm-tab-past" class="perm-period-tab px-2.5 py-1 rounded-md transition text-gray-600 hover:text-gray-900">
-                                    Riwayat Lewat (<?= $pastPermCount ?>)
-                                </button>
-                                <button type="button" onclick="setPermPeriod('all')" id="perm-tab-all" class="perm-period-tab px-2.5 py-1 rounded-md transition <?= $defaultPermPeriod === 'all' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
-                                    Semua (<?= count($permissions) ?>)
-                                </button>
-                            </div>
                         </div>
 
-                        <!-- Filter Controls + Pencarian Nama -->
-                        <div class="flex flex-wrap items-center gap-2">
-                            <div class="relative w-full sm:w-48">
-                                <i class="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                                <input type="text" id="perm-search" oninput="filterPermissionsTable(this.value)" placeholder="Cari nama / NIS / NIP..." class="w-full text-xs rounded-xl border border-gray-200 bg-white pl-7 pr-2.5 py-1.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-700">
-                            </div>
+                        <!-- Pemisah Aktif vs Riwayat (Sudah Lewat) -->
+                        <div class="inline-flex p-0.5 bg-gray-200/70 rounded-lg text-[11px] font-semibold self-start sm:self-auto shrink-0">
+                            <button type="button" onclick="setPermPeriod('active')" id="perm-tab-active" class="perm-period-tab px-2.5 py-1 rounded-md transition whitespace-nowrap <?= $defaultPermPeriod === 'active' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                                Aktif &amp; Mendatang (<?= $activePermCount ?>)
+                            </button>
+                            <button type="button" onclick="setPermPeriod('past')" id="perm-tab-past" class="perm-period-tab px-2.5 py-1 rounded-md transition whitespace-nowrap text-gray-600 hover:text-gray-900">
+                                Riwayat Lewat (<?= $pastPermCount ?>)
+                            </button>
+                            <button type="button" onclick="setPermPeriod('all')" id="perm-tab-all" class="perm-period-tab px-2.5 py-1 rounded-md transition whitespace-nowrap <?= $defaultPermPeriod === 'all' ? 'bg-white text-indigo-700 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900' ?>">
+                                Semua (<?= count($permissions) ?>)
+                            </button>
+                        </div>
+                    </div>
 
-                            <div class="relative">
-                                <select name="person_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
-                                    <option value="">Semua Kategori</option>
-                                    <option value="student" <?= ($filters['person_type'] ?? '') == 'student' ? 'selected' : '' ?>>Santri Saja</option>
-                                    <option value="teacher" <?= ($filters['person_type'] ?? '') == 'teacher' ? 'selected' : '' ?>>Pengajar Saja</option>
-                                </select>
-                            </div>
+                    <!-- Baris 2: Pencarian Nama + Filter -->
+                    <form method="GET" action="<?= url('/smart-tap/permissions') ?>" class="flex flex-wrap lg:flex-nowrap items-center gap-2">
+                        <input type="hidden" name="tab" value="permissions">
 
-                            <div class="relative">
-                                <select name="permission_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
-                                    <option value="">Semua Jenis Izin</option>
-                                    <option value="sakit" <?= ($filters['permission_type'] ?? '') == 'sakit' ? 'selected' : '' ?>>Sakit (Klinik)</option>
-                                    <option value="izin" <?= ($filters['permission_type'] ?? '') == 'izin' ? 'selected' : '' ?>>Izin Pulang / Dinas</option>
-                                    <option value="tugas_luar" <?= ($filters['permission_type'] ?? '') == 'tugas_luar' ? 'selected' : '' ?>>Tugas Luar</option>
-                                </select>
-                            </div>
+                        <div class="relative w-full lg:flex-1 min-w-[200px]">
+                            <i class="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="perm-search" oninput="filterPermissionsTable(this.value)" placeholder="Cari nama / NIS / NIP..." class="w-full text-xs rounded-xl border border-gray-200 bg-white pl-7 pr-2.5 py-1.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-700">
+                        </div>
 
-                            <div>
-                                <input type="date" name="date" value="<?= htmlspecialchars($filters['date'] ?? '') ?>" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 px-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
-                            </div>
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto">
+                            <select name="person_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+                                <option value="">Semua Kategori</option>
+                                <option value="student" <?= ($filters['person_type'] ?? '') == 'student' ? 'selected' : '' ?>>Santri Saja</option>
+                                <option value="teacher" <?= ($filters['person_type'] ?? '') == 'teacher' ? 'selected' : '' ?>>Pengajar Saja</option>
+                            </select>
 
-                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">
+                            <select name="permission_type" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+                                <option value="">Semua Jenis Izin</option>
+                                <option value="sakit" <?= ($filters['permission_type'] ?? '') == 'sakit' ? 'selected' : '' ?>>Sakit (Klinik)</option>
+                                <option value="izin" <?= ($filters['permission_type'] ?? '') == 'izin' ? 'selected' : '' ?>>Izin Pulang / Dinas</option>
+                                <option value="tugas_luar" <?= ($filters['permission_type'] ?? '') == 'tugas_luar' ? 'selected' : '' ?>>Tugas Luar</option>
+                            </select>
+
+                            <input type="date" name="date" value="<?= htmlspecialchars($filters['date'] ?? '') ?>" class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 px-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium text-gray-700">
+
+                            <button type="submit" class="inline-flex items-center gap-1 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs whitespace-nowrap">
                                 <i class="ri-filter-3-line"></i> Filter
                             </button>
                             
                             <?php if (!empty($filters['person_type']) || !empty($filters['permission_type']) || !empty($filters['date'])): ?>
-                                <a href="<?= url('/smart-tap/permissions?tab=permissions') ?>" class="text-xs font-semibold text-gray-400 hover:text-gray-700 px-1.5 py-1.5">
+                                <a href="<?= url('/smart-tap/permissions?tab=permissions') ?>" class="text-xs font-semibold text-gray-400 hover:text-gray-700 px-1.5 py-1.5 whitespace-nowrap">
                                     Reset
                                 </a>
                             <?php endif; ?>
