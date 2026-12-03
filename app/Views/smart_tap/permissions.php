@@ -133,34 +133,39 @@ if (!empty($events)) {
         <!-- ========================================== -->
         <!-- TAB 2: GURU BEBAS SMART TAP (GURU SENIOR)  -->
         <!-- ========================================== -->
-        <div class="space-y-6">
+        <div class="space-y-4">
             <!-- Notice Banner -->
-            <div class="bg-gradient-to-r from-amber-50 via-amber-50/60 to-orange-50 border border-amber-200/80 rounded-3xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-                <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-2xl bg-amber-100/80 text-amber-800 flex items-center justify-center text-xl flex-shrink-0 mt-0.5 shadow-inner">
+            <div class="bg-gradient-to-r from-amber-50 via-amber-50/60 to-orange-50 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100/80 text-amber-800 flex items-center justify-center text-lg flex-shrink-0 mt-0.5">
                         <i class="ri-information-line"></i>
                     </div>
                     <div>
-                        <h4 class="text-sm font-bold text-amber-950">Dispensasi Tetap Guru Senior / Pengasuh</h4>
-                        <p class="text-xs text-amber-800/90 mt-0.5 leading-relaxed max-w-3xl">
-                            Guru yang terdaftar di bawah ini secara otomatis <strong>dikeluarkan dari daftar wajib tap</strong> sholat berjamaah maupun jadwal absensi smart tap lainnya. Sistem tidak akan pernah mencatat mereka sebagai <strong>Alpa / Ghaib</strong>.
+                        <h4 class="text-xs sm:text-sm font-bold text-amber-950">Dispensasi Tetap Guru Senior / Pengasuh</h4>
+                        <p class="text-[11px] sm:text-xs text-amber-800/90 mt-0.5 leading-relaxed max-w-3xl">
+                            Guru yang terdaftar di bawah ini secara otomatis <strong>dikeluarkan dari daftar wajib tap</strong> sholat berjamaah maupun jadwal absensi smart tap lainnya (tidak dihitung <strong>Alpa / Ghaib</strong>).
                         </p>
                     </div>
                 </div>
 
-                <div class="text-xs text-amber-700 bg-white/70 px-3.5 py-2 rounded-xl border border-amber-200/60 font-semibold self-start md:self-center whitespace-nowrap">
+                <div class="text-[11px] text-amber-700 bg-white/70 px-3 py-1.5 rounded-xl border border-amber-200/60 font-semibold self-start md:self-center whitespace-nowrap">
                     <i class="ri-shield-check-line text-amber-600 mr-1"></i> Berlaku Permanen
                 </div>
             </div>
 
             <!-- Exemptions Table Card -->
-            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+            <div class="bg-white rounded-2xl shadow-xs border border-gray-100 overflow-hidden">
+                <div class="p-3.5 sm:p-4 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2">
-                        <h3 class="text-base font-bold text-gray-900">Daftar Guru Bebas Smart Tap</h3>
-                        <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
+                        <h3 class="text-sm font-bold text-gray-900">Daftar Guru Bebas Smart Tap</h3>
+                        <span id="exemption-visible-badge" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
                             <?= count($exemptions) ?> Guru
                         </span>
+                    </div>
+
+                    <div class="relative w-full sm:w-60">
+                        <i class="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="exemption-search" oninput="filterExemptionsTable(this.value)" placeholder="Cari nama / NIP..." class="w-full text-xs rounded-xl border border-gray-200 bg-white pl-7 pr-2.5 py-1.5 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-gray-700">
                     </div>
                 </div>
 
@@ -168,36 +173,39 @@ if (!empty($events)) {
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                                <th class="py-3.5 px-5 w-12 text-center">No</th>
-                                <th class="py-3.5 px-5">Nama Pengajar / Guru</th>
-                                <th class="py-3.5 px-5">Kategori Dispensasi</th>
-                                <th class="py-3.5 px-5">Cakupan Pembebasan</th>
-                                <th class="py-3.5 px-5">Keterangan / Alasan</th>
-                                <th class="py-3.5 px-5">Tanggal Ditetapkan</th>
-                                <th class="py-3.5 px-5 text-center w-40">Aksi</th>
+                                <th class="py-2.5 px-4 w-10 text-center">No</th>
+                                <th class="py-2.5 px-4">Nama Pengajar / Guru</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Kategori</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Cakupan Pembebasan</th>
+                                <th class="py-2.5 px-4">Keterangan / Alasan</th>
+                                <th class="py-2.5 px-4 whitespace-nowrap">Ditetapkan</th>
+                                <th class="py-2.5 px-4 text-center w-24">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100 text-sm">
+                        <tbody class="divide-y divide-gray-100 text-xs">
                             <?php if (empty($exemptions)): ?>
                                 <tr>
-                                    <td colspan="7" class="text-center py-16 px-4">
-                                        <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">
+                                    <td colspan="7" class="text-center py-12 px-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto text-2xl mb-2.5 shadow-inner">
                                             <i class="ri-user-unfollow-line"></i>
                                         </div>
                                         <h4 class="font-bold text-gray-800 text-sm">Belum Ada Guru yang Dibebaskan</h4>
                                         <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto leading-relaxed">
                                             Saat ini seluruh guru aktif masih dikenakan kewajiban absensi smart tap. Tetapkan guru sepuh/pengasuh agar terbebas dari absensi.
                                         </p>
-                                        <button type="button" onclick="openExemptionModal()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl transition border border-amber-200">
+                                        <button type="button" onclick="openExemptionModal()" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl transition border border-amber-200">
                                             <i class="ri-user-add-line"></i> Tetapkan Guru Bebas Sekarang
                                         </button>
                                     </td>
                                 </tr>
                             <?php else: ?>
-                                <?php $no = 1; foreach ($exemptions as $ex): ?>
-                                    <tr class="hover:bg-amber-50/20 transition">
-                                        <td class="py-4 px-5 text-xs font-medium text-gray-400 text-center"><?= $no++ ?></td>
-                                        <td class="py-3 px-4">
+                                <?php $no = 1; foreach ($exemptions as $ex): 
+                                    $exDisplayName = $ex['nama_gelar'] ?: $ex['nama'];
+                                    $exIdentifier = $ex['nip'] ? 'NIP: ' . $ex['nip'] : 'Username: ' . $ex['username'];
+                                ?>
+                                    <tr class="exemption-row hover:bg-amber-50/20 transition" data-search="<?= strtolower(htmlspecialchars($exDisplayName . ' ' . ($ex['nip'] ?? '') . ' ' . ($ex['username'] ?? '') . ' ' . ($ex['category'] ?? ''))) ?>">
+                                        <td class="py-2.5 px-4 text-xs font-mono text-gray-400 text-center"><?= $no++ ?></td>
+                                        <td class="py-2.5 px-4">
                                             <div class="flex items-center gap-2.5">
                                                 <?php
                                                     $exAvatar = url('/' . get_profile_picture_url((int)$ex['user_id'], $ex['nama'] ?? '', $ex['profile_picture'] ?? null));
@@ -205,28 +213,30 @@ if (!empty($events)) {
                                                 ?>
                                                 <img src="<?= htmlspecialchars($exAvatar) ?>"
                                                      alt="<?= htmlspecialchars($ex['nama']) ?>"
-                                                     class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-amber-200 shadow-2xs bg-amber-50"
+                                                     class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-amber-200 shadow-2xs bg-amber-50"
                                                      onerror="this.onerror=null; this.src='<?= htmlspecialchars($exFallback) ?>'">
-                                                <div>
-                                                    <div class="font-bold text-gray-900"><?= htmlspecialchars($ex['nama_gelar'] ?: $ex['nama']) ?></div>
-                                                    <div class="text-[11px] text-gray-400 font-medium">
-                                                        <?= htmlspecialchars($ex['nip'] ? 'NIP: ' . $ex['nip'] : 'Username: ' . $ex['username']) ?>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 truncate max-w-[230px] leading-tight" title="<?= htmlspecialchars($exDisplayName) ?>">
+                                                        <?= htmlspecialchars($exDisplayName) ?>
+                                                    </div>
+                                                    <div class="text-[11px] text-gray-400 font-mono truncate max-w-[230px] leading-tight mt-0.5">
+                                                        <?= htmlspecialchars($exIdentifier) ?>
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="py-4 px-5">
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200/80">
-                                                <i class="ri-star-fill text-[11px] text-amber-500"></i>
+                                        <td class="py-2.5 px-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200/80">
+                                                <i class="ri-star-fill text-[10px] text-amber-500"></i>
                                                 <?= htmlspecialchars($ex['category'] ?: 'Guru Senior') ?>
                                             </span>
                                         </td>
-                                        <td class="py-4 px-5">
+                                        <td class="py-2.5 px-4 whitespace-nowrap">
                                             <?php 
                                             $scope = $ex['scope'] ?? 'all';
                                             if ($scope === 'sholat'): ?>
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                                    <i class="ri-moon-fill text-emerald-600 text-xs"></i>
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                    <i class="ri-moon-fill text-emerald-600 text-[10px]"></i>
                                                     Khusus Sholat 5 Waktu
                                                 </span>
                                             <?php elseif ($scope === 'custom'): 
@@ -238,53 +248,55 @@ if (!empty($events)) {
                                                     }
                                                 }
                                             ?>
-                                                <div class="space-y-1">
-                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                                                        <i class="ri-list-check text-blue-600 text-xs"></i>
+                                                <div class="leading-tight">
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                                                        <i class="ri-list-check text-blue-600 text-[10px]"></i>
                                                         <?= count($evIds) ?> Event Tertentu
                                                     </span>
                                                     <?php if (!empty($evNames)): ?>
-                                                        <div class="text-[11px] text-gray-500 max-w-xs truncate" title="<?= htmlspecialchars(implode(', ', $evNames)) ?>">
+                                                        <div class="text-[10px] text-gray-500 max-w-[190px] truncate mt-0.5" title="<?= htmlspecialchars(implode(', ', $evNames)) ?>">
                                                             <?= htmlspecialchars(implode(', ', $evNames)) ?>
                                                         </div>
                                                     <?php endif; ?>
                                                 </div>
                                             <?php else: ?>
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200">
-                                                    <i class="ri-checkbox-circle-fill text-purple-600 text-xs"></i>
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200">
+                                                    <i class="ri-checkbox-circle-fill text-purple-600 text-[10px]"></i>
                                                     Semua Jadwal Absensi
                                                 </span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="py-4 px-5 text-xs text-gray-600">
-                                            <?= htmlspecialchars($ex['reason'] ?: '-') ?>
+                                        <td class="py-2.5 px-4 text-xs text-gray-500 max-w-[200px]">
+                                            <div class="line-clamp-2 leading-snug" title="<?= htmlspecialchars($ex['reason'] ?: '-') ?>">
+                                                <?= htmlspecialchars($ex['reason'] ?: '-') ?>
+                                            </div>
                                         </td>
-                                        <td class="py-4 px-5 text-xs text-gray-500 font-medium">
+                                        <td class="py-2.5 px-4 text-xs text-gray-500 font-medium whitespace-nowrap">
                                             <?= date('d M Y', strtotime($ex['created_at'])) ?>
                                         </td>
-                                        <td class="py-4 px-5 text-center">
-                                            <div class="flex items-center justify-center gap-1.5">
+                                        <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                            <div class="flex items-center justify-center gap-1">
                                                 <button type="button" 
-                                                        onclick='editExemption(<?= htmlspecialchars(json_encode([
+                                                        data-ex="<?= htmlspecialchars(json_encode([
                                                             "id" => $ex["id"],
                                                             "user_id" => $ex["user_id"],
-                                                            "nama" => $ex["nama_gelar"] ?: $ex["nama"],
+                                                            "nama" => $exDisplayName,
                                                             "category" => $ex["category"],
                                                             "scope" => $ex["scope"] ?? "all",
                                                             "event_ids" => $ex["event_ids"] ?? "",
                                                             "reason" => $ex["reason"] ?? ""
-                                                        ]), ENT_QUOTES, "UTF-8") ?>)'
-                                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100/70 rounded-xl transition border border-amber-200"
+                                                        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, "UTF-8") ?>"
+                                                        onclick="editExemption(JSON.parse(this.dataset.ex))"
+                                                        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-amber-700 hover:bg-amber-100/70 transition"
                                                         title="Edit Aturan Dispensasi">
                                                     <i class="ri-edit-line"></i>
-                                                    <span>Edit</span>
                                                 </button>
                                                 <a href="<?= url('/smart-tap/exemptions/delete?id=' . $ex['id']) ?>" 
-                                                   onclick="return confirm('Cabut dispensasi untuk <?= htmlspecialchars(addslashes($ex['nama'])) ?>? Guru ini akan kembali dikenakan kewajiban absensi smart tap.')" 
-                                                   class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition border border-rose-200/70"
+                                                   data-name="<?= htmlspecialchars($ex['nama'], ENT_QUOTES, 'UTF-8') ?>"
+                                                   onclick="return confirm('Cabut dispensasi untuk ' + this.dataset.name + '? Guru ini akan kembali dikenakan kewajiban absensi smart tap.')" 
+                                                   class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition"
                                                    title="Cabut Dispensasi">
                                                     <i class="ri-delete-bin-line"></i>
-                                                    <span>Cabut</span>
                                                 </a>
                                             </div>
                                         </td>
@@ -1520,6 +1532,24 @@ function filterPermissionsTable(query) {
     const badge = document.getElementById('perm-visible-badge');
     if (badge) {
         badge.innerText = visible + ' Data';
+    }
+}
+function filterExemptionsTable(query) {
+    const q = (query || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('.exemption-row');
+    let visible = 0;
+    rows.forEach(row => {
+        const hay = row.getAttribute('data-search') || '';
+        if (!q || hay.includes(q)) {
+            row.style.display = '';
+            visible++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const badge = document.getElementById('exemption-visible-badge');
+    if (badge) {
+        badge.innerText = visible + ' Guru';
     }
 }
 </script>
