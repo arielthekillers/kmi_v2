@@ -1,6 +1,13 @@
 <?php
 renderHeader("Smart Tap — Pairing & Manajemen Kartu RFID");
 
+if (!function_exists('get_profile_picture_url')) {
+    $profileHelper = dirname(__DIR__, 3) . '/helpers/profile_helper.php';
+    if (file_exists($profileHelper)) {
+        require_once $profileHelper;
+    }
+}
+
 $tab = $tab ?? 'teachers';
 $currentStats = ($tab === 'students') ? ($stats['students'] ?? ['total' => 0, 'paired' => 0, 'unpaired' => 0]) : ($stats['teachers'] ?? ['total' => 0, 'paired' => 0, 'unpaired' => 0]);
 $totalCurrent = $currentStats['total'];
@@ -99,7 +106,7 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
                 <span class="text-xl font-bold text-gray-900"><?= $totalCurrent ?></span>
             </div>
             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
-                <i class="<?= $tab === 'students' ? 'ri-team-line' : 'ri-user-tie-line' ?>"></i>
+                <i class="<?= $tab === 'students' ? 'ri-team-line' : 'ri-user-3-line' ?>"></i>
             </div>
         </div>
 
@@ -235,8 +242,10 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
                                     <div class="flex items-center gap-2.5">
                                         <?php if ($tab === 'teachers'): ?>
                                             <?php
-                                                $tAvatar = url('/' . get_profile_picture_url((int)$item['id'], $item['nama'] ?? '', $item['profile_picture'] ?? null));
                                                 $tFallback = url('/avatar.php?name=' . urlencode($item['nama'] ?? 'U'));
+                                                $tAvatar = function_exists('get_profile_picture_url')
+                                                    ? url('/' . ltrim(get_profile_picture_url((int)$item['id'], $item['nama'] ?? '', $item['profile_picture'] ?? null), '/'))
+                                                    : $tFallback;
                                             ?>
                                             <img src="<?= htmlspecialchars($tAvatar) ?>"
                                                  alt="<?= htmlspecialchars($item['nama']) ?>"
