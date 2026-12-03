@@ -344,7 +344,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.3.9';
+        $latestVersion = '1.4.0';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -358,7 +358,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.9:\n- Perbaikan tata letak responsif agar Warta KMI & Footer tidak terpotong di layar laptop/TV resolusi pendek", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.0:\n- Upload BGM per perangkat (tiap terminal bisa pakai musik sendiri)\n- BGM hanya berjalan saat standby (dijeda otomatis saat jam absen aktif)\n- Info jadwal sholat & adzan real-time dari API equran.id", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
