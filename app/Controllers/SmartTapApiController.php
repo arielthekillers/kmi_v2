@@ -344,7 +344,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.3.8';
+        $latestVersion = '1.3.9';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -358,7 +358,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.8:\n- Memastikan ketikan PIN / input di layar pengaturan tidak pernah memicu popup 'Kartu Tidak Dikenal'", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.3.9:\n- Perbaikan tata letak responsif agar Warta KMI & Footer tidak terpotong di layar laptop/TV resolusi pendek", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
