@@ -42,7 +42,7 @@ foreach ($events as $ev) {
 }
 ?>
 
-<div class="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+<div class="py-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4">
 
     <!-- Flash Messages -->
     <?php if (isset($_SESSION['success'])): ?>
@@ -68,16 +68,16 @@ foreach ($events as $ev) {
     <?php endif; ?>
 
     <!-- Master Header Card -->
-    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <!-- Left Info -->
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl flex-shrink-0 shadow-xs">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl flex-shrink-0">
                     <i class="ri-calendar-event-line"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Master Event & Jam Presensi</h1>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-2xl leading-relaxed">
+                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-tight">Master Event & Jam Presensi</h1>
+                    <p class="text-xs text-gray-500 mt-0.5 max-w-2xl">
                         Atur jadwal rutin Sholat 5 Waktu & Kantor, kelola event insidental terdata, serta pantau arsip kegiatan yang telah terlewat.
                     </p>
                 </div>
@@ -85,7 +85,7 @@ foreach ($events as $ev) {
 
             <!-- Right Action -->
             <div class="flex items-center gap-3 self-start lg:self-center">
-                <button onclick="openEventModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-sm font-bold rounded-2xl shadow-sm shadow-indigo-200 transition-all hover:shadow-md whitespace-nowrap">
+                <button onclick="openEventModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all whitespace-nowrap">
                     <i class="ri-add-line text-base"></i>
                     <span>Tambah Event Baru</span>
                 </button>
@@ -93,48 +93,48 @@ foreach ($events as $ev) {
         </div>
 
         <!-- Category Tab Switcher -->
-        <div class="mt-6 pt-5 border-t border-gray-100 flex items-center gap-2 overflow-x-auto pb-1" id="event-tabs-bar">
+        <div class="mt-4 pt-3.5 border-t border-gray-100 flex items-center gap-1.5 overflow-x-auto pb-0.5" id="event-tabs-bar">
             <button type="button" onclick="switchTab('all')" id="tab-btn-all" 
-               class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-xs">
+               class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-2xs">
                 <i class="ri-apps-2-line text-sm"></i>
                 <span>Semua Kategori</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-indigo-600 text-white">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-indigo-600 text-white">
                     <?= count($sholatEvents) + count($officeEvents) + count($activeIncidentalEvents) ?>
                 </span>
             </button>
             
             <button type="button" onclick="switchTab('sholat')" id="tab-btn-sholat" 
-               class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
+               class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
                 <i class="ri-moon-clear-line text-sm text-emerald-600"></i>
                 <span>Sholat 5 Waktu</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">
                     <?= count($sholatEvents) ?>
                 </span>
             </button>
 
             <button type="button" onclick="switchTab('office')" id="tab-btn-office" 
-               class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
+               class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
                 <i class="ri-building-line text-sm text-blue-600"></i>
                 <span>Presensi Kantor (Office)</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">
                     <?= count($officeEvents) ?>
                 </span>
             </button>
 
             <button type="button" onclick="switchTab('incidental')" id="tab-btn-incidental" 
-               class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
+               class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
                 <i class="ri-calendar-todo-line text-sm text-amber-500"></i>
                 <span>Insidental Aktif</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
                     <?= count($activeIncidentalEvents) ?>
                 </span>
             </button>
 
             <button type="button" onclick="switchTab('archive')" id="tab-btn-archive" 
-               class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
+               class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-50">
                 <i class="ri-archive-line text-sm text-gray-400"></i>
                 <span>Arsip & Terlewat</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-gray-200 text-gray-700">
+                <span class="text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-gray-200 text-gray-700">
                     <?= count($archivedEvents) ?>
                 </span>
             </button>
@@ -205,22 +205,22 @@ foreach ($events as $ev) {
                     $dayBadge = 'bg-indigo-50 text-indigo-700 border border-indigo-200';
                 }
             ?>
-                <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs hover:shadow-md transition flex flex-col justify-between relative group">
+                <div class="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-xs hover:shadow-md transition flex flex-col justify-between relative group">
                     <div>
                         <!-- Header -->
                         <div class="flex items-center justify-between mb-2">
                             <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-xl bg-gradient-to-br <?= $iconData[1] ?> text-white flex items-center justify-center text-sm shadow-xs flex-shrink-0">
+                                <div class="w-7 h-7 rounded-lg bg-gradient-to-br <?= $iconData[1] ?> text-white flex items-center justify-center text-xs shadow-xs flex-shrink-0">
                                     <i class="<?= $iconData[0] ?>"></i>
                                 </div>
-                                <h4 class="font-bold text-gray-900 text-sm leading-tight"><?= htmlspecialchars($ev['name']) ?></h4>
+                                <h4 class="font-bold text-gray-900 text-xs sm:text-sm leading-tight"><?= htmlspecialchars($ev['name']) ?></h4>
                             </div>
 
-                            <span class="w-2.5 h-2.5 rounded-full <?= $ev['is_active'] ? 'bg-emerald-500 shadow-xs shadow-emerald-200' : 'bg-gray-300' ?>" title="<?= $ev['is_active'] ? 'Aktif' : 'Non-Aktif' ?>"></span>
+                            <span class="w-2 h-2 rounded-full <?= $ev['is_active'] ? 'bg-emerald-500 shadow-xs shadow-emerald-200' : 'bg-gray-300' ?>" title="<?= $ev['is_active'] ? 'Aktif' : 'Non-Aktif' ?>"></span>
                         </div>
 
                         <!-- Day & Gender Indicator -->
-                        <div class="mb-2.5 flex items-center gap-1.5 flex-wrap">
+                        <div class="mb-2 flex items-center gap-1 flex-wrap">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] <?= $dayBadge ?>">
                                 <i class="ri-calendar-line text-[10px]"></i> <?= $dayText ?>
                             </span>
@@ -236,7 +236,7 @@ foreach ($events as $ev) {
                         </div>
 
                         <!-- Compact Time Badges -->
-                        <div class="bg-gray-50/80 rounded-xl p-2.5 space-y-1.5 text-[11px] border border-gray-100">
+                        <div class="bg-gray-50/80 rounded-xl p-2 space-y-1 text-[11px] border border-gray-100">
                             <div class="flex items-center justify-between text-gray-500">
                                 <span>Buka Tap:</span>
                                 <span class="font-mono font-bold text-gray-800"><?= substr($ev['open_time'], 0, 5) ?></span>
@@ -260,7 +260,7 @@ foreach ($events as $ev) {
                     </div>
 
                     <!-- Compact Footer Actions -->
-                    <div class="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-gray-100">
+                    <div class="flex items-center justify-end gap-1 pt-2 mt-2 border-t border-gray-100">
                         <button type="button" 
                                 data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
                                 onclick="editEvent(JSON.parse(this.dataset.event))" 
@@ -326,25 +326,25 @@ foreach ($events as $ev) {
                 </div>
             <?php else: ?>
                 <?php foreach ($officeEvents as $ev): ?>
-                    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                    <div class="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-xs hover:shadow-md transition flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
                                     <i class="ri-briefcase-line text-[10px]"></i> Presensi Kantor
                                 </span>
                                 <span class="flex items-center gap-1 text-[11px] font-bold <?= $ev['is_active'] ? 'text-emerald-600' : 'text-gray-400' ?>">
-                                    <span class="w-2 h-2 rounded-full <?= $ev['is_active'] ? 'bg-emerald-500' : 'bg-gray-300' ?>"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full <?= $ev['is_active'] ? 'bg-emerald-500' : 'bg-gray-300' ?>"></span>
                                     <?= $ev['is_active'] ? 'Aktif' : 'Non-Aktif' ?>
                                 </span>
                             </div>
 
-                            <h4 class="font-bold text-gray-900 text-sm mb-1"><?= htmlspecialchars($ev['name']) ?></h4>
-                            <p class="text-[11px] text-gray-400 mb-3">
+                            <h4 class="font-bold text-gray-900 text-sm mb-0.5"><?= htmlspecialchars($ev['name']) ?></h4>
+                            <p class="text-[11px] text-gray-400 mb-2.5">
                                 Target: <span class="text-gray-700 font-semibold">Pengajar & Pegawai</span>
                             </p>
 
                             <!-- Horizontal Times -->
-                            <div class="bg-gray-50 rounded-xl p-2.5 flex items-center justify-between text-xs border border-gray-100">
+                            <div class="bg-gray-50 rounded-xl p-2 flex items-center justify-between text-xs border border-gray-100">
                                 <div class="text-center">
                                     <div class="text-[10px] text-gray-400 uppercase">Buka</div>
                                     <div class="font-mono font-bold text-gray-800"><?= substr($ev['open_time'], 0, 5) ?></div>
@@ -385,7 +385,7 @@ foreach ($events as $ev) {
                             <?php endif; ?>
                         </div>
 
-                        <div class="flex items-center justify-between pt-3 mt-3 border-t border-gray-100">
+                        <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-gray-100">
                             <span class="text-[11px] text-gray-400">
                                 <?= $ev['allow_any_device'] ? 'Bebas terminal' : 'Terminal tertentu' ?>
                             </span>
@@ -414,28 +414,30 @@ foreach ($events as $ev) {
     <!-- SECTION 3: EVENT INSIDENTAL AKTIF (TABLE)       -->
     <!-- ============================================== -->
     <div id="section-incidental" class="event-section space-y-3">
-        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-xs border border-gray-100 overflow-hidden">
             <!-- Header bar with search -->
-            <div class="p-5 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold shadow-xs">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">
                         <i class="ri-calendar-todo-line"></i>
                     </span>
                     <div>
-                        <h3 class="text-base font-bold text-gray-900">Event Insidental Aktif (Mendatang & Hari Ini)</h3>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm sm:text-base font-bold text-gray-900">Event Insidental Aktif (Mendatang & Hari Ini)</h3>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
+                                <?= count($activeIncidentalEvents) ?> Event
+                            </span>
+                        </div>
                         <p class="text-[11px] text-gray-500">Kegiatan sekali jalan seperti Upacara, Rapat, Acara Khusus</p>
                     </div>
-                    <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 ml-2">
-                        <?= count($activeIncidentalEvents) ?> Event
-                    </span>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <div class="relative">
                         <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                        <input type="text" id="search-incidental" oninput="filterIncidental(this.value)" placeholder="Cari kegiatan..." class="text-xs rounded-xl border border-gray-200 bg-white py-2 pl-8 pr-3 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                        <input type="text" id="search-incidental" oninput="filterIncidental(this.value)" placeholder="Cari kegiatan..." class="text-xs rounded-xl border border-gray-200 bg-white py-1.5 pl-8 pr-3 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
                     </div>
-                    <button onclick="openEventModal('incidental')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs whitespace-nowrap">
+                    <button onclick="openEventModal('incidental')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-2xs whitespace-nowrap">
                         <i class="ri-add-line"></i> Tambah Insidental
                     </button>
                 </div>
@@ -446,19 +448,19 @@ foreach ($events as $ev) {
                 <table class="w-full text-left border-collapse" id="table-incidental">
                     <thead>
                         <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                            <th class="py-3 px-4">Tanggal Pelaksanaan</th>
-                            <th class="py-3 px-4">Nama Kegiatan</th>
-                            <th class="py-3 px-4">Target Peserta</th>
-                            <th class="py-3 px-4">Jam Absensi (Buka &bull; Batas &bull; Tutup)</th>
-                            <th class="py-3 px-4">Lokasi Terminal</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-center">Aksi</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Tanggal</th>
+                            <th class="py-2.5 px-4">Nama Kegiatan</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Target Peserta</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Jam Absensi</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Terminal</th>
+                            <th class="py-2.5 px-4 text-center whitespace-nowrap">Status</th>
+                            <th class="py-2.5 px-4 text-center whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 text-sm">
+                    <tbody class="divide-y divide-gray-100 text-xs sm:text-sm">
                         <?php if (empty($activeIncidentalEvents)): ?>
                             <tr>
-                                <td colspan="7" class="text-center py-12 px-4 text-gray-400">
+                                <td colspan="7" class="text-center py-10 px-4 text-gray-400">
                                     <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto text-2xl mb-2 shadow-inner">
                                         <i class="ri-calendar-check-line"></i>
                                     </div>
@@ -474,62 +476,60 @@ foreach ($events as $ev) {
                                 $isToday = ($ev['event_date'] === $today);
                             ?>
                                 <tr class="hover:bg-amber-50/20 transition incidental-row">
-                                    <td class="py-3.5 px-4">
-                                        <div class="flex items-center gap-2">
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold <?= $isToday ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 animate-pulse' : 'bg-gray-100 text-gray-700' ?>">
-                                                <i class="ri-calendar-event-line text-[11px]"></i>
-                                                <?= !empty($ev['event_date']) ? date('d M Y', strtotime($ev['event_date'])) : 'Rutin' ?>
-                                                <?= $isToday ? '(Hari Ini)' : '' ?>
-                                            </span>
-                                        </div>
+                                    <td class="py-2.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold <?= $isToday ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-gray-100 text-gray-700' ?>">
+                                            <i class="ri-calendar-event-line text-[11px]"></i>
+                                            <?= !empty($ev['event_date']) ? date('d M Y', strtotime($ev['event_date'])) : 'Rutin' ?>
+                                            <?= $isToday ? '&bull; Hari Ini' : '' ?>
+                                        </span>
                                     </td>
-                                    <td class="py-3.5 px-4">
-                                        <div class="font-bold text-gray-900 event-name"><?= htmlspecialchars($ev['name']) ?></div>
-                                        <div class="text-[11px] text-gray-400"><?= $ev['after_close_action'] === 'very_late' ? 'Toleransi: Terima Sangat Telat' : 'Toleransi: Tolak Total' ?></div>
+                                    <td class="py-2.5 px-4">
+                                        <div class="font-bold text-gray-900 event-name leading-tight"><?= htmlspecialchars($ev['name']) ?></div>
+                                        <div class="text-[11px] text-gray-400 leading-tight mt-0.5"><?= $ev['after_close_action'] === 'very_late' ? 'Toleransi: Terima Sangat Telat' : 'Toleransi: Tolak Total' ?></div>
                                     </td>
-                                    <td class="py-3.5 px-4">
-                                        <div class="flex flex-col gap-1 items-start">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold <?= $ev['target_type'] == 'all' ? 'bg-indigo-50 text-indigo-700' : ($ev['target_type'] == 'students' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700') ?>">
+                                    <td class="py-2.5 px-4 whitespace-nowrap">
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold <?= $ev['target_type'] == 'all' ? 'bg-indigo-50 text-indigo-700' : ($ev['target_type'] == 'students' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700') ?>">
                                                 <?= $ev['target_type'] == 'all' ? 'Santri & Guru' : ($ev['target_type'] == 'students' ? 'Santri Saja' : 'Pengajar Saja') ?>
                                             </span>
                                             <?php if (!empty($ev['target_teachers'])): 
                                                 $tIds = array_filter(explode(',', $ev['target_teachers']));
                                             ?>
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200" title="Kewajiban Khusus <?= count($tIds) ?> Guru">
-                                                    <i class="ri-user-star-line text-[10px]"></i> <?= count($tIds) ?> Guru Tertentu
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200" title="Kewajiban Khusus <?= count($tIds) ?> Guru">
+                                                    <i class="ri-user-star-line text-[10px]"></i> <?= count($tIds) ?> Guru
                                                 </span>
                                             <?php endif; ?>
                                             <?php if (!empty($ev['target_classes'])): 
                                                 $cIds = array_filter(explode(',', $ev['target_classes']));
                                             ?>
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200" title="<?= count($cIds) ?> Kelas Santri">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200" title="<?= count($cIds) ?> Kelas Santri">
                                                     <i class="ri-team-line text-[10px]"></i> <?= count($cIds) ?> Kelas
                                                 </span>
                                             <?php endif; ?>
                                         </div>
                                     </td>
-                                    <td class="py-3.5 px-4 font-mono text-xs">
+                                    <td class="py-2.5 px-4 font-mono text-[11px] whitespace-nowrap">
                                         <span class="text-gray-700 font-bold"><?= substr($ev['open_time'], 0, 5) ?></span>
-                                        <span class="text-gray-400 mx-1">&rarr;</span>
+                                        <span class="text-gray-400 mx-0.5">&rarr;</span>
                                         <span class="text-emerald-700 font-bold"><?= substr($ev['start_time'], 0, 5) ?></span>
-                                        <span class="text-gray-400 mx-1">&rarr;</span>
+                                        <span class="text-gray-400 mx-0.5">&rarr;</span>
                                         <span class="text-rose-600 font-bold"><?= substr($ev['close_time'], 0, 5) ?></span>
                                     </td>
-                                    <td class="py-3.5 px-4 text-xs text-gray-500">
+                                    <td class="py-2.5 px-4 text-xs whitespace-nowrap">
                                         <?= $ev['allow_any_device'] ? '<span class="text-gray-600">Semua Terminal</span>' : '<span class="text-amber-700 font-semibold">Terminal Khusus</span>' ?>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
+                                    <td class="py-2.5 px-4 text-center whitespace-nowrap">
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold <?= $ev['is_active'] ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500' ?>">
                                             <span class="w-1.5 h-1.5 rounded-full <?= $ev['is_active'] ? 'bg-emerald-500' : 'bg-gray-400' ?>"></span>
                                             <?= $ev['is_active'] ? 'Aktif' : 'Non-Aktif' ?>
                                         </span>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <div class="flex items-center justify-center gap-1">
+                                    <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-center gap-1">
                                             <button type="button" 
                                                     data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
                                                     onclick="editEvent(JSON.parse(this.dataset.event))" 
-                                                    class="px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                                    class="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition whitespace-nowrap">
                                                 <i class="ri-edit-line"></i> Edit
                                             </button>
                                             <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
@@ -553,20 +553,20 @@ foreach ($events as $ev) {
     <!-- SECTION 4: ARSIP & EVENT TERLEWAT (TABLE)       -->
     <!-- ============================================== -->
     <div id="section-archive" class="event-section space-y-3">
-        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="p-5 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="w-8 h-8 rounded-xl bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold shadow-xs">
+        <div class="bg-white rounded-2xl shadow-xs border border-gray-100 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold">
                         <i class="ri-archive-line"></i>
                     </span>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h3 class="text-base font-bold text-gray-900">Arsip Event Terlewat & Riwayat</h3>
-                            <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-gray-200 text-gray-700">
+                            <h3 class="text-sm sm:text-base font-bold text-gray-900">Arsip Event Terlewat & Riwayat</h3>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-gray-200 text-gray-700">
                                 <?= count($archivedEvents) ?> Arsip
                             </span>
                         </div>
-                        <p class="text-[11px] text-gray-400 mt-0.5">
+                        <p class="text-[11px] text-gray-400">
                             Event insidental yang tanggalnya telah terlewati otomatis diarsipkan di sini agar tidak memenuhi jadwal aktif.
                         </p>
                     </div>
@@ -577,18 +577,18 @@ foreach ($events as $ev) {
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                            <th class="py-3 px-4">Tanggal Acara</th>
-                            <th class="py-3 px-4">Nama Kegiatan</th>
-                            <th class="py-3 px-4">Target Peserta</th>
-                            <th class="py-3 px-4">Jam Absensi</th>
-                            <th class="py-3 px-4 text-center">Status Arsip</th>
-                            <th class="py-3 px-4 text-center">Aksi / Gunakan Lagi</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Tanggal Acara</th>
+                            <th class="py-2.5 px-4">Nama Kegiatan</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Target Peserta</th>
+                            <th class="py-2.5 px-4 whitespace-nowrap">Jam Absensi</th>
+                            <th class="py-2.5 px-4 text-center whitespace-nowrap">Status Arsip</th>
+                            <th class="py-2.5 px-4 text-center whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 text-sm">
+                    <tbody class="divide-y divide-gray-100 text-xs sm:text-sm">
                         <?php if (empty($archivedEvents)): ?>
                             <tr>
-                                <td colspan="6" class="text-center py-12 px-4 text-gray-400">
+                                <td colspan="6" class="text-center py-10 px-4 text-gray-400">
                                     <i class="ri-inbox-line text-3xl mb-1 block text-gray-300"></i>
                                     Belum ada arsip event yang tersimpan.
                                 </td>
@@ -596,32 +596,32 @@ foreach ($events as $ev) {
                         <?php else: ?>
                             <?php foreach ($archivedEvents as $ev): ?>
                                 <tr class="hover:bg-gray-50/60 transition text-gray-600">
-                                    <td class="py-3.5 px-4 text-xs font-medium">
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-gray-100 text-gray-600">
+                                    <td class="py-2.5 px-4 text-xs font-medium whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-gray-100 text-gray-600">
                                             <i class="ri-calendar-line text-[11px]"></i>
                                             <?= !empty($ev['event_date']) ? date('d M Y', strtotime($ev['event_date'])) : 'Terlewat' ?>
                                         </span>
                                     </td>
-                                    <td class="py-3.5 px-4 font-semibold text-gray-800">
+                                    <td class="py-2.5 px-4 font-semibold text-gray-800">
                                         <?= htmlspecialchars($ev['name']) ?>
                                     </td>
-                                    <td class="py-3.5 px-4 text-xs">
+                                    <td class="py-2.5 px-4 text-xs whitespace-nowrap">
                                         <?= $ev['target_type'] == 'all' ? 'Santri & Pengajar' : ($ev['target_type'] == 'students' ? 'Santri' : 'Pengajar') ?>
                                     </td>
-                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500">
+                                    <td class="py-2.5 px-4 font-mono text-[11px] text-gray-500 whitespace-nowrap">
                                         <?= substr($ev['open_time'], 0, 5) ?> &mdash; <?= substr($ev['close_time'], 0, 5) ?>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
+                                    <td class="py-2.5 px-4 text-center whitespace-nowrap">
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500">
                                             <i class="ri-time-line text-[10px]"></i> Selesai / Terlewat
                                         </span>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <div class="flex items-center justify-center gap-2">
+                                    <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-center gap-1.5">
                                             <button type="button" 
                                                     data-event="<?= htmlspecialchars(json_encode($ev, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
                                                     onclick="duplicateEvent(JSON.parse(this.dataset.event))" 
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl transition border border-indigo-200" title="Gunakan ulang data ini untuk tanggal baru">
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition border border-indigo-200 whitespace-nowrap" title="Gunakan ulang data ini untuk tanggal baru">
                                                 <i class="ri-file-copy-line"></i> Gunakan Lagi
                                             </button>
                                             <a href="<?= url('/smart-tap/events/delete?id=' . $ev['id']) ?>" 
