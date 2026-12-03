@@ -158,6 +158,13 @@ class SmartTapLogModel extends Model
         $stmt->execute($execParams);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        if (!function_exists('get_profile_picture_url')) {
+            $profileHelper = dirname(__DIR__, 2) . '/helpers/profile_helper.php';
+            if (file_exists($profileHelper)) {
+                require_once $profileHelper;
+            }
+        }
+
         if (function_exists('get_profile_picture_url')) {
             foreach ($rows as &$r) {
                 if (($r['person_type'] ?? '') === 'teacher') {
