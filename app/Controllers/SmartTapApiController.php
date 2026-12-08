@@ -197,6 +197,7 @@ class SmartTapApiController extends Controller
             'students' => $masterCards['students'],
             'teachers' => $masterCards['teachers'],
             'total_registered_cards' => $masterCards['total_registered_cards'],
+            'today_tapped_uuids' => $this->logModel->getTodayTappedLogUuids($today),
             'tv_showcase_bgm_youtube' => (new \App\Models\SettingModel())->get('tv_showcase_bgm_youtube', '')
         ], JSON_PRETTY_PRINT);
         exit;
@@ -344,7 +345,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.4.1';
+        $latestVersion = '1.4.2';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -358,7 +359,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.1:\n- Perbaikan Upload BGM agar langsung berfungsi pada EXE lewat OTA update (IndexedDB + file picker)\n- BGM hanya berjalan saat standby (dijeda otomatis saat jam absen aktif)\n- Info jadwal sholat & adzan real-time dari API equran.id", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.2:\n- Penyimpanan BGM custom per perangkat permanen (tidak reset saat restart)\n- Deteksi anti double-tap lintas perangkat pada 1 event\n- Input Test UID disembunyikan & Jadwal Sholat Kab. Bogor via api.myquran.com", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,

@@ -224,6 +224,15 @@ foreach ($events as $ev) {
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] <?= $dayBadge ?>">
                                 <i class="ri-calendar-line text-[10px]"></i> <?= $dayText ?>
                             </span>
+                            <?php if (($ev['target_type'] ?? 'all') === 'students'): ?>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] bg-sky-50 text-sky-700 border border-sky-200 font-bold">
+                                    <i class="ri-graduation-cap-line text-[10px]"></i> Santri Saja
+                                </span>
+                            <?php elseif (($ev['target_type'] ?? 'all') === 'teachers'): ?>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] bg-purple-50 text-purple-700 border border-purple-200 font-bold">
+                                    <i class="ri-user-star-line text-[10px]"></i> Pengajar Saja
+                                </span>
+                            <?php endif; ?>
                             <?php if (($ev['target_gender'] ?? 'all') === 'L'): ?>
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] bg-blue-50 text-blue-700 border border-blue-200 font-bold" title="Khusus Jamaah Putra">
                                     <i class="ri-men-line text-[10px]"></i> Putra
@@ -718,6 +727,15 @@ foreach ($events as $ev) {
                                 <input type="text" id="sholat_name" placeholder="Contoh: Sholat Subuh" class="w-full text-xs rounded-2xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 py-2.5 px-3 font-medium">
                             </div>
 
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1.5">Target Peserta Sholat</label>
+                                <select id="sholat_target_type_select" title="Target Peserta Sholat" aria-label="Target Peserta Sholat" onchange="document.getElementById('hidden_target_type').value = this.value" class="w-full text-xs rounded-2xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 py-2.5 px-3 font-medium">
+                                    <option value="all">Semua (Santri &amp; Pengajar)</option>
+                                    <option value="students">Santri Saja</option>
+                                    <option value="teachers">Pengajar / Guru Saja</option>
+                                </select>
+                            </div>
+
                             <!-- Smart Note Sholat -->
                             <div id="sholat_smart_banner" class="p-3 bg-emerald-50/70 rounded-2xl border border-emerald-200 text-[11px] text-emerald-900 leading-relaxed">
                                 <span class="font-bold flex items-center gap-1.5 mb-0.5">
@@ -1108,6 +1126,8 @@ function openEventModal(defaultCategory = 'sholat') {
     document.getElementById('event_id').value = '';
     document.getElementById('hidden_target_teachers').value = '';
     document.getElementById('hidden_target_classes').value = '';
+    const sholatTargetEl = document.getElementById('sholat_target_type_select');
+    if (sholatTargetEl) sholatTargetEl.value = 'all';
     document.getElementById('event_is_active').checked = true;
 
     setCategoryRadio(defaultCategory);
@@ -1152,7 +1172,8 @@ function onCategoryChange(cat) {
         document.getElementById('view-sholat').classList.remove('hidden');
         document.getElementById('card-cat-sholat').classList.add('border-emerald-500', 'bg-emerald-50/40');
         document.getElementById('hidden_event_type').value = 'daily';
-        document.getElementById('hidden_target_type').value = 'all';
+        const sholatTargetEl = document.getElementById('sholat_target_type_select');
+        document.getElementById('hidden_target_type').value = sholatTargetEl ? sholatTargetEl.value : 'all';
         document.getElementById('event_after_close_action').value = 'reject';
     } else if (cat === 'office') {
         document.getElementById('view-office').classList.remove('hidden');
@@ -1190,7 +1211,8 @@ function selectSholatPreset(key) {
     document.getElementById('hidden_target_gender').value = cfg.gender;
     document.getElementById('hidden_days_of_week').value = cfg.days;
     document.getElementById('hidden_event_type').value = 'daily';
-    document.getElementById('hidden_target_type').value = 'all';
+    const sholatTargetEl = document.getElementById('sholat_target_type_select');
+    document.getElementById('hidden_target_type').value = sholatTargetEl ? sholatTargetEl.value : 'all';
 
     document.getElementById('sholat_smart_text').innerText = cfg.banner;
 }
@@ -1277,6 +1299,8 @@ function editEvent(ev) {
     // Isi Nama
     if (cat === 'sholat') {
         document.getElementById('sholat_name').value = ev.name;
+        const sholatTargetEl = document.getElementById('sholat_target_type_select');
+        if (sholatTargetEl) sholatTargetEl.value = ev.target_type || 'all';
         // Deteksi banner preset
         if (ev.name.toLowerCase().includes('jumat')) {
             document.getElementById('sholat_smart_text').innerText = SHOLAT_CONFIG['Jumat'].banner;

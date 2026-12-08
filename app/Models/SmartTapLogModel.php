@@ -41,7 +41,6 @@ class SmartTapLogModel extends Model
             tapped_at, status, note, synced_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ON DUPLICATE KEY UPDATE
-            status = VALUES(status),
             synced_at = NOW()";
 
         $stmt = $this->db->prepare($sql);
@@ -100,6 +99,17 @@ class SmartTapLogModel extends Model
             'skipped' => $skipped,
             'errors' => $errors
         ];
+    }
+
+    /**
+     * Get today's tapped log_uuids for cross-device duplicate tap detection
+     */
+    public function getTodayTappedLogUuids($date = null)
+    {
+        $date = $date ?: date('Y-m-d');
+        $stmt = $this->db->prepare("SELECT log_uuid FROM smart_tap_logs WHERE DATE(tapped_at) = ? AND status != 'rejected'");
+        $stmt->execute([$date]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
     }
 
     /**
