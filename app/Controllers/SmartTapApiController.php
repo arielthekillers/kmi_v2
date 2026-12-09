@@ -345,7 +345,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.4.4';
+        $latestVersion = '1.4.5';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -359,7 +359,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.4:\n- BGM hanya memutar file yang diupload user (tanpa default bgm.mp3 maupun YouTube) + notifikasi sukses upload\n- Penambahan log aplikasi persisten (logs/smart_tap.log) dan modal Log Viewer di Konfigurasi Terminal", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.5:\n- Perbaikan NotSupportedError pada custom BGM (disajikan lewat HTTP lokal pywebview agar bisa diputar WebView2)", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
