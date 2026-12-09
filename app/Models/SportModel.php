@@ -117,9 +117,19 @@ class SportModel extends Model
         $this->ensureTablesExist();
     }
 
+    private static $schemaChecked = false;
+
     private function ensureTablesExist()
     {
+        if (self::$schemaChecked) return;
+        self::$schemaChecked = true;
+
         try {
+            $hasManagers = $this->db->query("SHOW TABLES LIKE 'sport_managers'")->fetchAll();
+            if (!empty($hasManagers)) {
+                return;
+            }
+
             $check = $this->db->query("SHOW TABLES LIKE 'runner_events'")->fetchAll();
             if (empty($check)) {
                 $this->db->exec("CREATE TABLE IF NOT EXISTS `runner_groups` (
