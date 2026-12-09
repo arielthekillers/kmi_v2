@@ -1,5 +1,5 @@
 <?php 
-$title = "Runner — Virtual Run & Kebugaran Guru";
+$title = "Olahraga & Kebugaran — KMI";
 renderHeader($title); 
 
 function runner_format_hms($seconds) {
@@ -16,42 +16,45 @@ function runner_format_pace($seconds) {
     $s = $seconds % 60;
     return sprintf('%02d:%02d', $m, $s);
 }
+
+function runner_format_speed($km, $seconds) {
+    if ($km <= 0 || $seconds <= 0) return '-';
+    return number_format($km / ($seconds / 3600), 1) . ' km/jam';
+}
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <!-- Top Bar: Header & Event Dropdown Selector -->
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">LEADERBOARD & KEDISIPLINAN</div>
-            <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Statistik Event</h1>
-            <p class="text-xs text-gray-500 mt-1">Pilih event untuk melihat peringkat jarak, akumulasi lari, dan catatan aktivitas.</p>
+            <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">EKSKUL & KEBUGARAN</div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Olahraga & Leaderboard Kebugaran</h1>
+            <p class="text-xs text-gray-500 mt-1">Papan peringkat otomatis dari seluruh cabang olahraga aktif, diurutkan dari cabang yang paling diminati.</p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <div class="relative min-w-[280px]">
-                <label for="event_selector" class="sr-only">Pilih Event</label>
-                <select id="event_selector" onchange="changeRunnerEvent(this.value)" 
-                        class="w-full pl-4 pr-10 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none">
-                    <?php if (empty($events)): ?>
-                        <option value="">Belum ada event lari aktif</option>
-                    <?php else: ?>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <?php if (!empty($events)): ?>
+                <div class="relative min-w-[240px]">
+                    <label for="event_selector" class="sr-only">Pilih Event</label>
+                    <select id="event_selector" onchange="changeRunnerEvent(this.value)" 
+                            class="w-full pl-3.5 pr-8 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none">
                         <?php foreach ($events as $ev): ?>
                             <option value="<?= $ev['id'] ?>" <?= ($eventId == $ev['id']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($ev['name']) ?> (Target: <?= (float)$ev['target_km'] ?>K)
+                                Event: <?= htmlspecialchars($ev['name']) ?> (<?= (float)$ev['target_km'] ?>K)
                             </option>
                         <?php endforeach; ?>
-                    <?php endif; ?>
-                </select>
-            </div>
+                    </select>
+                </div>
+            <?php endif; ?>
 
             <?php if ($isAdmin): ?>
                 <button type="button" onclick="openModal('modal-manage-groups')" 
-                        class="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap" title="Kelola Kategori Event">
-                    <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kategori
+                        class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap" title="Kelola Kategori Event">
+                    <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kategori Event
                 </button>
                 <button type="button" onclick="openModal('modal-add-event')" 
-                        class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                        class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap">
                     <i class="ri-add-line text-sm"></i> Event Baru
                 </button>
             <?php endif; ?>
@@ -59,14 +62,14 @@ function runner_format_pace($seconds) {
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex border-b border-gray-200 gap-2">
+    <div class="flex border-b border-gray-200 gap-2 overflow-x-auto">
         <button type="button" onclick="switchRunnerTab('leaderboard')" id="tab-btn-leaderboard"
-                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 <?= ($activeTab === 'leaderboard') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
-            <i class="ri-trophy-line text-base"></i> Leaderboard
+                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'leaderboard') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+            <i class="ri-trophy-line text-base"></i> Leaderboard Olahraga
         </button>
 
         <button type="button" onclick="switchRunnerTab('my_activities')" id="tab-btn-my_activities"
-                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 <?= ($activeTab === 'my_activities') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'my_activities') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
             <i class="ri-run-line text-base"></i> Aktivitas Saya
             <?php if (!empty($myActivities)): ?>
                 <span class="ml-1 px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-700 rounded-full font-bold">
@@ -75,10 +78,10 @@ function runner_format_pace($seconds) {
             <?php endif; ?>
         </button>
 
-        <?php if ($isAdmin): ?>
+        <?php if ($canManage): ?>
             <button type="button" onclick="switchRunnerTab('admin_panel')" id="tab-btn-admin_panel"
-                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 <?= ($activeTab === 'admin_panel') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
-                <i class="ri-shield-check-line text-base"></i> Kelola & Validasi
+                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'admin_panel') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                <i class="ri-shield-check-line text-base"></i> <?= $isAdmin ? 'Kelola & Validasi' : 'Approval Manager' ?>
                 <?php if (!empty($pendingActivities) && count($pendingActivities) > 0): ?>
                     <span class="ml-1 px-2 py-0.5 text-[10px] bg-amber-500 text-white rounded-full font-extrabold animate-pulse">
                         <?= count($pendingActivities) ?> Pending
@@ -89,12 +92,140 @@ function runner_format_pace($seconds) {
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 1: LEADERBOARD & STATISTIK EVENT                      -->
+    <!-- TAB 1: LEADERBOARD MULTI-OLAHRAGA & EVENT                -->
     <!-- ======================================================== -->
     <div id="tab-content-leaderboard" class="tab-pane <?= ($activeTab === 'leaderboard') ? '' : 'hidden' ?> space-y-6">
-        
+
+        <!-- Multi-Sport Leaderboards (Only sports with approved data, sorted by entry count DESC) -->
+        <?php if (empty($sportLeaderboards)): ?>
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 text-center text-gray-400">
+                <i class="ri-trophy-line text-4xl text-gray-300 block mb-2"></i>
+                <p class="text-sm font-bold text-gray-700">Belum Ada Data Aktivitas Olahraga yang Disetujui</p>
+                <p class="text-xs text-gray-400 mt-1">Cabang olahraga akan otomatis muncul di Leaderboard setelah ada kiriman aktivitas yang disetujui.</p>
+            </div>
+        <?php else: ?>
+            <!-- Quick Sport Filter Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="filterSportBoard('all', this)" class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs transition">
+                    Semua Aktif (<?= count($sportLeaderboards) ?>)
+                </button>
+                <?php foreach ($sportLeaderboards as $sp): ?>
+                    <button type="button" onclick="filterSportBoard('<?= htmlspecialchars($sp['sport_type'], ENT_QUOTES) ?>', this)"
+                            class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 transition flex items-center gap-1.5">
+                        <i class="<?= htmlspecialchars($sp['meta']['icon']) ?> text-emerald-600"></i>
+                        <span><?= htmlspecialchars($sp['sport_type']) ?></span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600 font-bold"><?= (int)$sp['entry_count'] ?></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="space-y-5">
+                <?php foreach ($sportLeaderboards as $sp):
+                    $spName = $sp['sport_type'];
+                    $spMetric = $sp['meta']['metric']; // 'distance_duration' or 'duration'
+                    $isLari = (strcasecmp($spName, 'Lari') === 0);
+                    $isSepeda = (strcasecmp($spName, 'Bersepeda') === 0);
+                ?>
+                    <div class="sport-leaderboard-card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden" data-sport="<?= htmlspecialchars($spName) ?>">
+                        <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                                    <i class="<?= htmlspecialchars($sp['meta']['icon']) ?>"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-sm sm:text-base font-extrabold text-gray-900"><?= htmlspecialchars($spName) ?></h3>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600"><?= htmlspecialchars($sp['sport_category']) ?></span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-500">
+                                        <?= (int)$sp['entry_count'] ?> aktivitas tercatat &bull; <?= (int)$sp['participant_count'] ?> peserta
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="text-right text-xs font-mono">
+                                <?php if ($spMetric === 'distance_duration'): ?>
+                                    <span class="font-bold text-emerald-700"><?= number_format((float)$sp['total_km'], 2) ?> KM</span>
+                                    <span class="text-gray-400 mx-1">&bull;</span>
+                                <?php endif; ?>
+                                <span class="text-gray-600 font-semibold"><?= runner_format_hms((int)$sp['total_duration_seconds']) ?></span>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50/70 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
+                                        <th class="py-2.5 px-4 text-center w-12">#</th>
+                                        <th class="py-2.5 px-4">Pengajar</th>
+                                        <?php if ($isLari): ?>
+                                            <th class="py-2.5 px-4 text-right">Total KM</th>
+                                            <th class="py-2.5 px-4 text-center">Pace (m/km)</th>
+                                            <th class="py-2.5 px-4 text-right">Total Durasi</th>
+                                        <?php elseif ($isSepeda): ?>
+                                            <th class="py-2.5 px-4 text-right">Total KM</th>
+                                            <th class="py-2.5 px-4 text-center">Kecepatan (km/jam)</th>
+                                            <th class="py-2.5 px-4 text-right">Total Durasi</th>
+                                        <?php else: ?>
+                                            <th class="py-2.5 px-4 text-right">Total Durasi</th>
+                                        <?php endif; ?>
+                                        <th class="py-2.5 px-4 text-center">Sesi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 text-xs sm:text-sm">
+                                    <?php $sRank = 1; foreach ($sp['leaders'] as $ld):
+                                        $isMeRow = ((int)$ld['user_id'] === (int)$user['id']);
+                                        $lPhoto = get_teacher_photo_url($ld['user_id'], $ld['profile_picture'] ?? null);
+                                        $avgPace = ((float)$ld['total_km'] > 0) ? (int)round((int)$ld['total_duration_seconds'] / (float)$ld['total_km']) : 0;
+                                    ?>
+                                        <tr class="hover:bg-slate-50/80 transition <?= $isMeRow ? 'bg-emerald-50/40' : '' ?>">
+                                            <td class="py-2.5 px-4 text-center font-bold">
+                                                <?php if ($sRank === 1): ?>
+                                                    <i class="ri-medal-fill text-xl text-amber-400" title="Juara 1"></i>
+                                                <?php elseif ($sRank === 2): ?>
+                                                    <i class="ri-medal-fill text-xl text-slate-400" title="Juara 2"></i>
+                                                <?php elseif ($sRank === 3): ?>
+                                                    <i class="ri-medal-fill text-xl text-amber-700" title="Juara 3"></i>
+                                                <?php else: ?>
+                                                    <span class="text-xs text-gray-400"><?= $sRank ?></span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="py-2.5 px-4">
+                                                <div class="flex items-center gap-2.5">
+                                                    <img src="<?= htmlspecialchars($lPhoto) ?>" alt="<?= htmlspecialchars($ld['nama']) ?>"
+                                                         class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-emerald-200 bg-emerald-50"
+                                                         onerror="this.onerror=null; this.src='<?= url('/avatar.php?name=' . urlencode($ld['nama'])) ?>'">
+                                                    <div class="min-w-0">
+                                                        <div class="font-bold text-gray-900 truncate max-w-[230px]"><?= htmlspecialchars($ld['nama']) ?></div>
+                                                        <div class="text-[11px] text-gray-400 font-mono"><?= htmlspecialchars($ld['nip'] ?: ($ld['username'] ?: '-')) ?></div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <?php if ($isLari): ?>
+                                                <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700 font-mono"><?= number_format((float)$ld['total_km'], 2) ?> KM</td>
+                                                <td class="py-2.5 px-4 text-center font-mono text-gray-700"><?= runner_format_pace($avgPace) ?> /km</td>
+                                                <td class="py-2.5 px-4 text-right font-mono text-gray-600"><?= runner_format_hms((int)$ld['total_duration_seconds']) ?></td>
+                                            <?php elseif ($isSepeda): ?>
+                                                <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700 font-mono"><?= number_format((float)$ld['total_km'], 2) ?> KM</td>
+                                                <td class="py-2.5 px-4 text-center font-mono text-gray-700"><?= runner_format_speed((float)$ld['total_km'], (int)$ld['total_duration_seconds']) ?></td>
+                                                <td class="py-2.5 px-4 text-right font-mono text-gray-600"><?= runner_format_hms((int)$ld['total_duration_seconds']) ?></td>
+                                            <?php else: ?>
+                                                <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700 font-mono"><?= runner_format_hms((int)$ld['total_duration_seconds']) ?></td>
+                                            <?php endif; ?>
+                                            <td class="py-2.5 px-4 text-center">
+                                                <span class="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold font-mono"><?= (int)$ld['session_count'] ?></span>
+                                            </td>
+                                        </tr>
+                                    <?php $sRank++; endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
         <?php if ($event): ?>
-            <!-- Event Hero / Summary Card (matches Screenshot 1) -->
+            <!-- Event Hero / Summary Card (Virtual Run Challenge) -->
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 relative overflow-hidden">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -308,37 +439,16 @@ function runner_format_pace($seconds) {
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 2: AKTIVITAS SAYA (Input Manual & Riwayat Lari Guru)  -->
+    <!-- TAB 2: AKTIVITAS SAYA (Input Multi-Olahraga & Riwayat)   -->
     <!-- ======================================================== -->
     <div id="tab-content-my_activities" class="tab-pane <?= ($activeTab === 'my_activities') ? '' : 'hidden' ?> space-y-6">
 
-        <?php if (!$event): ?>
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center text-gray-400">
-                <p class="text-sm font-semibold text-gray-600">Pilih event lari terlebih dahulu.</p>
-            </div>
-        <?php elseif (!$myParticipant): ?>
-            <!-- Not Registered Prompt -->
-            <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-8 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
-                <div>
-                    <span class="px-2.5 py-1 rounded-full bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider inline-block mb-2">
-                        Pendaftaran Event
-                    </span>
-                    <h3 class="text-2xl font-black tracking-tight"><?= htmlspecialchars($event['name']) ?></h3>
-                    <p class="text-emerald-100 text-xs mt-1 max-w-xl">
-                        Anda belum terdaftar dalam event lari ini. Klik tombol di samping untuk bergabung, agar setiap kilometer lari yang Anda setor tercatat di papan peringkat!
-                    </p>
-                </div>
-                <button type="button" onclick="openJoinModal(<?= $event['id'] ?>, '<?= htmlspecialchars($event['name'], ENT_QUOTES) ?>', <?= (float)$event['cost'] ?>)"
-                        class="px-6 py-3 bg-white text-emerald-800 hover:bg-emerald-50 rounded-xl font-bold text-sm shadow-md transition-all whitespace-nowrap flex items-center gap-2">
-                    <i class="ri-user-add-line text-base"></i> Gabung Event Ini Sekarang
-                </button>
-            </div>
-        <?php else: ?>
-            <!-- Event Hero Banner (Matches Screenshot 2) -->
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <?php if ($event && $myParticipant): ?>
+            <!-- Event Hero Banner (Progress Event Terdaftar) -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <div class="flex items-center gap-2 mb-1.5">
+                        <div class="flex items-center gap-2 mb-1">
                             <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase tracking-wider">
                                 <?= htmlspecialchars($event['mode']) ?>
                             </span>
@@ -348,35 +458,23 @@ function runner_format_pace($seconds) {
                                 </span>
                             <?php endif; ?>
                         </div>
-                        <h2 class="text-xl font-extrabold text-gray-900 tracking-tight">
+                        <h2 class="text-lg font-extrabold text-gray-900 tracking-tight">
                             <?= htmlspecialchars($event['name']) ?>
                         </h2>
-                        <p class="text-xs text-gray-500 mt-1">
-                            Metode input: <strong class="text-gray-700"><?= htmlspecialchars($event['mode']) ?></strong> · Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> – <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> – <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
+                            <?= $myParticipant['bib_number'] ? ' · BIB: <strong>' . htmlspecialchars($myParticipant['bib_number']) . '</strong>' : '' ?>
                         </p>
-                        <div class="flex items-center gap-2 mt-2">
-                            <?php if ($event['cost'] > 0): ?>
-                                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-md bg-gray-100 text-gray-700">
-                                    Biaya Rp <?= number_format($event['cost'], 0, ',', '.') ?>
-                                </span>
-                            <?php endif; ?>
-                            <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-md bg-emerald-100 text-emerald-800">
-                                TERDAFTAR <?= $myParticipant['bib_number'] ? '(BIB: ' . htmlspecialchars($myParticipant['bib_number']) . ')' : '' ?>
-                            </span>
-                        </div>
                     </div>
 
-                    <!-- Personal Cumulative Box -->
-                    <div class="bg-gray-50 border border-gray-100 rounded-xl p-4 min-w-[220px]">
-                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Progres Lari Saya</div>
-                        <div class="flex items-baseline gap-1 mt-1">
-                            <span class="text-2xl font-black text-emerald-600"><?= number_format($myParticipant['total_km'], 2) ?></span>
+                    <div class="bg-gray-50 border border-gray-100 rounded-xl p-3.5 min-w-[210px]">
+                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Progres Event</div>
+                        <div class="flex items-baseline gap-1 mt-0.5">
+                            <span class="text-xl font-black text-emerald-600"><?= number_format($myParticipant['total_km'], 2) ?></span>
                             <span class="text-xs text-gray-400 font-semibold">/ <?= (float)$event['target_km'] ?> KM</span>
                         </div>
-                        <?php 
-                            $myPercent = ($event['target_km'] > 0) ? min(100, round(($myParticipant['total_km'] / $event['target_km']) * 100, 1)) : 0;
-                        ?>
-                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                        <?php $myPercent = ($event['target_km'] > 0) ? min(100, round(($myParticipant['total_km'] / $event['target_km']) * 100, 1)) : 0; ?>
+                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1.5 overflow-hidden">
                             <div class="bg-emerald-500 h-1.5 rounded-full" style="width: <?= $myPercent ?>%"></div>
                         </div>
                         <div class="flex justify-between text-[10px] text-gray-500 font-semibold mt-1">
@@ -386,214 +484,272 @@ function runner_format_pace($seconds) {
                     </div>
                 </div>
             </div>
+        <?php endif; ?>
 
-            <!-- Card Form: Input Aktivitas Manual (Matches Screenshot 2) -->
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-5">
-                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                        <i class="ri-add-circle-line text-emerald-600 text-base"></i> Input Aktivitas Manual
-                    </h3>
-                    <span class="text-xs text-gray-400">Wajib sertakan link Strava untuk validasi admin</span>
-                </div>
+        <!-- Card Form: Input Aktivitas Olahraga -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-5">
+                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                    <i class="ri-add-circle-line text-emerald-600 text-base"></i> Input Aktivitas Olahraga
+                </h3>
+                <span class="text-xs text-gray-400">Sertakan link Strava atau foto bukti untuk validasi Manager/Admin</span>
+            </div>
 
-                <form action="<?= url('/ekskul/runner/activity/store') ?>" method="POST" id="form-submit-activity" class="space-y-4">
-                    <input type="hidden" name="event_id" value="<?= $event['id'] ?>">
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Tanggal -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal</label>
-                            <input type="date" name="activity_date" value="<?= date('Y-m-d') ?>" required
-                                   class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                        </div>
-
-                        <!-- Jarak (KM) -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM) *</label>
-                            <input type="number" step="0.01" min="0.01" name="distance_km" id="act_dist" placeholder="contoh: 5.25" required
-                                   oninput="calculatePace('act_dist', 'act_dur', 'act_pace')"
-                                   class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                        </div>
-
-                        <!-- Durasi (HH:MM:SS) -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Durasi (HH:MM:SS) *</label>
-                            <input type="text" name="duration" id="act_dur" placeholder="00:35:00" required
-                                   oninput="calculatePace('act_dist', 'act_dur', 'act_pace')"
-                                   pattern="([0-9]{1,2}:)?[0-9]{2}:[0-9]{2}"
-                                   title="Format: HH:MM:SS atau MM:SS (contoh 01:05:30 atau 45:00)"
-                                   class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                            <span class="text-[10px] text-gray-400 mt-0.5 block">Format: HH:MM:SS (contoh: 00:45:00 untuk 45 menit)</span>
-                        </div>
-
-                        <!-- Pace (auto calculated) -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Pace (otomatis dihitung, MM:SS /km)</label>
-                            <input type="text" name="pace" id="act_pace" placeholder="06:30"
-                                   class="w-full px-3.5 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none">
-                            <span class="text-[10px] text-gray-400 mt-0.5 block">Terisi otomatis dari perbandingan jarak dan durasi</span>
-                        </div>
-
-                        <!-- Tipe Aktivitas -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Tipe Aktivitas</label>
-                            <select name="activity_type" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                                <option value="Run">Run (Lari Luar Ruang)</option>
-                                <option value="Walk">Walk (Jalan Sehat)</option>
-                                <option value="Treadmill">Treadmill</option>
-                            </select>
-                        </div>
-
-                        <!-- Kenaikan / Elevation (m) -->
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Kenaikan / Elevation Gain (m)</label>
-                            <input type="number" name="elevation_gain_m" value="0" min="0" placeholder="0"
-                                   class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                        </div>
+            <form action="<?= url('/ekskul/runner/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Kategori Olahraga -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga *</label>
+                        <select id="act_sport_category" name="sport_category" onchange="onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist')"
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                                <option value="<?= htmlspecialchars($catName) ?>"><?= htmlspecialchars($catName) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
 
-                    <!-- Link Strava (Crucial for Admin Validation) -->
+                    <!-- Cabang Olahraga -->
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava (Sangat Direkomendasikan) *</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga *</label>
+                        <select id="act_sport_type" name="sport_type" onchange="onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace')"
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                        </select>
+                    </div>
+
+                    <!-- Event (Opsional) -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
+                        <select name="event_id" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <option value="0">Aktivitas Reguler (Non-Event)</option>
+                            <?php foreach ($events as $evOpt): ?>
+                                <option value="<?= $evOpt['id'] ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($evOpt['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Tanggal -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal *</label>
+                        <input type="date" name="activity_date" value="<?= date('Y-m-d') ?>" required
+                               class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
+                    </div>
+
+                    <!-- Durasi (HH:MM:SS) -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Durasi (HH:MM:SS) *</label>
+                        <input type="text" name="duration" id="act_dur" placeholder="00:45:00" required
+                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
+                               pattern="([0-9]{1,2}:)?[0-9]{2}:[0-9]{2}"
+                               title="Format: HH:MM:SS atau MM:SS (contoh 01:05:30 atau 45:00)"
+                               class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
+                        <span class="text-[10px] text-gray-400 mt-0.5 block">Format: HH:MM:SS (contoh: 00:45:00 untuk 45 menit)</span>
+                    </div>
+                </div>
+
+                <!-- Field Khusus Lari & Bersepeda (Jarak, Pace/Kecepatan, Elevasi) -->
+                <div id="act_distance_fields" class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-emerald-50/40 border border-emerald-100">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM) *</label>
+                        <input type="number" step="0.01" min="0.01" name="distance_km" id="act_dist" placeholder="contoh: 5.25"
+                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
+                               class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1" id="act_metric_label">Pace (otomatis, m/km)</label>
+                        <input type="text" name="pace" id="act_pace" placeholder="06:30" readonly
+                               class="w-full px-3.5 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Elevation Gain (m)</label>
+                        <input type="number" name="elevation_gain_m" value="0" min="0" placeholder="0"
+                               class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Bukti Aktivitas: Link Strava ATAU Upload Foto -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava / Aktivitas</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-orange-500">
                                 <i class="ri-external-link-line"></i>
                             </div>
-                            <input type="url" name="strava_url" placeholder="https://www.strava.com/activities/1234567890"
+                            <input type="url" name="strava_url" placeholder="https://www.strava.com/activities/..."
                                    class="w-full pl-10 pr-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
                         </div>
-                        <span class="text-[11px] text-gray-400 mt-1 block">
-                            Salin URL aktivitas dari aplikasi / web Strava Anda agar Admin dapat memvalidasi keaslian lari dengan 1 klik.
-                        </span>
                     </div>
 
-                    <!-- Catatan Tambahan -->
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Catatan (opsional)</label>
-                        <input type="text" name="notes" placeholder="Rute lari, kondisi fisik, dsb."
-                               class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload Foto Bukti</label>
+                        <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
+                               class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
                     </div>
-
-                    <!-- Submit Button -->
-                    <div class="pt-2">
-                        <button type="submit" 
-                                class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
-                            <i class="ri-save-line"></i> Simpan Aktivitas
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- List: Aktivitas Terbaru (Matches Screenshot 2) -->
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
-                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                        <i class="ri-history-line text-emerald-600"></i> Aktivitas Terbaru
-                    </h3>
-                    <span class="text-xs text-gray-400"><?= count($myActivities) ?> catatan tersimpan</span>
                 </div>
 
-                <?php if (empty($myActivities)): ?>
-                    <div class="p-8 text-center text-gray-400">
-                        <i class="ri-file-list-line text-4xl text-gray-300 block mb-2"></i>
-                        <p class="text-xs font-medium">Belum ada aktivitas lari yang disetor.</p>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Gunakan formulir di atas untuk mencatat lari perdana Anda!</p>
-                    </div>
-                <?php else: ?>
-                    <div class="space-y-3">
-                        <?php foreach ($myActivities as $act): ?>
-                            <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-gray-200 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="font-bold text-gray-900 text-sm">
-                                            <?= htmlspecialchars($act['activity_type']) ?> · <?= number_format($act['distance_km'], 2) ?> KM
-                                        </span>
+                <!-- Catatan Tambahan -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Catatan (opsional)</label>
+                    <input type="text" name="notes" placeholder="Lokasi latihan, keterangan sesi, dsb."
+                           class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                </div>
 
-                                        <!-- Status Badge -->
-                                        <?php if ($act['status'] === 'approved'): ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                                                <i class="ri-checkbox-circle-fill"></i> Disetujui
-                                            </span>
-                                        <?php elseif ($act['status'] === 'rejected'): ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 flex items-center gap-1" title="<?= htmlspecialchars($act['rejection_reason'] ?? 'Tidak memenuhi syarat') ?>">
-                                                <i class="ri-close-circle-fill"></i> Ditolak
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 flex items-center gap-1">
-                                                <i class="ri-time-line"></i> Menunggu Verifikasi
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
+                <!-- Submit Button -->
+                <div class="pt-1">
+                    <button type="submit" 
+                            class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="ri-save-line"></i> Simpan & Kirim Aktivitas
+                    </button>
+                </div>
+            </form>
+        </div>
 
-                                    <div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-2">
-                                        <span><?= date('Y-m-d', strtotime($act['activity_date'])) ?></span>
-                                        <span>|</span>
-                                        <span>Durasi: <strong><?= runner_format_hms($act['duration_seconds']) ?></strong></span>
-                                        <span>|</span>
-                                        <span>Pace: <strong><?= runner_format_pace($act['pace_seconds']) ?>/km</strong></span>
-                                        <?php if ($act['elevation_gain_m'] > 0): ?>
-                                            <span>|</span>
-                                            <span>Elev: <?= (int)$act['elevation_gain_m'] ?>m</span>
-                                        <?php endif; ?>
-                                    </div>
-
-                                    <?php if (!empty($act['notes'])): ?>
-                                        <p class="text-[11px] text-gray-400 italic mt-1"><?= htmlspecialchars($act['notes']) ?></p>
-                                    <?php endif; ?>
-
-                                    <?php if ($act['status'] === 'rejected' && !empty($act['rejection_reason'])): ?>
-                                        <p class="text-[11px] text-rose-600 font-semibold mt-1">Alasan ditolak: <?= htmlspecialchars($act['rejection_reason']) ?></p>
-                                    <?php endif; ?>
-                                </div>
-
-                                <div class="flex items-center gap-2 self-end sm:self-center">
-                                    <?php if (!empty($act['strava_url'])): ?>
-                                        <a href="<?= htmlspecialchars($act['strava_url']) ?>" target="_blank" 
-                                           class="p-2 text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat di Strava">
-                                            <i class="ri-external-link-line text-sm"></i> Strava
-                                        </a>
-                                    <?php endif; ?>
-
-                                    <button type="button" 
-                                            data-act="<?= htmlspecialchars(json_encode($act, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
-                                            onclick="openEditActivityModal(JSON.parse(this.dataset.act))"
-                                            class="p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Edit Data Lari">
-                                        <i class="ri-edit-line text-sm"></i>
-                                    </button>
-
-                                    <form action="<?= url('/ekskul/runner/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan lari ini?');" class="inline">
-                                        <input type="hidden" name="activity_id" value="<?= $act['id'] ?>">
-                                        <input type="hidden" name="event_id" value="<?= $event['id'] ?>">
-                                        <input type="hidden" name="redirect_tab" value="my_activities">
-                                        <button type="submit" class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus">
-                                            <i class="ri-delete-bin-line text-sm"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
+        <!-- List: Riwayat Aktivitas Saya -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                    <i class="ri-history-line text-emerald-600"></i> Riwayat Aktivitas Saya
+                </h3>
+                <span class="text-xs text-gray-400"><?= count($myActivities) ?> catatan tersimpan</span>
             </div>
-        <?php endif; ?>
+
+            <?php if (empty($myActivities)): ?>
+                <div class="p-8 text-center text-gray-400">
+                    <i class="ri-file-list-line text-4xl text-gray-300 block mb-2"></i>
+                    <p class="text-xs font-medium">Belum ada aktivitas olahraga yang disetor.</p>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Gunakan formulir di atas untuk mencatat aktivitas perdana Anda!</p>
+                </div>
+            <?php else: ?>
+                <div class="space-y-3">
+                    <?php foreach ($myActivities as $act):
+                        $actSport = $act['sport_type'] ?: 'Lari';
+                        $actMeta = \App\Models\RunnerModel::getSportMeta($actSport);
+                        $actIsDist = ($actMeta['metric'] === 'distance_duration');
+                        $actIsSepeda = (strcasecmp($actSport, 'Bersepeda') === 0);
+                    ?>
+                        <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-gray-200 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                        <i class="<?= htmlspecialchars($actMeta['icon']) ?>"></i>
+                                        <?= htmlspecialchars($actSport) ?>
+                                    </span>
+
+                                    <span class="font-bold text-gray-900 text-sm">
+                                        <?php if ($actIsDist): ?>
+                                            <?= number_format((float)$act['distance_km'], 2) ?> KM
+                                        <?php else: ?>
+                                            <?= runner_format_hms((int)$act['duration_seconds']) ?>
+                                        <?php endif; ?>
+                                    </span>
+
+                                    <?php if (!empty($act['event_name'])): ?>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700">
+                                            <?= htmlspecialchars($act['event_name']) ?>
+                                        </span>
+                                    <?php endif; ?>
+
+                                    <!-- Status Badge -->
+                                    <?php if ($act['status'] === 'approved'): ?>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                                            <i class="ri-checkbox-circle-fill"></i> Disetujui
+                                        </span>
+                                    <?php elseif ($act['status'] === 'rejected'): ?>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 flex items-center gap-1" title="<?= htmlspecialchars($act['rejection_reason'] ?? 'Tidak memenuhi syarat') ?>">
+                                            <i class="ri-close-circle-fill"></i> Ditolak
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 flex items-center gap-1">
+                                            <i class="ri-time-line"></i> Menunggu Verifikasi
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-2">
+                                    <span><?= date('d M Y', strtotime($act['activity_date'])) ?></span>
+                                    <span>|</span>
+                                    <span>Durasi: <strong><?= runner_format_hms((int)$act['duration_seconds']) ?></strong></span>
+                                    <?php if ($actIsDist): ?>
+                                        <span>|</span>
+                                        <?php if ($actIsSepeda): ?>
+                                            <span>Kecepatan: <strong><?= runner_format_speed((float)$act['distance_km'], (int)$act['duration_seconds']) ?></strong></span>
+                                        <?php else: ?>
+                                            <span>Pace: <strong><?= runner_format_pace((int)$act['pace_seconds']) ?>/km</strong></span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+
+                                <?php if (!empty($act['notes'])): ?>
+                                    <p class="text-[11px] text-gray-400 italic mt-1"><?= htmlspecialchars($act['notes']) ?></p>
+                                <?php endif; ?>
+
+                                <?php if ($act['status'] === 'rejected' && !empty($act['rejection_reason'])): ?>
+                                    <p class="text-[11px] text-rose-600 font-semibold mt-1">Alasan ditolak: <?= htmlspecialchars($act['rejection_reason']) ?></p>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <?php if (!empty($act['strava_url'])): ?>
+                                    <a href="<?= htmlspecialchars($act['strava_url']) ?>" target="_blank" 
+                                       class="px-2.5 py-1.5 text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Link">
+                                        <i class="ri-external-link-line text-sm"></i> Link
+                                    </a>
+                                <?php endif; ?>
+                                <?php if (!empty($act['proof_image'])): ?>
+                                    <a href="<?= url('/' . ltrim($act['proof_image'], '/')) ?>" target="_blank"
+                                       class="px-2.5 py-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Foto Bukti">
+                                        <i class="ri-image-line text-sm"></i> Bukti
+                                    </a>
+                                <?php endif; ?>
+
+                                <button type="button" 
+                                        data-act="<?= htmlspecialchars(json_encode($act, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
+                                        onclick="openEditActivityModal(JSON.parse(this.dataset.act))"
+                                        class="p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Edit Data">
+                                    <i class="ri-edit-line text-sm"></i>
+                                </button>
+
+                                <form action="<?= url('/ekskul/runner/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan aktivitas ini?');" class="inline">
+                                    <input type="hidden" name="activity_id" value="<?= $act['id'] ?>">
+                                    <input type="hidden" name="event_id" value="<?= (int)$act['event_id'] ?>">
+                                    <input type="hidden" name="redirect_tab" value="my_activities">
+                                    <button type="submit" class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus">
+                                        <i class="ri-delete-bin-line text-sm"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
 
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 3: KELOLA & VALIDASI (Khusus Admin)                    -->
+    <!-- TAB 3: KELOLA & VALIDASI (Admin & Sport Manager)         -->
     <!-- ======================================================== -->
-    <?php if ($isAdmin): ?>
+    <?php if ($canManage): ?>
     <div id="tab-content-admin_panel" class="tab-pane <?= ($activeTab === 'admin_panel') ? '' : 'hidden' ?> space-y-6">
 
         <!-- 3A: Validasi Aktivitas Guru (Pending Queue) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                         <i class="ri-checkbox-multiple-line text-amber-500"></i>
-                        Antrean Verifikasi Lari Guru
+                        Antrean Approval Aktivitas Olahraga
                     </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Admin mengecek keabsahan rute & jarak via link Strava sebelum disetujui</p>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        <?php if ($isAdmin): ?>
+                            Menampilkan semua cabang olahraga yang menunggu persetujuan.
+                        <?php else: ?>
+                            Cabang yang Anda kelola: <strong><?= in_array('*', $managerSports, true) ? 'Semua Olahraga' : htmlspecialchars(implode(', ', $managerSports)) ?></strong>
+                        <?php endif; ?>
+                    </p>
                 </div>
                 <span class="px-3 py-1 rounded-full text-xs font-extrabold <?= (count($pendingActivities) > 0) ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600' ?>">
                     <?= count($pendingActivities) ?> Menunggu
@@ -603,7 +759,7 @@ function runner_format_pace($seconds) {
             <?php if (empty($pendingActivities)): ?>
                 <div class="p-10 text-center text-gray-400">
                     <i class="ri-shield-check-line text-5xl text-emerald-400 block mb-2"></i>
-                    <p class="text-sm font-bold text-gray-700">Semua aktivitas lari telah divalidasi!</p>
+                    <p class="text-sm font-bold text-gray-700">Semua aktivitas telah divalidasi!</p>
                     <p class="text-xs text-gray-400 mt-1">Tidak ada antrean aktivitas yang menunggu persetujuan saat ini.</p>
                 </div>
             <?php else: ?>
@@ -611,61 +767,83 @@ function runner_format_pace($seconds) {
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                                <th class="py-3 px-4">GURU / RUNNER</th>
-                                <th class="py-3 px-4">EVENT</th>
+                                <th class="py-3 px-4">PENGAJAR</th>
+                                <th class="py-3 px-4">OLAHRAGA</th>
                                 <th class="py-3 px-4">TANGGAL</th>
-                                <th class="py-3 px-4 text-right">JARAK</th>
-                                <th class="py-3 px-4 text-center">DURASI / PACE</th>
-                                <th class="py-3 px-4 text-center">LINK STRAVA</th>
+                                <th class="py-3 px-4">CAPAIAN</th>
+                                <th class="py-3 px-4 text-center">BUKTI / STRAVA</th>
                                 <th class="py-3 px-4 text-center">AKSI VALIDASI</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-xs">
-                            <?php foreach ($pendingActivities as $pAct): ?>
+                            <?php foreach ($pendingActivities as $pAct):
+                                $pSport = $pAct['sport_type'] ?: 'Lari';
+                                $pMeta = \App\Models\RunnerModel::getSportMeta($pSport);
+                                $pIsDist = ($pMeta['metric'] === 'distance_duration');
+                                $pIsSepeda = (strcasecmp($pSport, 'Bersepeda') === 0);
+                            ?>
                                 <tr class="hover:bg-slate-50 transition-colors">
-                                    <td class="py-3.5 px-4 font-bold text-gray-900">
+                                    <td class="py-3 px-4 font-bold text-gray-900">
                                         <?= htmlspecialchars($pAct['nama']) ?>
                                         <div class="text-[10px] text-gray-400 font-normal">
-                                            @<?= htmlspecialchars($pAct['username'] ?? $pAct['nip'] ?? '-') ?>
+                                            <?= htmlspecialchars($pAct['nip'] ?: ($pAct['username'] ?: '-')) ?>
                                         </div>
                                     </td>
-                                    <td class="py-3.5 px-4 font-medium text-gray-600">
-                                        <?= htmlspecialchars($pAct['event_name']) ?>
-                                    </td>
-                                    <td class="py-3.5 px-4 text-gray-600">
-                                        <?= date('d M Y', strtotime($pAct['activity_date'])) ?>
-                                    </td>
-                                    <td class="py-3.5 px-4 text-right font-bold text-emerald-600 font-mono text-sm">
-                                        <?= number_format($pAct['distance_km'], 2) ?> KM
-                                    </td>
-                                    <td class="py-3.5 px-4 text-center font-mono text-gray-600">
-                                        <?= runner_format_hms($pAct['duration_seconds']) ?>
-                                        <div class="text-[10px] text-gray-400">Pace: <?= runner_format_pace($pAct['pace_seconds']) ?>/km</div>
-                                    </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <?php if (!empty($pAct['strava_url'])): ?>
-                                            <a href="<?= htmlspecialchars($pAct['strava_url']) ?>" target="_blank" 
-                                               class="inline-flex items-center gap-1 px-3 py-1 bg-orange-50 hover:bg-orange-100 text-orange-600 rounded-lg font-bold text-xs transition-colors">
-                                                <i class="ri-external-link-line"></i> Buka Strava ↗
-                                            </a>
-                                        <?php else: ?>
-                                            <span class="text-gray-400 italic">Tidak ada</span>
+                                    <td class="py-3 px-4">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                            <i class="<?= htmlspecialchars($pMeta['icon']) ?>"></i>
+                                            <?= htmlspecialchars($pSport) ?>
+                                        </span>
+                                        <?php if (!empty($pAct['event_name'])): ?>
+                                            <div class="text-[10px] text-indigo-600 font-semibold mt-0.5"><?= htmlspecialchars($pAct['event_name']) ?></div>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
+                                    <td class="py-3 px-4 text-gray-600 whitespace-nowrap">
+                                        <?= date('d M Y', strtotime($pAct['activity_date'])) ?>
+                                    </td>
+                                    <td class="py-3 px-4 font-mono whitespace-nowrap">
+                                        <?php if ($pIsDist): ?>
+                                            <div class="font-bold text-emerald-600 text-sm"><?= number_format((float)$pAct['distance_km'], 2) ?> KM</div>
+                                            <div class="text-[10px] text-gray-500">
+                                                <?= runner_format_hms((int)$pAct['duration_seconds']) ?> &bull;
+                                                <?= $pIsSepeda ? runner_format_speed((float)$pAct['distance_km'], (int)$pAct['duration_seconds']) : (runner_format_pace((int)$pAct['pace_seconds']) . '/km') ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="font-bold text-emerald-600 text-sm"><?= runner_format_hms((int)$pAct['duration_seconds']) ?></div>
+                                            <div class="text-[10px] text-gray-400">Durasi Latihan</div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="py-3 px-4 text-center whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            <!-- One-Click Approve Form -->
+                                            <?php if (!empty($pAct['strava_url'])): ?>
+                                                <a href="<?= htmlspecialchars($pAct['strava_url']) ?>" target="_blank" 
+                                                   class="inline-flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-600 rounded-lg font-bold text-xs transition-colors">
+                                                    <i class="ri-external-link-line"></i> Strava
+                                                </a>
+                                            <?php endif; ?>
+                                            <?php if (!empty($pAct['proof_image'])): ?>
+                                                <a href="<?= url('/' . ltrim($pAct['proof_image'], '/')) ?>" target="_blank"
+                                                   class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg font-bold text-xs transition-colors">
+                                                    <i class="ri-image-line"></i> Foto
+                                                </a>
+                                            <?php endif; ?>
+                                            <?php if (empty($pAct['strava_url']) && empty($pAct['proof_image'])): ?>
+                                                <span class="text-gray-400 italic">Tidak ada</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
                                             <form action="<?= url('/ekskul/runner/activity/verify') ?>" method="POST" class="inline">
                                                 <input type="hidden" name="activity_id" value="<?= $pAct['id'] ?>">
                                                 <input type="hidden" name="status" value="approved">
-                                                <input type="hidden" name="event_id" value="<?= $eventId ?>">
-                                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs transition-colors shadow-sm" title="Setujui Lari">
+                                                <input type="hidden" name="event_id" value="<?= (int)$pAct['event_id'] ?>">
+                                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs transition-colors shadow-sm" title="Setujui">
                                                     <i class="ri-check-line"></i> Setujui
                                                 </button>
                                             </form>
 
-                                            <!-- Reject with Reason Button (triggers modal) -->
-                                            <button type="button" onclick="openRejectModal(<?= $pAct['id'] ?>, '<?= htmlspecialchars($pAct['nama'], ENT_QUOTES) ?>', '<?= number_format($pAct['distance_km'], 2) ?> KM')"
+                                            <button type="button" onclick="openRejectModal(<?= $pAct['id'] ?>, '<?= htmlspecialchars($pAct['nama'], ENT_QUOTES) ?>', '<?= htmlspecialchars($pSport, ENT_QUOTES) ?>')"
                                                     class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg font-bold text-xs transition-colors" title="Tolak">
                                                 <i class="ri-close-line"></i> Tolak
                                             </button>
@@ -679,7 +857,115 @@ function runner_format_pace($seconds) {
             <?php endif; ?>
         </div>
 
-        <!-- 3B: Kelola Master Event (Matches Screenshot 3) -->
+        <?php if ($isAdmin): ?>
+        <!-- 3B: Manajemen User Manager Olahraga (Admin Only) -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                        <i class="ri-user-settings-line text-indigo-600"></i>
+                        Manajemen Manager Olahraga (Approver)
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Tunjuk pengajar sebagai Manager untuk menyetujui kiriman aktivitas (bisa pilih 1, 2, beberapa olahraga, atau Pilih Semua)</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <form action="<?= url('/ekskul/runner/managers/store') ?>" method="POST" class="p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Pengajar *</label>
+                            <select name="user_id" id="manager_user_select" required class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="">-- Pilih Pengajar --</option>
+                                <?php foreach ($allTeachers as $t): ?>
+                                    <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['nama']) ?> (<?= htmlspecialchars($t['nip'] ?: $t['username']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-2.5">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-700">
+                                <input type="checkbox" name="select_all" value="1" id="manager_select_all" onchange="toggleAllManagerSports(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Pilih Semua Olahraga (Select All)</span>
+                            </label>
+                            <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition">
+                                <i class="ri-save-line"></i> Simpan Manager
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="manager_sports_grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                            <div class="bg-white p-3 rounded-xl border border-gray-200/70">
+                                <div class="text-[11px] font-extrabold text-gray-700 mb-2 flex items-center gap-1.5">
+                                    <i class="<?= htmlspecialchars($catInfo['icon']) ?> text-emerald-600"></i>
+                                    <?= htmlspecialchars($catName) ?>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <?php foreach ($catInfo['sports'] as $spItem): ?>
+                                        <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-indigo-700">
+                                            <input type="checkbox" name="sports[]" value="<?= htmlspecialchars($spItem['name']) ?>" class="manager-sport-cb rounded text-indigo-600 focus:ring-indigo-500">
+                                            <span><?= htmlspecialchars($spItem['name']) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </form>
+
+                <?php if (empty($managers)): ?>
+                    <p class="text-xs text-gray-400 italic text-center py-2">Belum ada Manager Olahraga yang ditugaskan. Saat ini hanya Admin yang bisa menyetujui aktivitas.</p>
+                <?php else: ?>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
+                                    <th class="py-2.5 px-4">Nama Manager</th>
+                                    <th class="py-2.5 px-4">Cabang Olahraga Dikelola</th>
+                                    <th class="py-2.5 px-4 text-center w-32">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs">
+                                <?php foreach ($managers as $mgr): ?>
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-3 px-4 font-bold text-gray-900">
+                                            <?= htmlspecialchars($mgr['nama']) ?>
+                                            <div class="text-[10px] text-gray-400 font-normal"><?= htmlspecialchars($mgr['nip'] ?: $mgr['username']) ?></div>
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <div class="flex flex-wrap gap-1">
+                                                <?php if (in_array('*', $mgr['sports_list'], true)): ?>
+                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Semua Olahraga (Select All)</span>
+                                                <?php else: ?>
+                                                    <?php foreach ($mgr['sports_list'] as $ms): ?>
+                                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><?= htmlspecialchars($ms) ?></span>
+                                                    <?php endforeach; ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-4 text-center">
+                                            <div class="inline-flex items-center gap-2">
+                                                <button type="button"
+                                                        data-mgr="<?= htmlspecialchars(json_encode($mgr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                                        onclick="editManagerForm(JSON.parse(this.dataset.mgr))"
+                                                        class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button>
+                                                <form action="<?= url('/ekskul/runner/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Manager dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
+                                                    <input type="hidden" name="user_id" value="<?= $mgr['user_id'] ?>">
+                                                    <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold">Hapus</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- 3C: Kelola Master Event -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <div>
@@ -772,6 +1058,8 @@ function runner_format_pace($seconds) {
             </div>
         </div>
 
+        <?php endif; ?>
+
     </div>
     <?php endif; ?>
 
@@ -829,15 +1117,32 @@ function runner_format_pace($seconds) {
         </button>
 
         <h3 class="text-base font-extrabold text-gray-900 mb-4 flex items-center gap-2">
-            <i class="ri-edit-line text-emerald-600"></i> Edit Catatan Lari
+            <i class="ri-edit-line text-emerald-600"></i> Edit Catatan Aktivitas
         </h3>
 
-        <form action="<?= url('/ekskul/runner/activity/update') ?>" method="POST" class="space-y-4">
+        <form action="<?= url('/ekskul/runner/activity/update') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" name="activity_id" id="edit_act_id">
             <input type="hidden" name="event_id" value="<?= $eventId ?>">
             <input type="hidden" name="redirect_tab" id="edit_redirect_tab" value="my_activities">
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga</label>
+                    <select name="sport_category" id="edit_act_sport_category" onchange="onSportCategoryChange('edit_act_sport_category', 'edit_act_sport_type', 'edit_distance_fields', 'edit_metric_label', 'edit_act_dist')"
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                            <option value="<?= htmlspecialchars($catName) ?>"><?= htmlspecialchars($catName) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga</label>
+                    <select name="sport_type" id="edit_act_sport_type" onchange="onSportTypeChange('edit_act_sport_type', 'edit_distance_fields', 'edit_metric_label', 'edit_act_dist', 'edit_act_dur', 'edit_act_pace')"
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal</label>
                     <input type="date" name="activity_date" id="edit_act_date" required
@@ -845,45 +1150,44 @@ function runner_format_pace($seconds) {
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM)</label>
-                    <input type="number" step="0.01" min="0.01" name="distance_km" id="edit_act_dist" required
-                           oninput="calculatePace('edit_act_dist', 'edit_act_dur', 'edit_act_pace')"
-                           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
-                </div>
-
-                <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Durasi (HH:MM:SS)</label>
                     <input type="text" name="duration" id="edit_act_dur" required
-                           oninput="calculatePace('edit_act_dist', 'edit_act_dur', 'edit_act_pace')"
+                           oninput="calculateSportMetric('edit_act_sport_type', 'edit_act_dist', 'edit_act_dur', 'edit_act_pace')"
                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
+            </div>
 
+            <div id="edit_distance_fields" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-emerald-50/40 border border-emerald-100">
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Pace (MM:SS /km)</label>
-                    <input type="text" name="pace" id="edit_act_pace"
-                           class="w-full px-3.5 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 outline-none">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM)</label>
+                    <input type="number" step="0.01" min="0.01" name="distance_km" id="edit_act_dist"
+                           oninput="calculateSportMetric('edit_act_sport_type', 'edit_act_dist', 'edit_act_dur', 'edit_act_pace')"
+                           class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Tipe Aktivitas</label>
-                    <select name="activity_type" id="edit_act_type" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
-                        <option value="Run">Run</option>
-                        <option value="Walk">Walk</option>
-                        <option value="Treadmill">Treadmill</option>
-                    </select>
+                    <label class="block text-xs font-bold text-gray-700 mb-1" id="edit_metric_label">Pace (m/km)</label>
+                    <input type="text" name="pace" id="edit_act_pace" readonly
+                           class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Kenaikan (m)</label>
                     <input type="number" name="elevation_gain_m" id="edit_act_elev" value="0" min="0"
-                           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                           class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava</label>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava / Aktivitas</label>
                 <input type="url" name="strava_url" id="edit_act_strava" placeholder="https://www.strava.com/activities/..."
                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Ganti Foto Bukti (opsional)</label>
+                <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
+                       class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700">
             </div>
 
             <div>
@@ -1211,6 +1515,122 @@ function runner_format_pace($seconds) {
         window.location.href = '<?= url('/ekskul/runner') ?>?event_id=' + evId + '&tab=' + currentTab;
     }
 
+    const SPORT_CATALOG = <?= json_encode($sportCatalog, JSON_UNESCAPED_UNICODE) ?>;
+
+    function isDistanceSport(sportName) {
+        return sportName === 'Lari' || sportName === 'Bersepeda';
+    }
+
+    function onSportCategoryChange(catSelectId, typeSelectId, distBoxId, metricLabelId, distInputId) {
+        const catEl = document.getElementById(catSelectId);
+        const typeEl = document.getElementById(typeSelectId);
+        if (!catEl || !typeEl) return;
+        const cat = SPORT_CATALOG[catEl.value];
+        const sports = cat ? (cat.sports || []) : [];
+        typeEl.innerHTML = sports.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+        onSportTypeChange(typeSelectId, distBoxId, metricLabelId, distInputId);
+    }
+
+    function onSportTypeChange(typeSelectId, distBoxId, metricLabelId, distInputId, durInputId, paceInputId) {
+        const typeEl = document.getElementById(typeSelectId);
+        const distBox = document.getElementById(distBoxId);
+        const metricLabel = document.getElementById(metricLabelId);
+        const distInput = document.getElementById(distInputId);
+        if (!typeEl || !distBox) return;
+
+        const sport = typeEl.value;
+        const isDist = isDistanceSport(sport);
+        distBox.classList.toggle('hidden', !isDist);
+        if (distInput) distInput.required = isDist;
+        if (metricLabel) {
+            metricLabel.textContent = (sport === 'Bersepeda')
+                ? 'Kecepatan (otomatis, km/jam)'
+                : 'Pace (otomatis, m/km)';
+        }
+        if (isDist && durInputId && paceInputId) {
+            calculateSportMetric(typeSelectId, distInputId, durInputId, paceInputId);
+        }
+    }
+
+    function calculateSportMetric(typeSelectId, distId, durId, paceId) {
+        const typeEl = document.getElementById(typeSelectId);
+        const distEl = document.getElementById(distId);
+        const durEl = document.getElementById(durId);
+        const paceEl = document.getElementById(paceId);
+        if (!distEl || !durEl || !paceEl) return;
+
+        const sport = typeEl ? typeEl.value : 'Lari';
+        const dist = parseFloat(distEl.value) || 0;
+        const durStr = durEl.value.trim();
+        if (dist <= 0 || !durStr) {
+            paceEl.value = '';
+            return;
+        }
+
+        const parts = durStr.split(':').map(p => parseInt(p, 10) || 0);
+        let totalSeconds = 0;
+        if (parts.length === 3) totalSeconds = (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+        else if (parts.length === 2) totalSeconds = (parts[0] * 60) + parts[1];
+
+        if (totalSeconds > 0) {
+            if (sport === 'Bersepeda') {
+                const speed = dist / (totalSeconds / 3600);
+                paceEl.value = speed.toFixed(1) + ' km/jam';
+            } else {
+                const paceSec = Math.round(totalSeconds / dist);
+                const pMin = Math.floor(paceSec / 60);
+                const pSec = paceSec % 60;
+                paceEl.value = String(pMin).padStart(2, '0') + ':' + String(pSec).padStart(2, '0');
+            }
+        }
+    }
+
+    function filterSportBoard(sportName, btn) {
+        document.querySelectorAll('.sport-board-pill').forEach(p => {
+            p.classList.remove('bg-emerald-600', 'text-white', 'shadow-xs');
+            p.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-700');
+        });
+        if (btn) {
+            btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-700');
+            btn.classList.add('bg-emerald-600', 'text-white', 'shadow-xs');
+        }
+        document.querySelectorAll('.sport-leaderboard-card').forEach(card => {
+            if (sportName === 'all' || card.dataset.sport === sportName) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+    }
+
+    function toggleAllManagerSports(checked) {
+        document.querySelectorAll('.manager-sport-cb').forEach(cb => {
+            cb.checked = checked;
+            cb.disabled = checked;
+        });
+    }
+
+    function editManagerForm(mgr) {
+        const userSel = document.getElementById('manager_user_select');
+        const allCb = document.getElementById('manager_select_all');
+        if (userSel) userSel.value = mgr.user_id;
+
+        const list = mgr.sports_list || [];
+        const isAll = list.includes('*');
+        if (allCb) allCb.checked = isAll;
+        toggleAllManagerSports(isAll);
+        if (!isAll) {
+            document.querySelectorAll('.manager-sport-cb').forEach(cb => {
+                cb.checked = list.includes(cb.value);
+            });
+        }
+        if (userSel) userSel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist');
+    });
+
     function calculatePace(distId, durId, paceId) {
         const distEl = document.getElementById(distId);
         const durEl = document.getElementById(durId);
@@ -1271,6 +1691,16 @@ function runner_format_pace($seconds) {
     function openEditActivityModal(act) {
         document.getElementById('edit_act_id').value = act.id;
         document.getElementById('edit_act_date').value = act.activity_date;
+
+        const catSel = document.getElementById('edit_act_sport_category');
+        const typeSel = document.getElementById('edit_act_sport_type');
+        if (catSel && typeSel) {
+            catSel.value = act.sport_category || 'Kardio & Daya Tahan';
+            onSportCategoryChange('edit_act_sport_category', 'edit_act_sport_type', 'edit_distance_fields', 'edit_metric_label', 'edit_act_dist');
+            typeSel.value = act.sport_type || 'Lari';
+            onSportTypeChange('edit_act_sport_type', 'edit_distance_fields', 'edit_metric_label', 'edit_act_dist', 'edit_act_dur', 'edit_act_pace');
+        }
+
         document.getElementById('edit_act_dist').value = act.distance_km;
         
         // Format seconds to HH:MM:SS
@@ -1280,13 +1710,8 @@ function runner_format_pace($seconds) {
         const sec = String(s % 60).padStart(2, '0');
         document.getElementById('edit_act_dur').value = h + ':' + m + ':' + sec;
 
-        // Pace
-        const ps = parseInt(act.pace_seconds, 10) || 0;
-        const pm = String(Math.floor(ps / 60)).padStart(2, '0');
-        const psec = String(ps % 60).padStart(2, '0');
-        document.getElementById('edit_act_pace').value = pm + ':' + psec;
+        calculateSportMetric('edit_act_sport_type', 'edit_act_dist', 'edit_act_dur', 'edit_act_pace');
 
-        document.getElementById('edit_act_type').value = act.activity_type || 'Run';
         document.getElementById('edit_act_elev').value = act.elevation_gain_m || 0;
         document.getElementById('edit_act_strava').value = act.strava_url || '';
         document.getElementById('edit_act_notes').value = act.notes || '';

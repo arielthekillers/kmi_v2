@@ -355,7 +355,7 @@
                                 <div class="absolute left-0 mt-0 w-56 bg-white rounded-xl shadow-xl border border-gray-100 hidden group-hover:block py-2 z-[999]">
                                     <div class="px-4 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Klub & Kebugaran</div>
                                     <a href="<?= url('/ekskul/runner') ?>" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group/item">
-                                        <i class="ri-run-line text-emerald-500"></i> Runner (Aktivitas Lari)
+                                        <i class="ri-run-line text-emerald-500"></i> Olahraga & Kebugaran
                                     </a>
                                 </div>
                             </div>

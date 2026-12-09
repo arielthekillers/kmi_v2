@@ -316,6 +316,8 @@ class App
         $this->router->post('/ekskul/runner/events/delete', ['App\Controllers\RunnerController', 'deleteEvent']);
         $this->router->post('/ekskul/runner/groups/store', ['App\Controllers\RunnerController', 'saveGroup']);
         $this->router->post('/ekskul/runner/groups/delete', ['App\Controllers\RunnerController', 'deleteGroup']);
+        $this->router->post('/ekskul/runner/managers/store', ['App\Controllers\RunnerController', 'saveManager']);
+        $this->router->post('/ekskul/runner/managers/delete', ['App\Controllers\RunnerController', 'deleteManager']);
     }
 
     public function run()

@@ -23,6 +23,9 @@ class RunnerController extends Controller
         require_login();
         $user = auth_get_current_user();
         $isAdmin = (auth_get_role() === 'admin');
+        $managerSports = $this->runnerModel->getManagerAllowedSports($user['id']);
+        $isManager = !empty($managerSports);
+        $canManage = ($isAdmin || $isManager);
 
         $events = $this->runnerModel->getActiveEvents();
         $eventId = !empty($_GET['event_id']) ? (int)$_GET['event_id'] : null;
@@ -33,19 +36,27 @@ class RunnerController extends Controller
 
         $event = $eventId ? $this->runnerModel->getEventById($eventId) : null;
         $leaderboard = $eventId ? $this->runnerModel->getLeaderboard($eventId) : [];
+        $sportCatalog = RunnerModel::getSportCatalog();
+        $sportLeaderboards = $this->runnerModel->getSportLeaderboards();
 
         // Data spesifik user yang login
         $myParticipant = $eventId ? $this->runnerModel->getParticipant($eventId, $user['id']) : null;
-        $myActivities = $this->runnerModel->getActivitiesByUser($user['id'], $eventId);
+        $myActivities = $this->runnerModel->getActivitiesByUser($user['id'], null);
 
-        // Data khusus admin
+        // Data khusus admin / sport manager
         $pendingActivities = [];
         $allEvents = [];
         $groups = [];
+        $managers = [];
+        $allTeachers = [];
+        if ($canManage) {
+            $pendingActivities = $this->runnerModel->getPendingActivitiesForReviewer($user['id'], $isAdmin);
+        }
         if ($isAdmin) {
-            $pendingActivities = $this->runnerModel->getPendingActivities();
             $allEvents = $this->runnerModel->getAllEvents();
             $groups = $this->runnerModel->getGroups();
+            $managers = $this->runnerModel->getManagers();
+            $allTeachers = $this->runnerModel->getAllActiveTeachers();
         }
 
         $activeTab = $_GET['tab'] ?? 'leaderboard';
@@ -53,6 +64,11 @@ class RunnerController extends Controller
         $this->view('ekskul/runner', [
             'user' => $user,
             'isAdmin' => $isAdmin,
+            'isManager' => $isManager,
+            'canManage' => $canManage,
+            'managerSports' => $managerSports,
+            'sportCatalog' => $sportCatalog,
+            'sportLeaderboards' => $sportLeaderboards,
             'events' => $events,
             'eventId' => $eventId,
             'event' => $event,
@@ -62,6 +78,8 @@ class RunnerController extends Controller
             'pendingActivities' => $pendingActivities,
             'allEvents' => $allEvents,
             'groups' => $groups,
+            'managers' => $managers,
+            'allTeachers' => $allTeachers,
             'activeTab' => $activeTab
         ]);
     }
@@ -109,9 +127,15 @@ class RunnerController extends Controller
 
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
-        $distKm = (float)str_replace(',', '.', $_POST['distance_km'] ?? 0);
-        $actType = $_POST['activity_type'] ?? 'Run';
-        $elevM = (int)($_POST['elevation_gain_m'] ?? 0);
+        $sportType = trim($_POST['sport_type'] ?? 'Lari');
+        $meta = RunnerModel::getSportMeta($sportType);
+        $sportType = $meta['name'];
+        $sportCategory = $meta['category'];
+        $isDistanceSport = ($meta['metric'] === 'distance_duration');
+
+        $distKm = $isDistanceSport ? (float)str_replace(',', '.', $_POST['distance_km'] ?? 0) : 0.0;
+        $actType = trim($_POST['activity_type'] ?? $sportType) ?: $sportType;
+        $elevM = $isDistanceSport ? (int)($_POST['elevation_gain_m'] ?? 0) : 0;
         $stravaUrl = trim($_POST['strava_url'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
 
@@ -119,30 +143,43 @@ class RunnerController extends Controller
         $durStr = trim($_POST['duration'] ?? '00:00:00');
         $durSec = $this->parseTimeToSeconds($durStr);
 
-        if ($distKm <= 0) {
-            add_flash('Jarak lari (KM) harus lebih dari 0.', 'error');
-            $this->redirect('/ekskul/runner?event_id=' . $eventId . '&tab=my_activities');
+        if ($isDistanceSport && $distKm <= 0) {
+            add_flash('Jarak (KM) wajib diisi lebih dari 0 untuk ' . $sportType . '.', 'error');
+            $this->redirect('/ekskul/runner?tab=my_activities');
         }
 
         if ($durSec <= 0) {
-            add_flash('Durasi waktu lari harus diisi dengan benar.', 'error');
-            $this->redirect('/ekskul/runner?event_id=' . $eventId . '&tab=my_activities');
+            add_flash('Durasi waktu olahraga harus diisi dengan benar.', 'error');
+            $this->redirect('/ekskul/runner?tab=my_activities');
         }
 
-        // Hitung pace per KM (detik)
-        $paceStr = trim($_POST['pace'] ?? '');
-        $paceSec = $this->parseTimeToSeconds($paceStr);
-        if ($paceSec <= 0 && $distKm > 0) {
-            $paceSec = (int)round($durSec / $distKm);
+        // Upload foto bukti (opsional jika sudah isi link Strava)
+        $proofPath = $this->handleProofUpload('proof_image');
+
+        if (empty($stravaUrl) && empty($proofPath)) {
+            add_flash('Wajib menyertakan Link Strava / Aktivitas atau Upload Foto Bukti.', 'error');
+            $this->redirect('/ekskul/runner?tab=my_activities');
         }
 
-        // Cek pendaftaran peserta
-        $participant = $this->runnerModel->getParticipant($eventId, $user['id']);
-        if (!$participant) {
-            // Otomatis join jika belum
-            $partId = $this->runnerModel->joinEvent($eventId, $user['id']);
-        } else {
-            $partId = $participant['id'];
+        // Hitung pace per KM (detik) khusus olahraga jarak
+        $paceSec = 0;
+        if ($isDistanceSport && $distKm > 0) {
+            $paceStr = trim($_POST['pace'] ?? '');
+            $paceSec = $this->parseTimeToSeconds($paceStr);
+            if ($paceSec <= 0) {
+                $paceSec = (int)round($durSec / $distKm);
+            }
+        }
+
+        // Cek pendaftaran peserta hanya jika terhubung ke Event
+        $partId = 0;
+        if ($eventId > 0) {
+            $participant = $this->runnerModel->getParticipant($eventId, $user['id']);
+            if (!$participant) {
+                $partId = $this->runnerModel->joinEvent($eventId, $user['id']);
+            } else {
+                $partId = (int)$participant['id'];
+            }
         }
 
         $this->runnerModel->submitActivity([
@@ -150,17 +187,20 @@ class RunnerController extends Controller
             'participant_id' => $partId,
             'user_id' => $user['id'],
             'activity_date' => $actDate,
+            'sport_category' => $sportCategory,
+            'sport_type' => $sportType,
             'activity_type' => $actType,
             'distance_km' => $distKm,
             'duration_seconds' => $durSec,
             'pace_seconds' => $paceSec,
             'elevation_gain_m' => $elevM,
             'strava_url' => $stravaUrl ?: null,
+            'proof_image' => $proofPath,
             'notes' => $notes ?: null
         ]);
 
-        add_flash('Aktivitas lari berhasil disimpan! Menunggu verifikasi admin.', 'success');
-        $this->redirect('/ekskul/runner?event_id=' . $eventId . '&tab=my_activities');
+        add_flash('Aktivitas ' . $sportType . ' berhasil dikirim! Menunggu persetujuan Manager/Admin.', 'success');
+        $this->redirect('/ekskul/runner?tab=my_activities');
     }
 
     /**
@@ -175,29 +215,39 @@ class RunnerController extends Controller
         $id = (int)($_POST['activity_id'] ?? 0);
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
-        $distKm = (float)str_replace(',', '.', $_POST['distance_km'] ?? 0);
-        $actType = $_POST['activity_type'] ?? 'Run';
-        $elevM = (int)($_POST['elevation_gain_m'] ?? 0);
+        $sportType = trim($_POST['sport_type'] ?? 'Lari');
+        $meta = RunnerModel::getSportMeta($sportType);
+        $sportType = $meta['name'];
+        $sportCategory = $meta['category'];
+        $isDistanceSport = ($meta['metric'] === 'distance_duration');
+
+        $distKm = $isDistanceSport ? (float)str_replace(',', '.', $_POST['distance_km'] ?? 0) : 0.0;
+        $actType = trim($_POST['activity_type'] ?? $sportType) ?: $sportType;
+        $elevM = $isDistanceSport ? (int)($_POST['elevation_gain_m'] ?? 0) : 0;
         $stravaUrl = trim($_POST['strava_url'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
+        $proofPath = $this->handleProofUpload('proof_image');
 
         $durStr = trim($_POST['duration'] ?? '00:00:00');
         $durSec = $this->parseTimeToSeconds($durStr);
-        $paceSec = ($distKm > 0) ? (int)round($durSec / $distKm) : 0;
+        $paceSec = ($isDistanceSport && $distKm > 0) ? (int)round($durSec / $distKm) : 0;
 
         $ok = $this->runnerModel->updateActivity($id, $user['id'], [
             'activity_date' => $actDate,
+            'sport_category' => $sportCategory,
+            'sport_type' => $sportType,
             'activity_type' => $actType,
             'distance_km' => $distKm,
             'duration_seconds' => $durSec,
             'pace_seconds' => $paceSec,
             'elevation_gain_m' => $elevM,
             'strava_url' => $stravaUrl ?: null,
+            'proof_image' => $proofPath,
             'notes' => $notes ?: null
         ], $isAdmin);
 
         if ($ok) {
-            add_flash('Aktivitas lari berhasil diperbarui.', 'success');
+            add_flash('Aktivitas olahraga berhasil diperbarui.', 'success');
         } else {
             add_flash('Gagal memperbarui aktivitas.', 'error');
         }
@@ -264,30 +314,78 @@ class RunnerController extends Controller
     }
 
     /**
-     * Verifikasi Aktivitas oleh Admin (Setujui / Tolak)
+     * Verifikasi Aktivitas oleh Admin atau Sport Manager (Setujui / Tolak)
      */
     public function verifyActivity()
     {
-        require_admin();
-        $admin = auth_get_current_user();
+        require_login();
+        $reviewer = auth_get_current_user();
+        $isAdmin = (auth_get_role() === 'admin');
 
         $activityId = (int)($_POST['activity_id'] ?? 0);
         $status = $_POST['status'] ?? 'approved';
         $reason = trim($_POST['rejection_reason'] ?? '');
         $eventId = (int)($_POST['event_id'] ?? 0);
 
-        $ok = $this->runnerModel->verifyActivity($activityId, $status, $admin['id'], $reason);
+        $act = $this->runnerModel->getActivityById($activityId);
+        if (!$act) {
+            add_flash('Aktivitas tidak ditemukan.', 'error');
+            $this->redirect('/ekskul/runner?tab=admin_panel');
+        }
+
+        $sportType = $act['sport_type'] ?: 'Lari';
+        if (!$isAdmin && !$this->runnerModel->canVerifySport($reviewer['id'], $sportType)) {
+            add_flash('Akses ditolak. Anda tidak ditugaskan sebagai Manager untuk olahraga ' . $sportType . '.', 'error');
+            $this->redirect('/ekskul/runner?tab=admin_panel');
+        }
+
+        $ok = $this->runnerModel->verifyActivity($activityId, $status, $reviewer['id'], $reason);
         if ($ok) {
             if ($status === 'approved') {
-                add_flash('Aktivitas lari berhasil diverifikasi dan disetujui.', 'success');
+                add_flash('Aktivitas ' . $sportType . ' berhasil disetujui.', 'success');
             } else {
-                add_flash('Aktivitas lari ditolak dengan alasan yang dicatat.', 'info');
+                add_flash('Aktivitas ' . $sportType . ' ditolak dengan alasan yang dicatat.', 'info');
             }
         } else {
             add_flash('Gagal memverifikasi aktivitas.', 'error');
         }
 
         $this->redirect('/ekskul/runner?event_id=' . $eventId . '&tab=admin_panel');
+    }
+
+    /**
+     * Simpan / Update Manager Olahraga (Admin Only)
+     */
+    public function saveManager()
+    {
+        require_admin();
+        $admin = auth_get_current_user();
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $selectAll = !empty($_POST['select_all']);
+        $sports = $selectAll ? ['*'] : ($_POST['sports'] ?? []);
+
+        if ($userId <= 0 || empty($sports)) {
+            add_flash('Pilih pengajar dan minimal 1 cabang olahraga (atau Pilih Semua).', 'error');
+            $this->redirect('/ekskul/runner?tab=admin_panel');
+        }
+
+        $this->runnerModel->saveManager($userId, $sports, $admin['id']);
+        add_flash('Hak akses Manager Olahraga berhasil disimpan.', 'success');
+        $this->redirect('/ekskul/runner?tab=admin_panel');
+    }
+
+    /**
+     * Hapus Manager Olahraga (Admin Only)
+     */
+    public function deleteManager()
+    {
+        require_admin();
+        $userId = (int)($_POST['user_id'] ?? 0);
+        if ($userId > 0) {
+            $this->runnerModel->deleteManager($userId);
+            add_flash('Manager olahraga berhasil dihapus.', 'success');
+        }
+        $this->redirect('/ekskul/runner?tab=admin_panel');
     }
 
     /**
@@ -390,6 +488,27 @@ class RunnerController extends Controller
     // ==========================================
     // HELPER METHODS
     // ==========================================
+
+    private function handleProofUpload($fieldName = 'proof_image')
+    {
+        if (empty($_FILES[$fieldName]['name']) || $_FILES[$fieldName]['error'] !== UPLOAD_ERR_OK) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($_FILES[$fieldName]['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+        $uploadDir = 'public/uploads/sport_proofs/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+        $filename = 'proof_' . time() . '_' . mt_rand(1000, 9999) . '.' . $ext;
+        $target = $uploadDir . $filename;
+        if (move_uploaded_file($_FILES[$fieldName]['tmp_name'], $target)) {
+            return $target;
+        }
+        return null;
+    }
 
     private function parseTimeToSeconds($timeStr)
     {

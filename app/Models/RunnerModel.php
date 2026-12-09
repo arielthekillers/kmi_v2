@@ -7,6 +7,110 @@ use PDO;
 
 class RunnerModel extends Model
 {
+    /**
+     * Master Catalog of 7 Sport Categories & 24 Sports
+     * metric: 'distance_duration' (Lari, Bersepeda) | 'duration' (all others)
+     */
+    public static function getSportCatalog()
+    {
+        return [
+            'Kardio & Daya Tahan' => [
+                'icon' => 'ri-heart-pulse-line',
+                'color' => 'emerald',
+                'sports' => [
+                    ['name' => 'Lari', 'metric' => 'distance_duration', 'unit_label' => 'm/km', 'icon' => 'ri-run-line'],
+                    ['name' => 'Bersepeda', 'metric' => 'distance_duration', 'unit_label' => 'km/jam', 'icon' => 'ri-riding-line'],
+                    ['name' => 'Berenang', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-water-flash-line'],
+                    ['name' => 'Latihan Interval Intensitas Tinggi', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-flashlight-line'],
+                ],
+            ],
+            'Kekuatan' => [
+                'icon' => 'ri-boxing-line',
+                'color' => 'orange',
+                'sports' => [
+                    ['name' => 'Angkat Beban', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-bar-chart-grouped-line'],
+                    ['name' => 'Kalistenik', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-body-scan-line'],
+                ],
+            ],
+            'Kelenturan & Keseimbangan' => [
+                'icon' => 'ri-mental-health-line',
+                'color' => 'teal',
+                'sports' => [
+                    ['name' => 'Yoga', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-leaf-line'],
+                    ['name' => 'Pilates', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-sparkling-line'],
+                    ['name' => 'Latihan Mobilitas', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-refresh-line'],
+                    ['name' => 'Senam', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-user-smile-line'],
+                ],
+            ],
+            'Olahraga Raket' => [
+                'icon' => 'ri-ping-pong-line',
+                'color' => 'sky',
+                'sports' => [
+                    ['name' => 'Bulu Tangkis', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-ping-pong-line'],
+                    ['name' => 'Tenis', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-basketball-line'],
+                    ['name' => 'Padel', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-ping-pong-line'],
+                    ['name' => 'Tenis Meja', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-ping-pong-line'],
+                ],
+            ],
+            'Olahraga Tim' => [
+                'icon' => 'ri-football-line',
+                'color' => 'indigo',
+                'sports' => [
+                    ['name' => 'Sepak Bola', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-football-line'],
+                    ['name' => 'Futsal', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-football-line'],
+                    ['name' => 'Bola Basket', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-basketball-line'],
+                    ['name' => 'Bola Voli', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-basketball-line'],
+                ],
+            ],
+            'Bela Diri' => [
+                'icon' => 'ri-sword-line',
+                'color' => 'rose',
+                'sports' => [
+                    ['name' => 'Pencak Silat', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-shield-star-line'],
+                    ['name' => 'Tinju', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-boxing-line'],
+                    ['name' => 'Muay Thai', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-boxing-line'],
+                    ['name' => 'Karate', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-shield-line'],
+                    ['name' => 'Taekwondo', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-shield-line'],
+                ],
+            ],
+            'Gerak, Keterampilan & Rekreasi' => [
+                'icon' => 'ri-compass-3-line',
+                'color' => 'amber',
+                'sports' => [
+                    ['name' => 'Panjat Tebing', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-landscape-line'],
+                    ['name' => 'Tari', 'metric' => 'duration', 'unit_label' => 'Durasi', 'icon' => 'ri-music-2-line'],
+                ],
+            ],
+        ];
+    }
+
+    public static function getSportMeta($sportName)
+    {
+        foreach (self::getSportCatalog() as $catName => $catData) {
+            foreach ($catData['sports'] as $sport) {
+                if (strcasecmp($sport['name'], (string)$sportName) === 0) {
+                    return array_merge($sport, [
+                        'category' => $catName,
+                        'color' => $catData['color'],
+                    ]);
+                }
+            }
+        }
+        return [
+            'name' => $sportName ?: 'Lari',
+            'category' => 'Kardio & Daya Tahan',
+            'metric' => 'duration',
+            'unit_label' => 'Durasi',
+            'icon' => 'ri-run-line',
+            'color' => 'emerald',
+        ];
+    }
+
+    public static function isDistanceSport($sportName)
+    {
+        return self::getSportMeta($sportName)['metric'] === 'distance_duration';
+    }
+
     public function __construct()
     {
         parent::__construct();
@@ -98,6 +202,35 @@ class RunnerModel extends Model
                 $this->db->exec("INSERT INTO runner_events (group_id, name, slug, description, start_date, end_date, target_km, mode, team_mode, cost, status)
                     VALUES (1, 'KMI Virtual Run 42K', 'kmi-virtual-run-42k', 'Tantangan akumulasi lari 42 KM untuk kebugaran para guru dan staf KMI', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 60 DAY), 42.00, 'MANUAL', 'solo', 0.00, 'ACTIVE')");
             }
+
+            // Schema upgrade for Multi-Sport & Manager Support
+            $cols = $this->db->query("SHOW COLUMNS FROM runner_activities")->fetchAll(PDO::FETCH_COLUMN);
+            if (!in_array('sport_category', $cols, true)) {
+                $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `sport_category` varchar(100) NOT NULL DEFAULT 'Kardio & Daya Tahan' AFTER `activity_date`");
+            }
+            if (!in_array('sport_type', $cols, true)) {
+                $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `sport_type` varchar(100) NOT NULL DEFAULT 'Lari' AFTER `sport_category`");
+            }
+            if (!in_array('proof_image', $cols, true)) {
+                $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `proof_image` varchar(255) DEFAULT NULL AFTER `strava_url`");
+            }
+            // Allow flexible activity_type & optional event/distance
+            $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `activity_type` varchar(100) NOT NULL DEFAULT 'Lari'");
+            $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `event_id` int(11) NOT NULL DEFAULT 0");
+            $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `participant_id` int(11) NOT NULL DEFAULT 0");
+            $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `distance_km` decimal(8,2) NOT NULL DEFAULT 0.00");
+            $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `pace_seconds` int(11) NOT NULL DEFAULT 0");
+
+            $this->db->exec("CREATE TABLE IF NOT EXISTS `sport_managers` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `user_id` int(11) NOT NULL,
+                `assigned_sports` text DEFAULT NULL,
+                `created_by` int(11) DEFAULT NULL,
+                `created_at` datetime DEFAULT current_timestamp(),
+                `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uq_sport_manager_user` (`user_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         } catch (\Exception $e) {
             // Ignore if restricted or already exists
         }
@@ -290,6 +423,7 @@ class RunnerModel extends Model
 
     public function updateParticipantStats($participantId)
     {
+        if ((int)$participantId <= 0) return;
         $part = $this->db->query("SELECT * FROM runner_participants WHERE id = " . (int)$participantId)->fetch(PDO::FETCH_ASSOC);
         if (!$part) return;
 
@@ -349,21 +483,25 @@ class RunnerModel extends Model
     {
         $sql = "INSERT INTO runner_activities (
                     event_id, participant_id, user_id, activity_date,
-                    activity_type, distance_km, duration_seconds, pace_seconds,
-                    elevation_gain_m, strava_url, notes, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')";
+                    sport_category, sport_type, activity_type, distance_km,
+                    duration_seconds, pace_seconds, elevation_gain_m,
+                    strava_url, proof_image, notes, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
-            (int)$data['event_id'],
-            (int)$data['participant_id'],
+            (int)($data['event_id'] ?? 0),
+            (int)($data['participant_id'] ?? 0),
             (int)$data['user_id'],
             $data['activity_date'],
-            $data['activity_type'] ?? 'Run',
-            (float)$data['distance_km'],
+            $data['sport_category'] ?? 'Kardio & Daya Tahan',
+            $data['sport_type'] ?? 'Lari',
+            $data['activity_type'] ?? ($data['sport_type'] ?? 'Lari'),
+            (float)($data['distance_km'] ?? 0),
             (int)$data['duration_seconds'],
-            (int)$data['pace_seconds'],
+            (int)($data['pace_seconds'] ?? 0),
             (int)($data['elevation_gain_m'] ?? 0),
             $data['strava_url'] ?? null,
+            $data['proof_image'] ?? null,
             $data['notes'] ?? null
         ]);
         return (int)$this->db->lastInsertId();
@@ -382,24 +520,27 @@ class RunnerModel extends Model
         }
 
         $sql = "UPDATE runner_activities SET 
-                    activity_date = ?, activity_type = ?, distance_km = ?,
-                    duration_seconds = ?, pace_seconds = ?, elevation_gain_m = ?,
-                    strava_url = ?, notes = ?
+                    activity_date = ?, sport_category = ?, sport_type = ?, activity_type = ?,
+                    distance_km = ?, duration_seconds = ?, pace_seconds = ?,
+                    elevation_gain_m = ?, strava_url = ?, proof_image = COALESCE(?, proof_image), notes = ?
                 WHERE id = ?";
         $stmt = $this->db->prepare($sql);
         $ok = $stmt->execute([
             $data['activity_date'],
-            $data['activity_type'] ?? 'Run',
-            (float)$data['distance_km'],
+            $data['sport_category'] ?? ($act['sport_category'] ?? 'Kardio & Daya Tahan'),
+            $data['sport_type'] ?? ($act['sport_type'] ?? 'Lari'),
+            $data['activity_type'] ?? ($data['sport_type'] ?? 'Lari'),
+            (float)($data['distance_km'] ?? 0),
             (int)$data['duration_seconds'],
-            (int)$data['pace_seconds'],
+            (int)($data['pace_seconds'] ?? 0),
             (int)($data['elevation_gain_m'] ?? 0),
             $data['strava_url'] ?? null,
+            $data['proof_image'] ?? null,
             $data['notes'] ?? null,
             (int)$id
         ]);
 
-        if ($ok && $act['status'] === 'approved') {
+        if ($ok && $act['status'] === 'approved' && (int)$act['participant_id'] > 0) {
             $this->updateParticipantStats((int)$act['participant_id']);
         }
 
@@ -431,7 +572,7 @@ class RunnerModel extends Model
         $stmt = $this->db->prepare("SELECT a.*, u.nama, e.name as event_name 
                                     FROM runner_activities a
                                     JOIN users u ON a.user_id = u.id
-                                    JOIN runner_events e ON a.event_id = e.id
+                                    LEFT JOIN runner_events e ON a.event_id = e.id
                                     WHERE a.id = ?");
         $stmt->execute([(int)$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
@@ -448,7 +589,7 @@ class RunnerModel extends Model
         $whereStr = implode(" AND ", $where);
         $sql = "SELECT a.*, e.name as event_name, e.target_km 
                 FROM runner_activities a
-                JOIN runner_events e ON a.event_id = e.id
+                LEFT JOIN runner_events e ON a.event_id = e.id
                 WHERE $whereStr
                 ORDER BY a.activity_date DESC, a.id DESC";
         $stmt = $this->db->prepare($sql);
@@ -469,13 +610,154 @@ class RunnerModel extends Model
                 FROM runner_activities a
                 JOIN users u ON a.user_id = u.id
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
-                JOIN runner_events e ON a.event_id = e.id
-                JOIN runner_participants p ON a.participant_id = p.id
+                LEFT JOIN runner_events e ON a.event_id = e.id
+                LEFT JOIN runner_participants p ON a.participant_id = p.id
                 WHERE $whereStr
                 ORDER BY a.created_at ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Multi-Sport Leaderboards:
+     * Only returns sports that have >= 1 approved activity, ordered by most entries DESC.
+     */
+    public function getSportLeaderboards()
+    {
+        $summarySql = "SELECT COALESCE(NULLIF(sport_type, ''), 'Lari') as sport_type,
+                              COALESCE(NULLIF(sport_category, ''), 'Kardio & Daya Tahan') as sport_category,
+                              COUNT(*) as entry_count,
+                              COUNT(DISTINCT user_id) as participant_count,
+                              COALESCE(SUM(distance_km), 0) as total_km,
+                              COALESCE(SUM(duration_seconds), 0) as total_duration_seconds
+                       FROM runner_activities
+                       WHERE status = 'approved'
+                       GROUP BY COALESCE(NULLIF(sport_type, ''), 'Lari'), COALESCE(NULLIF(sport_category, ''), 'Kardio & Daya Tahan')
+                       HAVING entry_count > 0
+                       ORDER BY entry_count DESC, total_duration_seconds DESC";
+        $sports = $this->db->query($summarySql)->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($sports as &$sp) {
+            $sportName = $sp['sport_type'];
+            $meta = self::getSportMeta($sportName);
+            $sp['meta'] = $meta;
+            $isDist = ($meta['metric'] === 'distance_duration');
+
+            $orderSql = $isDist
+                ? "total_km DESC, total_duration_seconds ASC, session_count DESC"
+                : "total_duration_seconds DESC, session_count DESC";
+
+            $rankSql = "SELECT a.user_id,
+                               u.nama,
+                               u.username,
+                               tp.nip,
+                               tp.profile_picture,
+                               COUNT(*) as session_count,
+                               COALESCE(SUM(a.distance_km), 0) as total_km,
+                               COALESCE(SUM(a.duration_seconds), 0) as total_duration_seconds
+                        FROM runner_activities a
+                        JOIN users u ON a.user_id = u.id
+                        LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+                        WHERE a.status = 'approved'
+                          AND COALESCE(NULLIF(a.sport_type, ''), 'Lari') = ?
+                        GROUP BY a.user_id, u.nama, u.username, tp.nip, tp.profile_picture
+                        ORDER BY $orderSql";
+            $rStmt = $this->db->prepare($rankSql);
+            $rStmt->execute([$sportName]);
+            $sp['leaders'] = $rStmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        unset($sp);
+
+        return $sports;
+    }
+
+    // ==========================================
+    // 4. SPORT MANAGERS (APPROVER ROLE PER SPORT)
+    // ==========================================
+
+    public function getManagers()
+    {
+        $sql = "SELECT m.*, u.nama, u.username, tp.nip, tp.profile_picture
+                FROM sport_managers m
+                JOIN users u ON m.user_id = u.id
+                LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+                WHERE u.deleted_at IS NULL
+                ORDER BY u.nama ASC";
+        $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$r) {
+            $decoded = json_decode($r['assigned_sports'] ?? '[]', true);
+            $r['sports_list'] = is_array($decoded) ? $decoded : [];
+        }
+        unset($r);
+        return $rows;
+    }
+
+    public function getManagerAllowedSports($userId)
+    {
+        $stmt = $this->db->prepare("SELECT assigned_sports FROM sport_managers WHERE user_id = ? LIMIT 1");
+        $stmt->execute([(int)$userId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return [];
+        $decoded = json_decode($row['assigned_sports'] ?? '[]', true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    public function isManager($userId)
+    {
+        return !empty($this->getManagerAllowedSports($userId));
+    }
+
+    public function canVerifySport($userId, $sportType)
+    {
+        $allowed = $this->getManagerAllowedSports($userId);
+        if (empty($allowed)) return false;
+        if (in_array('*', $allowed, true)) return true;
+        return in_array($sportType ?: 'Lari', $allowed, true);
+    }
+
+    public function saveManager($userId, array $sports, $adminId = null)
+    {
+        $cleanSports = in_array('*', $sports, true) ? ['*'] : array_values(array_unique(array_filter(array_map('trim', $sports))));
+        if (empty($cleanSports)) return false;
+
+        $json = json_encode($cleanSports, JSON_UNESCAPED_UNICODE);
+        $sql = "INSERT INTO sport_managers (user_id, assigned_sports, created_by)
+                VALUES (?, ?, ?)
+                ON DUPLICATE KEY UPDATE assigned_sports = VALUES(assigned_sports), updated_at = NOW()";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([(int)$userId, $json, $adminId ? (int)$adminId : null]);
+    }
+
+    public function deleteManager($userId)
+    {
+        $stmt = $this->db->prepare("DELETE FROM sport_managers WHERE user_id = ?");
+        return $stmt->execute([(int)$userId]);
+    }
+
+    public function getPendingActivitiesForReviewer($userId, $isAdmin = false)
+    {
+        $allPending = $this->getPendingActivities();
+        if ($isAdmin) return $allPending;
+
+        $allowed = $this->getManagerAllowedSports($userId);
+        if (empty($allowed)) return [];
+        if (in_array('*', $allowed, true)) return $allPending;
+
+        return array_values(array_filter($allPending, function ($act) use ($allowed) {
+            $st = $act['sport_type'] ?: 'Lari';
+            return in_array($st, $allowed, true);
+        }));
+    }
+
+    public function getAllActiveTeachers()
+    {
+        $sql = "SELECT u.id, u.nama, u.username, tp.nip
+                FROM users u
+                LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+                WHERE u.role = 'pengajar' AND u.is_active = 1 AND u.deleted_at IS NULL
+                ORDER BY u.nama ASC";
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function verifyActivity($activityId, $status, $adminId, $notes = '')
@@ -490,7 +772,7 @@ class RunnerModel extends Model
         $stmt = $this->db->prepare($sql);
         $ok = $stmt->execute([$newStatus, (int)$adminId, $notes, (int)$activityId]);
 
-        if ($ok) {
+        if ($ok && (int)$act['participant_id'] > 0) {
             // Update akumulasi KM peserta
             $this->updateParticipantStats((int)$act['participant_id']);
         }
