@@ -26,19 +26,19 @@ function runner_format_speed($km, $seconds) {
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <!-- Top Bar: Header & Event Dropdown Selector -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">EKSKUL & KEBUGARAN</div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Olahraga & Leaderboard Kebugaran</h1>
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
+            <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">EKSKUL &amp; KEBUGARAN</div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Olahraga &amp; Leaderboard Kebugaran</h1>
             <p class="text-xs text-gray-500 mt-1">Papan peringkat otomatis dari seluruh cabang olahraga aktif, diurutkan dari cabang yang paling diminati.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
             <?php if (!empty($events)): ?>
-                <div class="relative min-w-[240px]">
+                <div class="relative w-full sm:w-56">
                     <label for="event_selector" class="sr-only">Pilih Event</label>
                     <select id="event_selector" onchange="changeRunnerEvent(this.value)" 
-                            class="w-full pl-3.5 pr-8 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none">
+                            class="w-full pl-3 pr-8 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none truncate">
                         <?php foreach ($events as $ev): ?>
                             <option value="<?= $ev['id'] ?>" <?= ($eventId == $ev['id']) ? 'selected' : '' ?>>
                                 Event: <?= htmlspecialchars($ev['name']) ?> (<?= (float)$ev['target_km'] ?>K)
@@ -50,26 +50,29 @@ function runner_format_speed($km, $seconds) {
 
             <?php if ($isAdmin): ?>
                 <button type="button" onclick="openModal('modal-manage-groups')" 
-                        class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap" title="Kelola Kategori Event">
+                        class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Kelola Kategori Event">
                     <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kategori Event
                 </button>
                 <button type="button" onclick="openModal('modal-add-event')" 
-                        class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                        class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <i class="ri-add-line text-sm"></i> Event Baru
                 </button>
             <?php endif; ?>
         </div>
     </div>
 
+    <?php
+        $resolvedTab = ($activeTab === 'admin_panel') ? 'validation' : $activeTab;
+    ?>
     <!-- Navigation Tabs -->
     <div class="flex border-b border-gray-200 gap-2 overflow-x-auto">
         <button type="button" onclick="switchRunnerTab('leaderboard')" id="tab-btn-leaderboard"
-                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'leaderboard') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
-            <i class="ri-trophy-line text-base"></i> Leaderboard Olahraga
+                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'leaderboard') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+            <i class="ri-trophy-line text-base"></i> Leaderboard
         </button>
 
         <button type="button" onclick="switchRunnerTab('my_activities')" id="tab-btn-my_activities"
-                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'my_activities') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'my_activities') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
             <i class="ri-run-line text-base"></i> Aktivitas Saya
             <?php if (!empty($myActivities)): ?>
                 <span class="ml-1 px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-700 rounded-full font-bold">
@@ -79,9 +82,9 @@ function runner_format_speed($km, $seconds) {
         </button>
 
         <?php if ($canManage): ?>
-            <button type="button" onclick="switchRunnerTab('admin_panel')" id="tab-btn-admin_panel"
-                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'admin_panel') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
-                <i class="ri-shield-check-line text-base"></i> <?= $isAdmin ? 'Kelola & Validasi' : 'Validasi Approver' ?>
+            <button type="button" onclick="switchRunnerTab('validation')" id="tab-btn-validation"
+                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'validation') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                <i class="ri-shield-check-line text-base"></i> Validasi
                 <?php if (!empty($pendingActivities) && count($pendingActivities) > 0): ?>
                     <span class="ml-1 px-2 py-0.5 text-[10px] bg-amber-500 text-white rounded-full font-extrabold animate-pulse">
                         <?= count($pendingActivities) ?> Pending
@@ -89,13 +92,39 @@ function runner_format_speed($km, $seconds) {
                 <?php endif; ?>
             </button>
         <?php endif; ?>
+
+        <?php if ($isAdmin): ?>
+            <button type="button" onclick="switchRunnerTab('approvers')" id="tab-btn-approvers"
+                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'approvers') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                <i class="ri-user-settings-line text-base"></i> Approver
+                <?php if (!empty($managers)): ?>
+                    <span class="ml-1 px-1.5 py-0.5 text-[10px] bg-indigo-100 text-indigo-700 rounded-full font-bold">
+                        <?= count($managers) ?>
+                    </span>
+                <?php endif; ?>
+            </button>
+        <?php endif; ?>
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 1: LEADERBOARD MULTI-OLAHRAGA & EVENT                -->
+    <!-- TAB 1: LEADERBOARD (ALL SPORT & LEADERBOARD EVENT)       -->
     <!-- ======================================================== -->
-    <div id="tab-content-leaderboard" class="tab-pane <?= ($activeTab === 'leaderboard') ? '' : 'hidden' ?> space-y-6">
+    <div id="tab-content-leaderboard" class="tab-pane <?= ($resolvedTab === 'leaderboard') ? '' : 'hidden' ?> space-y-5">
 
+        <!-- 2 Sub-Tab Switcher: All Sport vs Leaderboard Event -->
+        <div class="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200/70 gap-1">
+            <button type="button" onclick="switchLeaderboardSubtab('all_sport')" id="subtab-btn-all_sport"
+                    class="lb-subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-xs flex items-center gap-1.5">
+                <i class="ri-bar-chart-2-line"></i> All Sport
+            </button>
+            <button type="button" onclick="switchLeaderboardSubtab('event')" id="subtab-btn-event"
+                    class="lb-subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-800 flex items-center gap-1.5">
+                <i class="ri-flag-2-line"></i> Leaderboard Event
+            </button>
+        </div>
+
+        <!-- SUB-TAB 1A: ALL SPORT LEADERBOARD -->
+        <div id="subtab-content-all_sport" class="lb-subtab-pane space-y-5">
         <!-- Multi-Sport Leaderboards (Only sports with approved data, sorted by entry count DESC) -->
         <?php if (empty($sportLeaderboards)): ?>
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 text-center text-gray-400">
@@ -106,15 +135,15 @@ function runner_format_speed($km, $seconds) {
         <?php else: ?>
             <!-- Quick Sport Filter Pills -->
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="filterSportBoard('all', this)" class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs transition">
+                <button type="button" onclick="filterSportBoard('all', this)" class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition">
                     Semua Aktif (<?= count($sportLeaderboards) ?>)
                 </button>
                 <?php foreach ($sportLeaderboards as $sp): ?>
                     <button type="button" onclick="filterSportBoard('<?= htmlspecialchars($sp['sport_type'], ENT_QUOTES) ?>', this)"
                             class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 transition flex items-center gap-1.5">
-                        <i class="<?= htmlspecialchars($sp['meta']['icon']) ?> text-emerald-600"></i>
+                        <i class="pill-icon <?= htmlspecialchars($sp['meta']['icon']) ?> text-emerald-600"></i>
                         <span><?= htmlspecialchars($sp['sport_type']) ?></span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600 font-bold"><?= (int)$sp['entry_count'] ?></span>
+                        <span class="pill-count px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600 font-bold"><?= (int)$sp['entry_count'] ?></span>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -223,7 +252,10 @@ function runner_format_speed($km, $seconds) {
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
+        </div><!-- end subtab-content-all_sport -->
 
+        <!-- SUB-TAB 1B: LEADERBOARD EVENT -->
+        <div id="subtab-content-event" class="lb-subtab-pane hidden space-y-5">
         <?php if ($event): ?>
             <!-- Event Hero / Summary Card (Virtual Run Challenge) -->
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 relative overflow-hidden">
@@ -435,13 +467,14 @@ function runner_format_speed($km, $seconds) {
                 <p class="text-xs text-gray-400 mt-1">Silakan pilih event lain dari menu atas atau hubungi Admin untuk membuat event baru.</p>
             </div>
         <?php endif; ?>
+        </div><!-- end subtab-content-event -->
 
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 2: AKTIVITAS SAYA (Input Multi-Olahraga & Riwayat)   -->
+    <!-- TAB 2: AKTIVITAS SAYA (Riwayat + Tombol Popup Input)     -->
     <!-- ======================================================== -->
-    <div id="tab-content-my_activities" class="tab-pane <?= ($activeTab === 'my_activities') ? '' : 'hidden' ?> space-y-6">
+    <div id="tab-content-my_activities" class="tab-pane <?= ($resolvedTab === 'my_activities') ? '' : 'hidden' ?> space-y-6">
 
         <?php if ($event && $myParticipant): ?>
             <!-- Event Hero Banner (Progress Event Terdaftar) -->
@@ -486,134 +519,19 @@ function runner_format_speed($km, $seconds) {
             </div>
         <?php endif; ?>
 
-        <!-- Card Form: Input Aktivitas Olahraga -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-5">
-                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    <i class="ri-add-circle-line text-emerald-600 text-base"></i> Input Aktivitas Olahraga
-                </h3>
-                <span class="text-xs text-gray-400">Sertakan link Strava atau foto bukti untuk validasi Approver/Admin</span>
-            </div>
-
-            <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- Kategori Olahraga -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga *</label>
-                        <select id="act_sport_category" name="sport_category" onchange="onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist')"
-                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <?php foreach ($sportCatalog as $catName => $catInfo): ?>
-                                <option value="<?= htmlspecialchars($catName) ?>"><?= htmlspecialchars($catName) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <!-- Cabang Olahraga -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga *</label>
-                        <select id="act_sport_type" name="sport_type" onchange="onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace')"
-                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                        </select>
-                    </div>
-
-                    <!-- Event (Opsional) -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
-                        <select name="event_id" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <option value="0">Aktivitas Reguler (Non-Event)</option>
-                            <?php foreach ($events as $evOpt): ?>
-                                <option value="<?= $evOpt['id'] ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($evOpt['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Tanggal -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal *</label>
-                        <input type="date" name="activity_date" value="<?= date('Y-m-d') ?>" required
-                               class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                    </div>
-
-                    <!-- Durasi (HH:MM:SS) -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Durasi (HH:MM:SS) *</label>
-                        <input type="text" name="duration" id="act_dur" placeholder="00:45:00" required
-                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
-                               pattern="([0-9]{1,2}:)?[0-9]{2}:[0-9]{2}"
-                               title="Format: HH:MM:SS atau MM:SS (contoh 01:05:30 atau 45:00)"
-                               class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                        <span class="text-[10px] text-gray-400 mt-0.5 block">Format: HH:MM:SS (contoh: 00:45:00 untuk 45 menit)</span>
-                    </div>
-                </div>
-
-                <!-- Field Khusus Lari & Bersepeda (Jarak, Pace/Kecepatan, Elevasi) -->
-                <div id="act_distance_fields" class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-emerald-50/40 border border-emerald-100">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM) *</label>
-                        <input type="number" step="0.01" min="0.01" name="distance_km" id="act_dist" placeholder="contoh: 5.25"
-                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
-                               class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none transition-all">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" id="act_metric_label">Pace (otomatis, m/km)</label>
-                        <input type="text" name="pace" id="act_pace" placeholder="06:30" readonly
-                               class="w-full px-3.5 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Elevation Gain (m)</label>
-                        <input type="number" name="elevation_gain_m" value="0" min="0" placeholder="0"
-                               class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                </div>
-
-                <!-- Bukti Aktivitas: Link Strava ATAU Upload Foto -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava / Aktivitas</label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-orange-500">
-                                <i class="ri-external-link-line"></i>
-                            </div>
-                            <input type="url" name="strava_url" placeholder="https://www.strava.com/activities/..."
-                                   class="w-full pl-10 pr-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload Foto Bukti</label>
-                        <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
-                               class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
-                    </div>
-                </div>
-
-                <!-- Catatan Tambahan -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Catatan (opsional)</label>
-                    <input type="text" name="notes" placeholder="Lokasi latihan, keterangan sesi, dsb."
-                           class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                </div>
-
-                <!-- Submit Button -->
-                <div class="pt-1">
-                    <button type="submit" 
-                            class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
-                        <i class="ri-save-line"></i> Simpan & Kirim Aktivitas
-                    </button>
-                </div>
-            </form>
-        </div>
-
         <!-- List: Riwayat Aktivitas Saya -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
-                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    <i class="ri-history-line text-emerald-600"></i> Riwayat Aktivitas Saya
-                </h3>
-                <span class="text-xs text-gray-400"><?= count($myActivities) ?> catatan tersimpan</span>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                        <i class="ri-history-line text-emerald-600"></i> Riwayat Aktivitas Saya
+                    </h3>
+                    <span class="text-xs text-gray-400"><?= count($myActivities) ?> catatan tersimpan</span>
+                </div>
+                <button type="button" onclick="openModal('modal-submit-activity')"
+                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <i class="ri-add-line text-sm"></i> Catat Aktivitas
+                </button>
             </div>
 
             <?php if (empty($myActivities)): ?>
@@ -730,10 +648,10 @@ function runner_format_speed($km, $seconds) {
     </div>
 
     <!-- ======================================================== -->
-    <!-- TAB 3: KELOLA & VALIDASI (Admin & Sport Manager)         -->
+    <!-- TAB 3: VALIDASI AKTIVITAS (Admin & Approver)             -->
     <!-- ======================================================== -->
     <?php if ($canManage): ?>
-    <div id="tab-content-admin_panel" class="tab-pane <?= ($activeTab === 'admin_panel') ? '' : 'hidden' ?> space-y-6">
+    <div id="tab-content-validation" class="tab-pane <?= ($resolvedTab === 'validation') ? '' : 'hidden' ?> space-y-6">
 
         <!-- 3A: Validasi Aktivitas Guru (Pending Queue) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -858,147 +776,7 @@ function runner_format_speed($km, $seconds) {
         </div>
 
         <?php if ($isAdmin): ?>
-        <!-- 3B: Manajemen Approver Olahraga (Admin Only) -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                        <i class="ri-user-settings-line text-indigo-600"></i>
-                        Manajemen Approver Olahraga
-                    </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Tunjuk pengajar aktif sebagai Approver untuk menyetujui kiriman aktivitas (bisa pilih 1, 2, beberapa olahraga, atau Pilih Semua)</p>
-                </div>
-                <button type="button" onclick="openAddApproverModal()"
-                        class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5">
-                    <i class="ri-user-add-line"></i> Tambah Approver
-                </button>
-            </div>
-
-            <div class="p-6">
-                <?php if (empty($managers)): ?>
-                    <p class="text-xs text-gray-400 italic text-center py-4">Belum ada Approver Olahraga yang ditugaskan. Saat ini hanya Admin yang bisa menyetujui aktivitas.</p>
-                <?php else: ?>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-gray-50/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                                    <th class="py-2.5 px-4">Nama Approver</th>
-                                    <th class="py-2.5 px-4">Cabang Olahraga Dikelola</th>
-                                    <th class="py-2.5 px-4 text-center w-32">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100 text-xs">
-                                <?php foreach ($managers as $mgr): ?>
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-3 px-4 font-bold text-gray-900">
-                                            <?= htmlspecialchars($mgr['nama']) ?>
-                                            <div class="text-[10px] text-gray-400 font-normal"><?= htmlspecialchars($mgr['nip'] ?: $mgr['username']) ?></div>
-                                        </td>
-                                        <td class="py-3 px-4">
-                                            <div class="flex flex-wrap gap-1">
-                                                <?php if (in_array('*', $mgr['sports_list'], true)): ?>
-                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Semua Olahraga (Select All)</span>
-                                                <?php else: ?>
-                                                    <?php foreach ($mgr['sports_list'] as $ms): ?>
-                                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><?= htmlspecialchars($ms) ?></span>
-                                                    <?php endforeach; ?>
-                                                <?php endif; ?>
-                                            </div>
-                                        </td>
-                                        <td class="py-3 px-4 text-center">
-                                            <div class="inline-flex items-center gap-2">
-                                                <button type="button"
-                                                        data-mgr="<?= htmlspecialchars(json_encode($mgr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
-                                                        onclick="openEditApproverModal(JSON.parse(this.dataset.mgr))"
-                                                        class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button>
-                                                <form action="<?= url('/ekskul/olahraga/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Approver dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
-                                                    <input type="hidden" name="user_id" value="<?= $mgr['user_id'] ?>">
-                                                    <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold">Hapus</button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Modal Tambah / Edit Approver Olahraga (Admin Only) -->
-        <div id="modal-approver" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-                <button type="button" onclick="closeModal('modal-approver')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-                    <i class="ri-close-line text-xl"></i>
-                </button>
-
-                <h3 id="approver-modal-title" class="text-base font-extrabold text-gray-900 mb-1 flex items-center gap-2">
-                    <i class="ri-user-settings-line text-indigo-600"></i> Tambah Approver Olahraga
-                </h3>
-                <p class="text-xs text-gray-500 mb-4">Cari pengajar aktif lalu pilih cabang olahraga yang dapat di-approve.</p>
-
-                <form action="<?= url('/ekskul/olahraga/managers/store') ?>" method="POST" onsubmit="return validateApproverForm()" class="space-y-4">
-                    <input type="hidden" name="user_id" id="approver_user_id" value="">
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                        <div class="relative">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Cari Pengajar Aktif *</label>
-                            <div class="relative">
-                                <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                                <input type="text" id="approver_teacher_search" autocomplete="off"
-                                       placeholder="Ketik minimal 2 huruf nama / NIP..."
-                                       oninput="filterApproverTeachers(this.value)"
-                                       onfocus="filterApproverTeachers(this.value)"
-                                       class="w-full pl-8 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
-                                <button type="button" id="approver_clear_teacher" onclick="clearApproverTeacher()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                    <i class="ri-close-circle-fill text-sm"></i>
-                                </button>
-                            </div>
-                            <div id="approver_teacher_results" class="hidden absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-xl z-50 divide-y divide-gray-100"></div>
-                            <p id="approver_teacher_selected_info" class="text-[11px] text-emerald-700 font-semibold mt-1 hidden"></p>
-                        </div>
-
-                        <div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-4 py-2.5">
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-800">
-                                <input type="checkbox" name="select_all" value="1" id="manager_select_all" onchange="toggleAllManagerSports(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
-                                <span>Pilih Semua Olahraga (Select All)</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div id="manager_sports_grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
-                            <div class="bg-gray-50/70 p-3 rounded-xl border border-gray-200/70">
-                                <div class="text-[11px] font-extrabold text-gray-700 mb-2 flex items-center gap-1.5">
-                                    <i class="<?= htmlspecialchars($catInfo['icon']) ?> text-emerald-600"></i>
-                                    <?= htmlspecialchars($catName) ?>
-                                </div>
-                                <div class="space-y-1.5">
-                                    <?php foreach ($catInfo['sports'] as $spItem): ?>
-                                        <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-indigo-700">
-                                            <input type="checkbox" name="sports[]" value="<?= htmlspecialchars($spItem['name']) ?>" class="manager-sport-cb rounded text-indigo-600 focus:ring-indigo-500">
-                                            <span><?= htmlspecialchars($spItem['name']) ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
-                        <button type="button" onclick="closeModal('modal-approver')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
-                            Batal
-                        </button>
-                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-                            <i class="ri-save-line"></i> Simpan Approver
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- 3C: Kelola Master Event -->
+        <!-- 3B: Kelola Master Event (di Tab Validasi / Admin) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <div>
@@ -1095,6 +873,272 @@ function runner_format_speed($km, $seconds) {
 
     </div>
     <?php endif; ?>
+
+    <!-- ======================================================== -->
+    <!-- TAB 4: MANAJEMEN APPROVER OLAHRAGA (Admin Only)          -->
+    <!-- ======================================================== -->
+    <?php if ($isAdmin): ?>
+    <div id="tab-content-approvers" class="tab-pane <?= ($resolvedTab === 'approvers') ? '' : 'hidden' ?> space-y-6">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                        <i class="ri-user-settings-line text-indigo-600"></i>
+                        Manajemen Approver Olahraga
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Tunjuk pengajar aktif sebagai Approver untuk menyetujui kiriman aktivitas (bisa pilih 1, 2, beberapa olahraga, atau Pilih Semua)</p>
+                </div>
+                <button type="button" onclick="openAddApproverModal()"
+                        class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+                    <i class="ri-user-add-line"></i> Tambah Approver
+                </button>
+            </div>
+
+            <div class="p-6">
+                <?php if (empty($managers)): ?>
+                    <p class="text-xs text-gray-400 italic text-center py-4">Belum ada Approver Olahraga yang ditugaskan. Saat ini hanya Admin yang bisa menyetujui aktivitas.</p>
+                <?php else: ?>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
+                                    <th class="py-2.5 px-4">Nama Approver</th>
+                                    <th class="py-2.5 px-4">Cabang Olahraga Dikelola</th>
+                                    <th class="py-2.5 px-4 text-center w-32">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs">
+                                <?php foreach ($managers as $mgr): ?>
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-3 px-4 font-bold text-gray-900">
+                                            <?= htmlspecialchars($mgr['nama']) ?>
+                                            <div class="text-[10px] text-gray-400 font-normal"><?= htmlspecialchars($mgr['nip'] ?: $mgr['username']) ?></div>
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <div class="flex flex-wrap gap-1">
+                                                <?php if (in_array('*', $mgr['sports_list'], true)): ?>
+                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Semua Olahraga (Select All)</span>
+                                                <?php else: ?>
+                                                    <?php foreach ($mgr['sports_list'] as $ms): ?>
+                                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><?= htmlspecialchars($ms) ?></span>
+                                                    <?php endforeach; ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-4 text-center">
+                                            <div class="inline-flex items-center gap-2">
+                                                <button type="button"
+                                                        data-mgr="<?= htmlspecialchars(json_encode($mgr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                                        onclick="openEditApproverModal(JSON.parse(this.dataset.mgr))"
+                                                        class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button>
+                                                <form action="<?= url('/ekskul/olahraga/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Approver dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
+                                                    <input type="hidden" name="user_id" value="<?= $mgr['user_id'] ?>">
+                                                    <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold">Hapus</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah / Edit Approver Olahraga (Admin Only) -->
+    <div id="modal-approver" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeModal('modal-approver')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="ri-close-line text-xl"></i>
+            </button>
+
+            <h3 id="approver-modal-title" class="text-base font-extrabold text-gray-900 mb-1 flex items-center gap-2">
+                <i class="ri-user-settings-line text-indigo-600"></i> Tambah Approver Olahraga
+            </h3>
+            <p class="text-xs text-gray-500 mb-4">Cari pengajar aktif lalu pilih cabang olahraga yang dapat di-approve.</p>
+
+            <form action="<?= url('/ekskul/olahraga/managers/store') ?>" method="POST" onsubmit="return validateApproverForm()" class="space-y-4">
+                <input type="hidden" name="user_id" id="approver_user_id" value="">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div class="relative">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Cari Pengajar Aktif *</label>
+                        <div class="relative">
+                            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="approver_teacher_search" autocomplete="off"
+                                   placeholder="Ketik minimal 2 huruf nama / NIP..."
+                                   oninput="filterApproverTeachers(this.value)"
+                                   onfocus="filterApproverTeachers(this.value)"
+                                   class="w-full pl-8 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                            <button type="button" id="approver_clear_teacher" onclick="clearApproverTeacher()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                <i class="ri-close-circle-fill text-sm"></i>
+                            </button>
+                        </div>
+                        <div id="approver_teacher_results" class="hidden absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-xl z-50 divide-y divide-gray-100"></div>
+                        <p id="approver_teacher_selected_info" class="text-[11px] text-emerald-700 font-semibold mt-1 hidden"></p>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-4 py-2.5">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-800">
+                            <input type="checkbox" name="select_all" value="1" id="manager_select_all" onchange="toggleAllManagerSports(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Pilih Semua Olahraga (Select All)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="manager_sports_grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                        <div class="bg-gray-50/70 p-3 rounded-xl border border-gray-200/70">
+                            <div class="text-[11px] font-extrabold text-gray-700 mb-2 flex items-center gap-1.5">
+                                <i class="<?= htmlspecialchars($catInfo['icon']) ?> text-emerald-600"></i>
+                                <?= htmlspecialchars($catName) ?>
+                            </div>
+                            <div class="space-y-1.5">
+                                <?php foreach ($catInfo['sports'] as $spItem): ?>
+                                    <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-indigo-700">
+                                        <input type="checkbox" name="sports[]" value="<?= htmlspecialchars($spItem['name']) ?>" class="manager-sport-cb rounded text-indigo-600 focus:ring-indigo-500">
+                                        <span><?= htmlspecialchars($spItem['name']) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                    <button type="button" onclick="closeModal('modal-approver')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="ri-save-line"></i> Simpan Approver
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ======================================================== -->
+    <!-- MODAL: INPUT AKTIVITAS OLAHRAGA (POPUP)                  -->
+    <!-- ======================================================== -->
+    <div id="modal-submit-activity" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+            <button type="button" onclick="closeModal('modal-submit-activity')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="ri-close-line text-xl"></i>
+            </button>
+
+            <h3 class="text-base font-extrabold text-gray-900 mb-1 flex items-center gap-2">
+                <i class="ri-add-circle-line text-emerald-600 text-lg"></i> Input Aktivitas Olahraga
+            </h3>
+            <p class="text-xs text-gray-500 mb-4">Sertakan link Strava atau foto bukti untuk validasi Approver/Admin.</p>
+
+            <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga *</label>
+                        <select id="act_sport_category" name="sport_category" onchange="onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist')"
+                                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                                <option value="<?= htmlspecialchars($catName) ?>"><?= htmlspecialchars($catName) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga *</label>
+                        <select id="act_sport_type" name="sport_type" onchange="onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace')"
+                                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
+                        <select name="event_id" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <option value="0">Aktivitas Reguler (Non-Event)</option>
+                            <?php foreach ($events as $evOpt): ?>
+                                <option value="<?= $evOpt['id'] ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($evOpt['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal *</label>
+                        <input type="date" name="activity_date" value="<?= date('Y-m-d') ?>" required
+                               class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Durasi (HH:MM:SS) *</label>
+                        <input type="text" name="duration" id="act_dur" placeholder="00:45:00" required
+                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
+                               pattern="([0-9]{1,2}:)?[0-9]{2}:[0-9]{2}"
+                               title="Format: HH:MM:SS atau MM:SS (contoh 01:05:30 atau 45:00)"
+                               class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                        <span class="text-[10px] text-gray-400 mt-0.5 block">Contoh: 00:45:00 untuk 45 menit</span>
+                    </div>
+                </div>
+
+                <div id="act_distance_fields" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-100">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Jarak (KM) *</label>
+                        <input type="number" step="0.01" min="0.01" name="distance_km" id="act_dist" placeholder="5.25"
+                               oninput="calculateSportMetric('act_sport_type', 'act_dist', 'act_dur', 'act_pace')"
+                               class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1" id="act_metric_label">Pace (otomatis, m/km)</label>
+                        <input type="text" name="pace" id="act_pace" placeholder="06:30" readonly
+                               class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-sm font-medium font-mono text-gray-700 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Elevation Gain (m)</label>
+                        <input type="number" name="elevation_gain_m" value="0" min="0" placeholder="0"
+                               class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Link Strava / Aktivitas</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-orange-500">
+                                <i class="ri-external-link-line"></i>
+                            </div>
+                            <input type="url" name="strava_url" placeholder="https://www.strava.com/activities/..."
+                                   class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload Foto Bukti</label>
+                        <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
+                               class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Catatan (opsional)</label>
+                    <input type="text" name="notes" placeholder="Lokasi latihan, keterangan sesi, dsb."
+                           class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" onclick="closeModal('modal-submit-activity')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="ri-save-line"></i> Simpan &amp; Kirim Aktivitas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </main>
 
@@ -1618,14 +1662,37 @@ function runner_format_speed($km, $seconds) {
         }
     }
 
+    function switchLeaderboardSubtab(subtab) {
+        document.querySelectorAll('.lb-subtab-pane').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.lb-subtab-btn').forEach(b => {
+            b.classList.remove('bg-white', 'text-emerald-700', 'shadow-xs');
+            b.classList.add('text-gray-500', 'hover:text-gray-800');
+        });
+        const pane = document.getElementById('subtab-content-' + subtab);
+        const btn = document.getElementById('subtab-btn-' + subtab);
+        if (pane) pane.classList.remove('hidden');
+        if (btn) {
+            btn.classList.remove('text-gray-500', 'hover:text-gray-800');
+            btn.classList.add('bg-white', 'text-emerald-700', 'shadow-xs');
+        }
+    }
+
     function filterSportBoard(sportName, btn) {
         document.querySelectorAll('.sport-board-pill').forEach(p => {
-            p.classList.remove('bg-emerald-600', 'text-white', 'shadow-xs');
-            p.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-700');
+            p.classList.remove('bg-emerald-600', 'text-white', 'hover:bg-emerald-700', 'shadow-xs', 'font-bold');
+            p.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-700', 'hover:bg-emerald-50', 'hover:border-emerald-200', 'font-semibold');
+            const ic = p.querySelector('.pill-icon');
+            if (ic) { ic.classList.remove('text-white'); ic.classList.add('text-emerald-600'); }
+            const cnt = p.querySelector('.pill-count');
+            if (cnt) { cnt.classList.remove('bg-white/20', 'text-white'); cnt.classList.add('bg-gray-100', 'text-gray-600'); }
         });
         if (btn) {
-            btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-700');
-            btn.classList.add('bg-emerald-600', 'text-white', 'shadow-xs');
+            btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-700', 'hover:bg-emerald-50', 'hover:border-emerald-200', 'font-semibold');
+            btn.classList.add('bg-emerald-600', 'text-white', 'hover:bg-emerald-700', 'shadow-xs', 'font-bold');
+            const ic = btn.querySelector('.pill-icon');
+            if (ic) { ic.classList.remove('text-emerald-600'); ic.classList.add('text-white'); }
+            const cnt = btn.querySelector('.pill-count');
+            if (cnt) { cnt.classList.remove('bg-gray-100', 'text-gray-600'); cnt.classList.add('bg-white/20', 'text-white'); }
         }
         document.querySelectorAll('.sport-leaderboard-card').forEach(card => {
             if (sportName === 'all' || card.dataset.sport === sportName) {

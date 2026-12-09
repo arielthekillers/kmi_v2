@@ -357,7 +357,7 @@ class SportController extends Controller
             add_flash('Gagal memverifikasi aktivitas.', 'error');
         }
 
-        $this->redirect('/ekskul/olahraga?event_id=' . $eventId . '&tab=admin_panel');
+        $this->redirect('/ekskul/olahraga?event_id=' . $eventId . '&tab=validation');
     }
 
     /**
@@ -373,12 +373,12 @@ class SportController extends Controller
 
         if ($userId <= 0 || empty($sports)) {
             add_flash('Pilih pengajar dan minimal 1 cabang olahraga (atau Pilih Semua).', 'error');
-            $this->redirect('/ekskul/olahraga?tab=admin_panel');
+            $this->redirect('/ekskul/olahraga?tab=approvers');
         }
 
         $this->sportModel->saveManager($userId, $sports, $admin['id']);
         add_flash('Hak akses Approver Olahraga berhasil disimpan.', 'success');
-        $this->redirect('/ekskul/olahraga?tab=admin_panel');
+        $this->redirect('/ekskul/olahraga?tab=approvers');
     }
 
     /**
@@ -392,7 +392,7 @@ class SportController extends Controller
             $this->sportModel->deleteManager($userId);
             add_flash('Approver olahraga berhasil dihapus.', 'success');
         }
-        $this->redirect('/ekskul/olahraga?tab=admin_panel');
+        $this->redirect('/ekskul/olahraga?tab=approvers');
     }
 
     /**
