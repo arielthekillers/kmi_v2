@@ -81,7 +81,7 @@ function runner_format_speed($km, $seconds) {
         <?php if ($canManage): ?>
             <button type="button" onclick="switchRunnerTab('admin_panel')" id="tab-btn-admin_panel"
                     class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($activeTab === 'admin_panel') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
-                <i class="ri-shield-check-line text-base"></i> <?= $isAdmin ? 'Kelola & Validasi' : 'Approval Manager' ?>
+                <i class="ri-shield-check-line text-base"></i> <?= $isAdmin ? 'Kelola & Validasi' : 'Validasi Approver' ?>
                 <?php if (!empty($pendingActivities) && count($pendingActivities) > 0): ?>
                     <span class="ml-1 px-2 py-0.5 text-[10px] bg-amber-500 text-white rounded-full font-extrabold animate-pulse">
                         <?= count($pendingActivities) ?> Pending
@@ -492,7 +492,7 @@ function runner_format_speed($km, $seconds) {
                 <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                     <i class="ri-add-circle-line text-emerald-600 text-base"></i> Input Aktivitas Olahraga
                 </h3>
-                <span class="text-xs text-gray-400">Sertakan link Strava atau foto bukti untuk validasi Manager/Admin</span>
+                <span class="text-xs text-gray-400">Sertakan link Strava atau foto bukti untuk validasi Approver/Admin</span>
             </div>
 
             <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
@@ -858,70 +858,31 @@ function runner_format_speed($km, $seconds) {
         </div>
 
         <?php if ($isAdmin): ?>
-        <!-- 3B: Manajemen User Manager Olahraga (Admin Only) -->
+        <!-- 3B: Manajemen Approver Olahraga (Admin Only) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                         <i class="ri-user-settings-line text-indigo-600"></i>
-                        Manajemen Manager Olahraga (Approver)
+                        Manajemen Approver Olahraga
                     </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Tunjuk pengajar sebagai Manager untuk menyetujui kiriman aktivitas (bisa pilih 1, 2, beberapa olahraga, atau Pilih Semua)</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Tunjuk pengajar aktif sebagai Approver untuk menyetujui kiriman aktivitas (bisa pilih 1, 2, beberapa olahraga, atau Pilih Semua)</p>
                 </div>
+                <button type="button" onclick="openAddApproverModal()"
+                        class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+                    <i class="ri-user-add-line"></i> Tambah Approver
+                </button>
             </div>
 
-            <div class="p-6 space-y-6">
-                <form action="<?= url('/ekskul/olahraga/managers/store') ?>" method="POST" class="p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Pengajar *</label>
-                            <select name="user_id" id="manager_user_select" required class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <option value="">-- Pilih Pengajar --</option>
-                                <?php foreach ($allTeachers as $t): ?>
-                                    <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['nama']) ?> (<?= htmlspecialchars($t['nip'] ?: $t['username']) ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-2.5">
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-700">
-                                <input type="checkbox" name="select_all" value="1" id="manager_select_all" onchange="toggleAllManagerSports(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
-                                <span>Pilih Semua Olahraga (Select All)</span>
-                            </label>
-                            <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition">
-                                <i class="ri-save-line"></i> Simpan Manager
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="manager_sports_grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
-                            <div class="bg-white p-3 rounded-xl border border-gray-200/70">
-                                <div class="text-[11px] font-extrabold text-gray-700 mb-2 flex items-center gap-1.5">
-                                    <i class="<?= htmlspecialchars($catInfo['icon']) ?> text-emerald-600"></i>
-                                    <?= htmlspecialchars($catName) ?>
-                                </div>
-                                <div class="space-y-1.5">
-                                    <?php foreach ($catInfo['sports'] as $spItem): ?>
-                                        <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-indigo-700">
-                                            <input type="checkbox" name="sports[]" value="<?= htmlspecialchars($spItem['name']) ?>" class="manager-sport-cb rounded text-indigo-600 focus:ring-indigo-500">
-                                            <span><?= htmlspecialchars($spItem['name']) ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </form>
-
+            <div class="p-6">
                 <?php if (empty($managers)): ?>
-                    <p class="text-xs text-gray-400 italic text-center py-2">Belum ada Manager Olahraga yang ditugaskan. Saat ini hanya Admin yang bisa menyetujui aktivitas.</p>
+                    <p class="text-xs text-gray-400 italic text-center py-4">Belum ada Approver Olahraga yang ditugaskan. Saat ini hanya Admin yang bisa menyetujui aktivitas.</p>
                 <?php else: ?>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                                    <th class="py-2.5 px-4">Nama Manager</th>
+                                    <th class="py-2.5 px-4">Nama Approver</th>
                                     <th class="py-2.5 px-4">Cabang Olahraga Dikelola</th>
                                     <th class="py-2.5 px-4 text-center w-32">Aksi</th>
                                 </tr>
@@ -948,9 +909,9 @@ function runner_format_speed($km, $seconds) {
                                             <div class="inline-flex items-center gap-2">
                                                 <button type="button"
                                                         data-mgr="<?= htmlspecialchars(json_encode($mgr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
-                                                        onclick="editManagerForm(JSON.parse(this.dataset.mgr))"
+                                                        onclick="openEditApproverModal(JSON.parse(this.dataset.mgr))"
                                                         class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button>
-                                                <form action="<?= url('/ekskul/olahraga/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Manager dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
+                                                <form action="<?= url('/ekskul/olahraga/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Approver dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
                                                     <input type="hidden" name="user_id" value="<?= $mgr['user_id'] ?>">
                                                     <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold">Hapus</button>
                                                 </form>
@@ -962,6 +923,78 @@ function runner_format_speed($km, $seconds) {
                         </table>
                     </div>
                 <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Modal Tambah / Edit Approver Olahraga (Admin Only) -->
+        <div id="modal-approver" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                <button type="button" onclick="closeModal('modal-approver')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                    <i class="ri-close-line text-xl"></i>
+                </button>
+
+                <h3 id="approver-modal-title" class="text-base font-extrabold text-gray-900 mb-1 flex items-center gap-2">
+                    <i class="ri-user-settings-line text-indigo-600"></i> Tambah Approver Olahraga
+                </h3>
+                <p class="text-xs text-gray-500 mb-4">Cari pengajar aktif lalu pilih cabang olahraga yang dapat di-approve.</p>
+
+                <form action="<?= url('/ekskul/olahraga/managers/store') ?>" method="POST" onsubmit="return validateApproverForm()" class="space-y-4">
+                    <input type="hidden" name="user_id" id="approver_user_id" value="">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Cari Pengajar Aktif *</label>
+                            <div class="relative">
+                                <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                                <input type="text" id="approver_teacher_search" autocomplete="off"
+                                       placeholder="Ketik minimal 2 huruf nama / NIP..."
+                                       oninput="filterApproverTeachers(this.value)"
+                                       onfocus="filterApproverTeachers(this.value)"
+                                       class="w-full pl-8 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                                <button type="button" id="approver_clear_teacher" onclick="clearApproverTeacher()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                    <i class="ri-close-circle-fill text-sm"></i>
+                                </button>
+                            </div>
+                            <div id="approver_teacher_results" class="hidden absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-xl z-50 divide-y divide-gray-100"></div>
+                            <p id="approver_teacher_selected_info" class="text-[11px] text-emerald-700 font-semibold mt-1 hidden"></p>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-4 py-2.5">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-800">
+                                <input type="checkbox" name="select_all" value="1" id="manager_select_all" onchange="toggleAllManagerSports(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Pilih Semua Olahraga (Select All)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="manager_sports_grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                            <div class="bg-gray-50/70 p-3 rounded-xl border border-gray-200/70">
+                                <div class="text-[11px] font-extrabold text-gray-700 mb-2 flex items-center gap-1.5">
+                                    <i class="<?= htmlspecialchars($catInfo['icon']) ?> text-emerald-600"></i>
+                                    <?= htmlspecialchars($catName) ?>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <?php foreach ($catInfo['sports'] as $spItem): ?>
+                                        <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-indigo-700">
+                                            <input type="checkbox" name="sports[]" value="<?= htmlspecialchars($spItem['name']) ?>" class="manager-sport-cb rounded text-indigo-600 focus:ring-indigo-500">
+                                            <span><?= htmlspecialchars($spItem['name']) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                        <button type="button" onclick="closeModal('modal-approver')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="ri-save-line"></i> Simpan Approver
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
 
@@ -1603,20 +1636,86 @@ function runner_format_speed($km, $seconds) {
         });
     }
 
-    function toggleAllManagerSports(checked) {
-        document.querySelectorAll('.manager-sport-cb').forEach(cb => {
-            cb.checked = checked;
-            cb.disabled = checked;
-        });
+    const ACTIVE_TEACHERS = <?= json_encode($allTeachers ?? [], JSON_UNESCAPED_UNICODE) ?>;
+
+    function filterApproverTeachers(query) {
+        const box = document.getElementById('approver_teacher_results');
+        if (!box) return;
+        const q = String(query || '').trim().toLowerCase();
+        if (q.length < 2) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        const matches = ACTIVE_TEACHERS.filter(t => {
+            const nama = String(t.nama || '').toLowerCase();
+            const nip = String(t.nip || '').toLowerCase();
+            const uname = String(t.username || '').toLowerCase();
+            return nama.includes(q) || nip.includes(q) || uname.includes(q);
+        }).slice(0, 15);
+
+        if (matches.length === 0) {
+            box.innerHTML = '<div class="px-3.5 py-2.5 text-xs text-gray-400 italic">Pengajar aktif tidak ditemukan</div>';
+        } else {
+            box.innerHTML = matches.map(t => {
+                const idNum = t.nip || t.username || '-';
+                return `<button type="button" onclick="selectApproverTeacher(${t.id}, '${escapeHtml(t.nama).replace(/'/g, "\\'")}', '${escapeHtml(idNum).replace(/'/g, "\\'")}')"
+                    class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 transition flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-gray-900 truncate">${escapeHtml(t.nama)}</span>
+                    <span class="text-[11px] font-mono text-gray-400 shrink-0">${escapeHtml(idNum)}</span>
+                </button>`;
+            }).join('');
+        }
+        box.classList.remove('hidden');
     }
 
-    function editManagerForm(mgr) {
-        const userSel = document.getElementById('manager_user_select');
+    function selectApproverTeacher(id, nama, idNum) {
+        document.getElementById('approver_user_id').value = id;
+        document.getElementById('approver_teacher_search').value = nama;
+        document.getElementById('approver_teacher_results').classList.add('hidden');
+        document.getElementById('approver_clear_teacher').classList.remove('hidden');
+        const infoEl = document.getElementById('approver_teacher_selected_info');
+        if (infoEl) {
+            infoEl.textContent = 'Terpilih: ' + nama + ' (' + idNum + ')';
+            infoEl.classList.remove('hidden');
+        }
+    }
+
+    function clearApproverTeacher() {
+        document.getElementById('approver_user_id').value = '';
+        const inp = document.getElementById('approver_teacher_search');
+        inp.value = '';
+        inp.readOnly = false;
+        inp.classList.remove('bg-gray-100');
+        document.getElementById('approver_clear_teacher').classList.add('hidden');
+        document.getElementById('approver_teacher_results').classList.add('hidden');
+        const infoEl = document.getElementById('approver_teacher_selected_info');
+        if (infoEl) infoEl.classList.add('hidden');
+        inp.focus();
+    }
+
+    function openAddApproverModal() {
+        document.getElementById('approver-modal-title').innerHTML = '<i class="ri-user-add-line text-indigo-600"></i> Tambah Approver Olahraga';
+        clearApproverTeacher();
         const allCb = document.getElementById('manager_select_all');
-        if (userSel) userSel.value = mgr.user_id;
+        if (allCb) allCb.checked = false;
+        toggleAllManagerSports(false);
+        openModal('modal-approver');
+    }
+
+    function openEditApproverModal(mgr) {
+        document.getElementById('approver-modal-title').innerHTML = '<i class="ri-edit-line text-indigo-600"></i> Edit Approver Olahraga';
+        selectApproverTeacher(mgr.user_id, mgr.nama, mgr.nip || mgr.username || '-');
+        const inp = document.getElementById('approver_teacher_search');
+        if (inp) {
+            inp.readOnly = true;
+            inp.classList.add('bg-gray-100');
+        }
+        document.getElementById('approver_clear_teacher').classList.add('hidden');
 
         const list = mgr.sports_list || [];
         const isAll = list.includes('*');
+        const allCb = document.getElementById('manager_select_all');
         if (allCb) allCb.checked = isAll;
         toggleAllManagerSports(isAll);
         if (!isAll) {
@@ -1624,7 +1723,29 @@ function runner_format_speed($km, $seconds) {
                 cb.checked = list.includes(cb.value);
             });
         }
-        if (userSel) userSel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        openModal('modal-approver');
+    }
+
+    function validateApproverForm() {
+        const uid = document.getElementById('approver_user_id').value;
+        if (!uid) {
+            alert('Silakan cari dan pilih pengajar aktif terlebih dahulu.');
+            return false;
+        }
+        const allCb = document.getElementById('manager_select_all');
+        const anyChecked = Array.from(document.querySelectorAll('.manager-sport-cb')).some(cb => cb.checked);
+        if (!(allCb && allCb.checked) && !anyChecked) {
+            alert('Pilih minimal 1 cabang olahraga atau centang Pilih Semua.');
+            return false;
+        }
+        return true;
+    }
+
+    function toggleAllManagerSports(checked) {
+        document.querySelectorAll('.manager-sport-cb').forEach(cb => {
+            cb.checked = checked;
+            cb.disabled = checked;
+        });
     }
 
     document.addEventListener('DOMContentLoaded', () => {

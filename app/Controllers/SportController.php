@@ -342,7 +342,7 @@ class SportController extends Controller
 
         $sportType = $act['sport_type'] ?: 'Lari';
         if (!$isAdmin && !$this->sportModel->canVerifySport($reviewer['id'], $sportType)) {
-            add_flash('Akses ditolak. Anda tidak ditugaskan sebagai Manager untuk olahraga ' . $sportType . '.', 'error');
+            add_flash('Akses ditolak. Anda tidak ditugaskan sebagai Approver untuk olahraga ' . $sportType . '.', 'error');
             $this->redirect('/ekskul/olahraga?tab=admin_panel');
         }
 
@@ -377,7 +377,7 @@ class SportController extends Controller
         }
 
         $this->sportModel->saveManager($userId, $sports, $admin['id']);
-        add_flash('Hak akses Manager Olahraga berhasil disimpan.', 'success');
+        add_flash('Hak akses Approver Olahraga berhasil disimpan.', 'success');
         $this->redirect('/ekskul/olahraga?tab=admin_panel');
     }
 
@@ -390,7 +390,7 @@ class SportController extends Controller
         $userId = (int)($_POST['user_id'] ?? 0);
         if ($userId > 0) {
             $this->sportModel->deleteManager($userId);
-            add_flash('Manager olahraga berhasil dihapus.', 'success');
+            add_flash('Approver olahraga berhasil dihapus.', 'success');
         }
         $this->redirect('/ekskul/olahraga?tab=admin_panel');
     }
