@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Core\Model;
 use PDO;
 
-class RunnerModel extends Model
+class SportModel extends Model
 {
     /**
      * Master Catalog of 7 Sport Categories & 24 Sports

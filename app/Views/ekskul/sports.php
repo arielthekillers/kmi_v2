@@ -1,5 +1,5 @@
 <?php 
-$title = "Olahraga & Kebugaran — KMI";
+$title = "Olahraga & Kebugaran â€” KMI";
 renderHeader($title); 
 
 function runner_format_hms($seconds) {
@@ -243,10 +243,10 @@ function runner_format_speed($km, $seconds) {
                             <?= htmlspecialchars($event['name']) ?>
                         </h2>
                         <p class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span><i class="ri-calendar-line mr-1 text-gray-400"></i><?= date('d M Y', strtotime($event['start_date'])) ?> – <?= date('d M Y', strtotime($event['end_date'])) ?></span>
-                            <span>•</span>
+                            <span><i class="ri-calendar-line mr-1 text-gray-400"></i><?= date('d M Y', strtotime($event['start_date'])) ?> â€“ <?= date('d M Y', strtotime($event['end_date'])) ?></span>
+                            <span>â€¢</span>
                             <span><i class="ri-flag-2-line mr-1 text-gray-400"></i>Target: <strong><?= (float)$event['target_km'] ?> KM</strong></span>
-                            <span>•</span>
+                            <span>â€¢</span>
                             <span><i class="ri-medal-line mr-1 text-emerald-500"></i>Finisher: <strong class="text-emerald-600"><?= (int)$event['finisher_count'] ?> orang</strong></span>
                         </p>
                     </div>
@@ -454,7 +454,7 @@ function runner_format_speed($km, $seconds) {
                             </span>
                             <?php if ($myParticipant['is_finisher']): ?>
                                 <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
-                                    🏆 Finisher #<?= $myParticipant['finisher_rank'] ?>
+                                    ðŸ† Finisher #<?= $myParticipant['finisher_rank'] ?>
                                 </span>
                             <?php endif; ?>
                         </div>
@@ -462,8 +462,8 @@ function runner_format_speed($km, $seconds) {
                             <?= htmlspecialchars($event['name']) ?>
                         </h2>
                         <p class="text-xs text-gray-500 mt-0.5">
-                            Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> – <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
-                            <?= $myParticipant['bib_number'] ? ' · BIB: <strong>' . htmlspecialchars($myParticipant['bib_number']) . '</strong>' : '' ?>
+                            Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> â€“ <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
+                            <?= $myParticipant['bib_number'] ? ' Â· BIB: <strong>' . htmlspecialchars($myParticipant['bib_number']) . '</strong>' : '' ?>
                         </p>
                     </div>
 
@@ -495,7 +495,7 @@ function runner_format_speed($km, $seconds) {
                 <span class="text-xs text-gray-400">Sertakan link Strava atau foto bukti untuk validasi Manager/Admin</span>
             </div>
 
-            <form action="<?= url('/ekskul/runner/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
+            <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- Kategori Olahraga -->
                     <div>
@@ -626,7 +626,7 @@ function runner_format_speed($km, $seconds) {
                 <div class="space-y-3">
                     <?php foreach ($myActivities as $act):
                         $actSport = $act['sport_type'] ?: 'Lari';
-                        $actMeta = \App\Models\RunnerModel::getSportMeta($actSport);
+                        $actMeta = \App\Models\SportModel::getSportMeta($actSport);
                         $actIsDist = ($actMeta['metric'] === 'distance_duration');
                         $actIsSepeda = (strcasecmp($actSport, 'Bersepeda') === 0);
                     ?>
@@ -712,7 +712,7 @@ function runner_format_speed($km, $seconds) {
                                     <i class="ri-edit-line text-sm"></i>
                                 </button>
 
-                                <form action="<?= url('/ekskul/runner/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan aktivitas ini?');" class="inline">
+                                <form action="<?= url('/ekskul/olahraga/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan aktivitas ini?');" class="inline">
                                     <input type="hidden" name="activity_id" value="<?= $act['id'] ?>">
                                     <input type="hidden" name="event_id" value="<?= (int)$act['event_id'] ?>">
                                     <input type="hidden" name="redirect_tab" value="my_activities">
@@ -778,7 +778,7 @@ function runner_format_speed($km, $seconds) {
                         <tbody class="divide-y divide-gray-100 text-xs">
                             <?php foreach ($pendingActivities as $pAct):
                                 $pSport = $pAct['sport_type'] ?: 'Lari';
-                                $pMeta = \App\Models\RunnerModel::getSportMeta($pSport);
+                                $pMeta = \App\Models\SportModel::getSportMeta($pSport);
                                 $pIsDist = ($pMeta['metric'] === 'distance_duration');
                                 $pIsSepeda = (strcasecmp($pSport, 'Bersepeda') === 0);
                             ?>
@@ -834,7 +834,7 @@ function runner_format_speed($km, $seconds) {
                                     </td>
                                     <td class="py-3 px-4 text-center whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            <form action="<?= url('/ekskul/runner/activity/verify') ?>" method="POST" class="inline">
+                                            <form action="<?= url('/ekskul/olahraga/activity/verify') ?>" method="POST" class="inline">
                                                 <input type="hidden" name="activity_id" value="<?= $pAct['id'] ?>">
                                                 <input type="hidden" name="status" value="approved">
                                                 <input type="hidden" name="event_id" value="<?= (int)$pAct['event_id'] ?>">
@@ -871,7 +871,7 @@ function runner_format_speed($km, $seconds) {
             </div>
 
             <div class="p-6 space-y-6">
-                <form action="<?= url('/ekskul/runner/managers/store') ?>" method="POST" class="p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 space-y-4">
+                <form action="<?= url('/ekskul/olahraga/managers/store') ?>" method="POST" class="p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Pengajar *</label>
@@ -950,7 +950,7 @@ function runner_format_speed($km, $seconds) {
                                                         data-mgr="<?= htmlspecialchars(json_encode($mgr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
                                                         onclick="editManagerForm(JSON.parse(this.dataset.mgr))"
                                                         class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button>
-                                                <form action="<?= url('/ekskul/runner/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Manager dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
+                                                <form action="<?= url('/ekskul/olahraga/managers/delete') ?>" method="POST" onsubmit="return confirm('Hapus akses Manager dari <?= htmlspecialchars(addslashes($mgr['nama'])) ?>?');" class="inline">
                                                     <input type="hidden" name="user_id" value="<?= $mgr['user_id'] ?>">
                                                     <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold">Hapus</button>
                                                 </form>
@@ -1007,14 +1007,14 @@ function runner_format_speed($km, $seconds) {
                                 <td class="py-4 px-6 font-bold text-gray-900">
                                     <div class="text-sm font-bold"><?= htmlspecialchars($ev['name']) ?></div>
                                     <div class="text-[10px] text-gray-400 font-normal">
-                                        Target: <strong><?= (float)$ev['target_km'] ?> KM</strong> · Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> · Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
+                                        Target: <strong><?= (float)$ev['target_km'] ?> KM</strong> Â· Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> Â· Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
                                     </div>
                                 </td>
                                 <td class="py-4 px-4 text-gray-600 font-medium">
                                     <?= htmlspecialchars($ev['group_name'] ?? 'Umum') ?>
                                 </td>
                                 <td class="py-4 px-4 font-mono text-gray-500 whitespace-nowrap">
-                                    <?= $ev['start_date'] ?> – <br><?= $ev['end_date'] ?>
+                                    <?= $ev['start_date'] ?> â€“ <br><?= $ev['end_date'] ?>
                                 </td>
                                 <td class="py-4 px-4 text-center font-bold text-gray-700">
                                     <?= htmlspecialchars($ev['mode']) ?>
@@ -1043,7 +1043,7 @@ function runner_format_speed($km, $seconds) {
                                             Edit
                                         </button>
 
-                                        <form action="<?= url('/ekskul/runner/events/delete') ?>" method="POST" onsubmit="return confirm('Hapus event lari ini beserta seluruh data pesertanya?');" class="inline">
+                                        <form action="<?= url('/ekskul/olahraga/events/delete') ?>" method="POST" onsubmit="return confirm('Hapus event lari ini beserta seluruh data pesertanya?');" class="inline">
                                             <input type="hidden" name="id" value="<?= $ev['id'] ?>">
                                             <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold transition-colors">
                                                 Hapus
@@ -1082,7 +1082,7 @@ function runner_format_speed($km, $seconds) {
             <p id="join-event-title" class="text-xs text-gray-500 mt-1 font-semibold"></p>
         </div>
 
-        <form action="<?= url('/ekskul/runner/join') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form action="<?= url('/ekskul/olahraga/join') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" name="event_id" id="join-event-id" value="">
 
             <div>
@@ -1120,7 +1120,7 @@ function runner_format_speed($km, $seconds) {
             <i class="ri-edit-line text-emerald-600"></i> Edit Catatan Aktivitas
         </h3>
 
-        <form action="<?= url('/ekskul/runner/activity/update') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form action="<?= url('/ekskul/olahraga/activity/update') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" name="activity_id" id="edit_act_id">
             <input type="hidden" name="event_id" value="<?= $eventId ?>">
             <input type="hidden" name="redirect_tab" id="edit_redirect_tab" value="my_activities">
@@ -1220,7 +1220,7 @@ function runner_format_speed($km, $seconds) {
             <p id="reject-subinfo" class="text-xs text-gray-500 mt-1"></p>
         </div>
 
-        <form action="<?= url('/ekskul/runner/activity/verify') ?>" method="POST" class="space-y-4">
+        <form action="<?= url('/ekskul/olahraga/activity/verify') ?>" method="POST" class="space-y-4">
             <input type="hidden" name="activity_id" id="reject_activity_id" value="">
             <input type="hidden" name="status" value="rejected">
             <input type="hidden" name="event_id" value="<?= $eventId ?>">
@@ -1292,7 +1292,7 @@ function runner_format_speed($km, $seconds) {
             <i class="ri-calendar-event-line text-emerald-600"></i> Tambah Event Lari Baru
         </h3>
 
-        <form action="<?= url('/ekskul/runner/events/store') ?>" method="POST" class="space-y-4">
+        <form action="<?= url('/ekskul/olahraga/events/store') ?>" method="POST" class="space-y-4">
             <input type="hidden" name="id" id="event_form_id" value="">
 
             <div>
@@ -1398,7 +1398,7 @@ function runner_format_speed($km, $seconds) {
             <h4 id="group-form-heading" class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <i class="ri-add-line text-emerald-600"></i> Tambah Kategori Baru
             </h4>
-            <form action="<?= url('/ekskul/runner/groups/store') ?>" method="POST" class="space-y-3">
+            <form action="<?= url('/ekskul/olahraga/groups/store') ?>" method="POST" class="space-y-3">
                 <input type="hidden" name="id" id="group_form_id" value="">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1465,7 +1465,7 @@ function runner_format_speed($km, $seconds) {
                                                     class="text-emerald-600 hover:text-emerald-800 font-bold transition-colors">
                                                 Edit
                                             </button>
-                                            <form action="<?= url('/ekskul/runner/groups/delete') ?>" method="POST" onsubmit="return confirm('Hapus kategori ini? Event yang terhubung akan diset menjadi Umum.');" class="inline">
+                                            <form action="<?= url('/ekskul/olahraga/groups/delete') ?>" method="POST" onsubmit="return confirm('Hapus kategori ini? Event yang terhubung akan diset menjadi Umum.');" class="inline">
                                                 <input type="hidden" name="id" value="<?= $grp['id'] ?>">
                                                 <button type="submit" class="text-rose-500 hover:text-rose-700 font-bold transition-colors">
                                                     Hapus
@@ -1512,7 +1512,7 @@ function runner_format_speed($km, $seconds) {
 
     function changeRunnerEvent(evId) {
         if (!evId) return;
-        window.location.href = '<?= url('/ekskul/runner') ?>?event_id=' + evId + '&tab=' + currentTab;
+        window.location.href = '<?= url('/ekskul/olahraga') ?>?event_id=' + evId + '&tab=' + currentTab;
     }
 
     const SPORT_CATALOG = <?= json_encode($sportCatalog, JSON_UNESCAPED_UNICODE) ?>;
@@ -1757,7 +1757,7 @@ function runner_format_speed($km, $seconds) {
         `;
         openModal('modal-user-activities');
 
-        fetch('<?= url('/ekskul/runner/user-activities') ?>?user_id=' + userId + '&event_id=' + eventId)
+        fetch('<?= url('/ekskul/olahraga/user-activities') ?>?user_id=' + userId + '&event_id=' + eventId)
             .then(res => res.json())
             .then(data => {
                 const list = data.activities || [];
@@ -1803,7 +1803,7 @@ function runner_format_speed($km, $seconds) {
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-gray-900 text-sm">
-                                        ${escapeHtml(act.activity_type)} · ${parseFloat(act.distance_km).toFixed(2)} KM
+                                        ${escapeHtml(act.activity_type)} Â· ${parseFloat(act.distance_km).toFixed(2)} KM
                                     </span>
                                     ${badge}
                                 </div>
@@ -1830,7 +1830,7 @@ function runner_format_speed($km, $seconds) {
                                     <i class="ri-edit-line text-sm"></i>
                                 </button>
 
-                                <form action="<?= url('/ekskul/runner/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan lari ini?');" class="inline">
+                                <form action="<?= url('/ekskul/olahraga/activity/delete') ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan lari ini?');" class="inline">
                                     <input type="hidden" name="activity_id" value="${act.id}">
                                     <input type="hidden" name="event_id" value="${eventId}">
                                     <input type="hidden" name="redirect_tab" value="leaderboard">

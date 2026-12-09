@@ -304,20 +304,21 @@ class App
         $this->router->get('/api/smart-tap/ping', ['App\Controllers\SmartTapApiController', 'ping']);
         $this->router->post('/api/smart-tap/ping', ['App\Controllers\SmartTapApiController', 'ping']);
 
-        // Ekskul - Runner Module Routes
-        $this->router->get('/ekskul/runner', ['App\Controllers\RunnerController', 'index']);
-        $this->router->get('/ekskul/runner/user-activities', ['App\Controllers\RunnerController', 'getUserActivities']);
-        $this->router->post('/ekskul/runner/join', ['App\Controllers\RunnerController', 'join']);
-        $this->router->post('/ekskul/runner/activity/store', ['App\Controllers\RunnerController', 'submitActivity']);
-        $this->router->post('/ekskul/runner/activity/update', ['App\Controllers\RunnerController', 'updateActivity']);
-        $this->router->post('/ekskul/runner/activity/delete', ['App\Controllers\RunnerController', 'deleteActivity']);
-        $this->router->post('/ekskul/runner/activity/verify', ['App\Controllers\RunnerController', 'verifyActivity']);
-        $this->router->post('/ekskul/runner/events/store', ['App\Controllers\RunnerController', 'saveEvent']);
-        $this->router->post('/ekskul/runner/events/delete', ['App\Controllers\RunnerController', 'deleteEvent']);
-        $this->router->post('/ekskul/runner/groups/store', ['App\Controllers\RunnerController', 'saveGroup']);
-        $this->router->post('/ekskul/runner/groups/delete', ['App\Controllers\RunnerController', 'deleteGroup']);
-        $this->router->post('/ekskul/runner/managers/store', ['App\Controllers\RunnerController', 'saveManager']);
-        $this->router->post('/ekskul/runner/managers/delete', ['App\Controllers\RunnerController', 'deleteManager']);
+        // Ekskul - Olahraga & Kebugaran Module Routes
+        $this->router->get('/ekskul/runner', ['App\Controllers\SportController', 'redirectLegacy']);
+        $this->router->get('/ekskul/olahraga', ['App\Controllers\SportController', 'index']);
+        $this->router->get('/ekskul/olahraga/user-activities', ['App\Controllers\SportController', 'getUserActivities']);
+        $this->router->post('/ekskul/olahraga/join', ['App\Controllers\SportController', 'join']);
+        $this->router->post('/ekskul/olahraga/activity/store', ['App\Controllers\SportController', 'submitActivity']);
+        $this->router->post('/ekskul/olahraga/activity/update', ['App\Controllers\SportController', 'updateActivity']);
+        $this->router->post('/ekskul/olahraga/activity/delete', ['App\Controllers\SportController', 'deleteActivity']);
+        $this->router->post('/ekskul/olahraga/activity/verify', ['App\Controllers\SportController', 'verifyActivity']);
+        $this->router->post('/ekskul/olahraga/events/store', ['App\Controllers\SportController', 'saveEvent']);
+        $this->router->post('/ekskul/olahraga/events/delete', ['App\Controllers\SportController', 'deleteEvent']);
+        $this->router->post('/ekskul/olahraga/groups/store', ['App\Controllers\SportController', 'saveGroup']);
+        $this->router->post('/ekskul/olahraga/groups/delete', ['App\Controllers\SportController', 'deleteGroup']);
+        $this->router->post('/ekskul/olahraga/managers/store', ['App\Controllers\SportController', 'saveManager']);
+        $this->router->post('/ekskul/olahraga/managers/delete', ['App\Controllers\SportController', 'deleteManager']);
     }
 
     public function run()
