@@ -1,5 +1,5 @@
 <?php 
-$title = "Olahraga & Kebugaran â€” KMI";
+$title = "Olahraga & Kebugaran - KMI";
 renderHeader($title); 
 
 function runner_format_hms($seconds) {
@@ -243,10 +243,10 @@ function runner_format_speed($km, $seconds) {
                             <?= htmlspecialchars($event['name']) ?>
                         </h2>
                         <p class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span><i class="ri-calendar-line mr-1 text-gray-400"></i><?= date('d M Y', strtotime($event['start_date'])) ?> â€“ <?= date('d M Y', strtotime($event['end_date'])) ?></span>
-                            <span>â€¢</span>
+                            <span><i class="ri-calendar-line mr-1 text-gray-400"></i><?= date('d M Y', strtotime($event['start_date'])) ?> &ndash; <?= date('d M Y', strtotime($event['end_date'])) ?></span>
+                            <span>&bull;</span>
                             <span><i class="ri-flag-2-line mr-1 text-gray-400"></i>Target: <strong><?= (float)$event['target_km'] ?> KM</strong></span>
-                            <span>â€¢</span>
+                            <span>&bull;</span>
                             <span><i class="ri-medal-line mr-1 text-emerald-500"></i>Finisher: <strong class="text-emerald-600"><?= (int)$event['finisher_count'] ?> orang</strong></span>
                         </p>
                     </div>
@@ -454,7 +454,7 @@ function runner_format_speed($km, $seconds) {
                             </span>
                             <?php if ($myParticipant['is_finisher']): ?>
                                 <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
-                                    ðŸ† Finisher #<?= $myParticipant['finisher_rank'] ?>
+                                    <i class="ri-trophy-fill text-amber-500"></i> Finisher #<?= $myParticipant['finisher_rank'] ?>
                                 </span>
                             <?php endif; ?>
                         </div>
@@ -462,8 +462,8 @@ function runner_format_speed($km, $seconds) {
                             <?= htmlspecialchars($event['name']) ?>
                         </h2>
                         <p class="text-xs text-gray-500 mt-0.5">
-                            Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> â€“ <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
-                            <?= $myParticipant['bib_number'] ? ' Â· BIB: <strong>' . htmlspecialchars($myParticipant['bib_number']) . '</strong>' : '' ?>
+                            Periode: <strong><?= date('d M Y', strtotime($event['start_date'])) ?> &ndash; <?= date('d M Y', strtotime($event['end_date'])) ?></strong>
+                            <?= $myParticipant['bib_number'] ? ' &middot; BIB: <strong>' . htmlspecialchars($myParticipant['bib_number']) . '</strong>' : '' ?>
                         </p>
                     </div>
 
@@ -1040,14 +1040,14 @@ function runner_format_speed($km, $seconds) {
                                 <td class="py-4 px-6 font-bold text-gray-900">
                                     <div class="text-sm font-bold"><?= htmlspecialchars($ev['name']) ?></div>
                                     <div class="text-[10px] text-gray-400 font-normal">
-                                        Target: <strong><?= (float)$ev['target_km'] ?> KM</strong> Â· Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> Â· Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
+                                        Target: <strong><?= (float)$ev['target_km'] ?> KM</strong> &middot; Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> &middot; Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
                                     </div>
                                 </td>
                                 <td class="py-4 px-4 text-gray-600 font-medium">
                                     <?= htmlspecialchars($ev['group_name'] ?? 'Umum') ?>
                                 </td>
                                 <td class="py-4 px-4 font-mono text-gray-500 whitespace-nowrap">
-                                    <?= $ev['start_date'] ?> â€“ <br><?= $ev['end_date'] ?>
+                                    <?= $ev['start_date'] ?> &ndash; <br><?= $ev['end_date'] ?>
                                 </td>
                                 <td class="py-4 px-4 text-center font-bold text-gray-700">
                                     <?= htmlspecialchars($ev['mode']) ?>
@@ -1924,7 +1924,7 @@ function runner_format_speed($km, $seconds) {
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-gray-900 text-sm">
-                                        ${escapeHtml(act.activity_type)} Â· ${parseFloat(act.distance_km).toFixed(2)} KM
+                                        ${escapeHtml(act.activity_type)} &middot; ${parseFloat(act.distance_km).toFixed(2)} KM
                                     </span>
                                     ${badge}
                                 </div>
