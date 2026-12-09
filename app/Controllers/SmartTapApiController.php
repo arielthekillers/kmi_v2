@@ -345,7 +345,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.4.2';
+        $latestVersion = '1.4.3';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -359,7 +359,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.2:\n- Penyimpanan BGM custom per perangkat permanen (tidak reset saat restart)\n- Deteksi anti double-tap lintas perangkat pada 1 event\n- Input Test UID disembunyikan & Jadwal Sholat Kab. Bogor via api.myquran.com", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.3:\n- Perbaikan BGM custom agar selalu terputar (path file:/// absolut + fallback otomatis)", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
