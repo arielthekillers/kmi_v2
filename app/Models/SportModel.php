@@ -240,6 +240,9 @@ class SportModel extends Model
     // 1. EVENT & GROUP MANAGEMENT
     // ==========================================
 
+    /**
+     * @return array
+     */
     public function getGroups()
     {
         $sql = "SELECT g.*, 
@@ -375,6 +378,9 @@ class SportModel extends Model
     // 2. PARTICIPANTS & LEADERBOARD
     // ==========================================
 
+    /**
+     * @return array|false
+     */
     public function getParticipant($eventId, $userId)
     {
         $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.profile_picture

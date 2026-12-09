@@ -7,6 +7,7 @@ use App\Models\SportModel;
 
 class SportController extends Controller
 {
+    /** @var SportModel */
     private $sportModel;
 
     public function __construct()
