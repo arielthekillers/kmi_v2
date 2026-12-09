@@ -345,7 +345,7 @@ class SmartTapApiController extends Controller
             $base .= rtrim(str_replace('\\', '/', $scriptDir), '/');
         }
 
-        $latestVersion = '1.4.6';
+        $latestVersion = '1.4.7';
         $updateZipUrl = $base . '/api/smart-tap/download-update';
         $exeUrl = $base . '/smart-tap/download-client';
 
@@ -359,7 +359,7 @@ class SmartTapApiController extends Controller
             'success' => true,
             'latest_version' => $latestVersion,
             'release_date' => date('Y-m-d'),
-            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.6:\n- Mengizinkan autoplay audio WebView2 saat aplikasi dibuka kembali agar custom BGM langsung terputar otomatis tanpa perlu klik layar", 
+            'release_notes' => "Pembaruan Smart Tap Kiosk Client v1.4.7:\n- Server HTTP khusus BGM di app.py (MIME audio eksplisit & Range 206) agar BGM selalu terputar saat aplikasi dibuka ulang", 
             'download_url' => $updateZipUrl,
             'exe_download_url' => $exeUrl,
             'mandatory' => false,
