@@ -596,8 +596,8 @@
 
                 <?php if (is_logged_in()): ?>
                     <div class="px-3 py-2 text-xs font-bold text-emerald-600 uppercase tracking-widest mt-2 border-t pt-2">Ekskul</div>
-                    <a href="<?= url('/ekskul/runner') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
-                        <i class="ri-run-line mr-2 text-emerald-500"></i>Runner (Aktivitas Lari)
+                    <a href="<?= url('/ekskul/olahraga') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
+                        <i class="ri-run-line mr-2 text-emerald-500"></i>Olahraga &amp; Kebugaran
                     </a>
                 <?php endif; ?>
 
