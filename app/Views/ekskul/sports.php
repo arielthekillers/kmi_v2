@@ -1102,6 +1102,21 @@ function runner_format_speed($km, $seconds) {
             <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                     <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
+                        <select id="act_event_id" name="event_id" onchange="onSubmitEventChange(this)" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <option value="0" data-sport="">Aktivitas Reguler (Non-Event)</option>
+                            <?php foreach ($events as $evOpt): ?>
+                                <option value="<?= $evOpt['id'] ?>" data-sport="<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($evOpt['name']) ?> (<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span id="act_event_lock_hint" class="hidden text-[10px] text-emerald-700 font-semibold mt-1 block">
+                            <i class="ri-lock-line"></i> Cabang olahraga otomatis mengikuti event terpilih.
+                        </span>
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga *</label>
                         <select id="act_sport_category" name="sport_category" onchange="onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist')"
                                 class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
@@ -1116,21 +1131,6 @@ function runner_format_speed($km, $seconds) {
                         <select id="act_sport_type" name="sport_type" onchange="onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace')"
                                 class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
                         </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
-                        <select id="act_event_id" name="event_id" onchange="onSubmitEventChange(this)" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <option value="0" data-sport="">Aktivitas Reguler (Non-Event)</option>
-                            <?php foreach ($events as $evOpt): ?>
-                                <option value="<?= $evOpt['id'] ?>" data-sport="<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($evOpt['name']) ?> (<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <span id="act_event_lock_hint" class="hidden text-[10px] text-emerald-700 font-semibold mt-1 block">
-                            <i class="ri-lock-line"></i> Cabang olahraga otomatis mengikuti event terpilih.
-                        </span>
                     </div>
                 </div>
 
