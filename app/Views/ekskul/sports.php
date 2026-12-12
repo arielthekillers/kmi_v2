@@ -669,12 +669,14 @@ function runner_format_speed($km, $seconds) {
                                 <?php endif; ?>
                                 <?php
                                 $actProofs = \App\Models\SportModel::decodeProofImages($act['proof_image'] ?? '');
-                                foreach ($actProofs as $pIdx => $pPath):
+                                $actProofUrls = array_map(fn($p) => url('/' . ltrim($p, '/')), $actProofs);
+                                $actProofUrlsJson = htmlspecialchars(json_encode($actProofUrls, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
+                                foreach ($actProofUrls as $pIdx => $pUrl):
                                 ?>
-                                    <a href="<?= url('/' . ltrim($pPath, '/')) ?>" target="_blank"
-                                       class="px-2.5 py-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Foto Bukti <?= $pIdx + 1 ?>">
-                                        <i class="ri-image-line text-sm"></i> Bukti<?= count($actProofs) > 1 ? ' ' . ($pIdx + 1) : '' ?>
-                                    </a>
+                                    <button type="button" onclick="openProofGalleryModal(<?= $actProofUrlsJson ?>, <?= $pIdx ?>)"
+                                            class="px-2.5 py-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer" title="Lihat Foto Bukti <?= $pIdx + 1 ?>">
+                                        <i class="ri-image-line text-sm"></i> Bukti<?= count($actProofUrls) > 1 ? ' ' . ($pIdx + 1) : '' ?>
+                                    </button>
                                 <?php endforeach; ?>
 
                                 <button type="button" 
@@ -795,12 +797,14 @@ function runner_format_speed($km, $seconds) {
                                             <?php endif; ?>
                                             <?php
                                             $pActProofs = \App\Models\SportModel::decodeProofImages($pAct['proof_image'] ?? '');
-                                            foreach ($pActProofs as $pIdx => $pPath):
+                                            $pActProofUrls = array_map(fn($p) => url('/' . ltrim($p, '/')), $pActProofs);
+                                            $pActProofUrlsJson = htmlspecialchars(json_encode($pActProofUrls, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
+                                            foreach ($pActProofUrls as $pIdx => $pUrl):
                                             ?>
-                                                <a href="<?= url('/' . ltrim($pPath, '/')) ?>" target="_blank"
-                                                   class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg font-bold text-xs transition-colors">
-                                                    <i class="ri-image-line"></i> Foto<?= count($pActProofs) > 1 ? ' ' . ($pIdx + 1) : '' ?>
-                                                </a>
+                                                <button type="button" onclick="openProofGalleryModal(<?= $pActProofUrlsJson ?>, <?= $pIdx ?>)"
+                                                        class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg font-bold text-xs transition-colors cursor-pointer">
+                                                    <i class="ri-image-line"></i> Foto<?= count($pActProofUrls) > 1 ? ' ' . ($pIdx + 1) : '' ?>
+                                                </button>
                                             <?php endforeach; ?>
                                             <?php if (empty($pAct['strava_url']) && empty($pActProofs)): ?>
                                                 <span class="text-gray-400 italic">Tidak ada</span>
@@ -2105,11 +2109,12 @@ function runner_format_speed($km, $seconds) {
                                         <i class="ri-external-link-line"></i>
                                     </a>
                                 ` : ''}
-                                ${(Array.isArray(act.proof_images) ? act.proof_images : []).map((imgPath, idx) => `
-                                    <a href="<?= url('/') ?>${escapeHtml(imgPath.replace(/^\/+/, ''))}" target="_blank" class="px-1.5 py-1 text-indigo-600 hover:bg-indigo-50 rounded-lg text-[11px] font-bold flex items-center gap-0.5 transition" title="Lihat Foto Bukti ${idx + 1}">
+                                ${(Array.isArray(act.proof_images) ? act.proof_images : []).map((imgPath, idx) => {
+                                    const allUrlsJson = JSON.stringify(act.proof_images.map(p => '<?= url('/') ?>' + p.replace(/^\/+/, ''))).replace(/"/g, '&quot;');
+                                    return `<button type="button" onclick="openProofGalleryModal(${allUrlsJson}, ${idx})" class="px-1.5 py-1 text-indigo-600 hover:bg-indigo-50 rounded-lg text-[11px] font-bold flex items-center gap-0.5 transition cursor-pointer" title="Lihat Foto Bukti ${idx + 1}">
                                         <i class="ri-image-line"></i>${act.proof_images.length > 1 ? idx + 1 : ''}
-                                    </a>
-                                `).join('')}
+                                    </button>`;
+                                }).join('')}
 
                                 <button type="button" onclick="closeModal('modal-user-activities'); openEditActivityModalFromLeaderboard(${actJson})" class="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit Data Lari">
                                     <i class="ri-edit-line text-sm"></i>
@@ -2547,6 +2552,78 @@ function runner_format_speed($km, $seconds) {
         <div id="recap-slip-body"></div>
     </div>
 </div>
+
+<!-- MODAL: LIGHTBOX FOTO BUKTI AKTIVITAS -->
+<div id="modal-proof-gallery" class="fixed inset-0 z-[60] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('modal-proof-gallery')">
+    <div class="relative max-w-4xl w-full flex flex-col items-center">
+        <div class="w-full flex items-center justify-between text-white mb-2 px-1">
+            <span id="proof-gallery-counter" class="text-xs font-bold bg-white/10 px-3 py-1 rounded-full">1 / 1</span>
+            <button type="button" onclick="closeModal('modal-proof-gallery')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                <i class="ri-close-line text-xl"></i>
+            </button>
+        </div>
+        <div class="relative w-full flex items-center justify-center bg-black/40 rounded-2xl overflow-hidden border border-white/10">
+            <button type="button" id="proof-gallery-prev" onclick="stepProofGallery(-1)" class="hidden absolute left-3 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition">
+                <i class="ri-arrow-left-s-line text-2xl"></i>
+            </button>
+            <img id="proof-gallery-img" src="" alt="Bukti Aktivitas" class="max-h-[78vh] w-auto object-contain select-none">
+            <button type="button" id="proof-gallery-next" onclick="stepProofGallery(1)" class="hidden absolute right-3 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition">
+                <i class="ri-arrow-right-s-line text-2xl"></i>
+            </button>
+        </div>
+        <div id="proof-gallery-thumbs" class="flex items-center gap-2 mt-3 overflow-x-auto max-w-full"></div>
+    </div>
+</div>
+
+<script>
+    let proofGalleryImages = [];
+    let proofGalleryIndex = 0;
+
+    function openProofGalleryModal(images, startIndex = 0) {
+        if (!Array.isArray(images) || images.length === 0) return;
+        proofGalleryImages = images;
+        proofGalleryIndex = Math.max(0, Math.min(startIndex, images.length - 1));
+        renderProofGallery();
+        openModal('modal-proof-gallery');
+    }
+
+    function stepProofGallery(delta) {
+        if (proofGalleryImages.length <= 1) return;
+        proofGalleryIndex = (proofGalleryIndex + delta + proofGalleryImages.length) % proofGalleryImages.length;
+        renderProofGallery();
+    }
+
+    function renderProofGallery() {
+        const img = document.getElementById('proof-gallery-img');
+        const counter = document.getElementById('proof-gallery-counter');
+        const prevBtn = document.getElementById('proof-gallery-prev');
+        const nextBtn = document.getElementById('proof-gallery-next');
+        const thumbs = document.getElementById('proof-gallery-thumbs');
+        if (!img) return;
+
+        img.src = proofGalleryImages[proofGalleryIndex];
+        if (counter) counter.textContent = `${proofGalleryIndex + 1} / ${proofGalleryImages.length}`;
+        const multi = proofGalleryImages.length > 1;
+        if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
+        if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
+
+        if (thumbs) {
+            thumbs.innerHTML = multi ? proofGalleryImages.map((u, idx) => `
+                <button type="button" onclick="proofGalleryIndex=${idx}; renderProofGallery();" class="w-12 h-12 rounded-lg overflow-hidden border-2 ${idx === proofGalleryIndex ? 'border-emerald-400' : 'border-transparent opacity-60 hover:opacity-100'} transition">
+                    <img src="${escapeHtml(u)}" class="w-full h-full object-cover" alt="Thumb ${idx + 1}">
+                </button>
+            `).join('') : '';
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const m = document.getElementById('modal-proof-gallery');
+        if (!m || m.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeModal('modal-proof-gallery');
+        else if (e.key === 'ArrowLeft') stepProofGallery(-1);
+        else if (e.key === 'ArrowRight') stepProofGallery(1);
+    });
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onload="renderEventComparisonChart()"></script>
 
