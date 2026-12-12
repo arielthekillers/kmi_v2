@@ -50,7 +50,7 @@ class SportController extends Controller
         $myParticipant = $eventId ? $this->sportModel->getParticipant($eventId, $user['id']) : null;
         $myActivities = $this->sportModel->getActivitiesByUser($user['id'], null);
         $myEventIds = $this->sportModel->getUserJoinedEventIds($user['id']);
-        $eventComparison = $this->sportModel->getEventComparisonStats();
+        $eventComparison = $this->sportModel->getEventComparisonStats($user['id']);
 
         // Data khusus admin / sport manager
         $pendingActivities = [];

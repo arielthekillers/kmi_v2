@@ -480,20 +480,61 @@ class SportModel extends Model
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
-    public function getEventComparisonStats()
+    public function getEventComparisonStats($currentUserId = 0)
     {
-        $sql = "SELECT e.id, e.name, COALESCE(NULLIF(e.sport_type, ''), 'Lari') as sport_type,
-                       e.start_date, e.end_date, e.target_km,
-                       COUNT(DISTINCT p.user_id) as participant_count,
-                       COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.distance_km ELSE 0 END), 0) as total_km,
-                       COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.duration_seconds ELSE 0 END), 0) as total_duration_seconds,
-                       COUNT(CASE WHEN a.status = 'approved' THEN 1 END) as approved_count
-                FROM runner_events e
-                LEFT JOIN runner_participants p ON p.event_id = e.id
-                LEFT JOIN runner_activities a ON a.event_id = e.id
-                GROUP BY e.id, e.name, e.sport_type, e.start_date, e.end_date, e.target_km
-                ORDER BY e.start_date ASC, e.id ASC";
-        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $overallSql = "SELECT e.id, e.name, COALESCE(NULLIF(e.sport_type, ''), 'Lari') as sport_type,
+                              e.start_date, e.end_date, e.target_km,
+                              COUNT(DISTINCT p.user_id) as participant_count,
+                              COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.distance_km ELSE 0 END), 0) as total_km,
+                              COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.duration_seconds ELSE 0 END), 0) as total_duration_seconds,
+                              COUNT(CASE WHEN a.status = 'approved' THEN 1 END) as approved_count
+                       FROM runner_events e
+                       LEFT JOIN runner_participants p ON p.event_id = e.id
+                       LEFT JOIN runner_activities a ON a.event_id = e.id
+                       GROUP BY e.id, e.name, e.sport_type, e.start_date, e.end_date, e.target_km
+                       HAVING approved_count > 0
+                       ORDER BY e.start_date ASC, e.id ASC";
+        $overall = $this->db->query($overallSql)->fetchAll(PDO::FETCH_ASSOC);
+
+        $userSql = "SELECT a.user_id, u.nama, e.id as event_id, e.name,
+                           COALESCE(NULLIF(e.sport_type, ''), 'Lari') as sport_type,
+                           e.start_date,
+                           COALESCE(SUM(a.distance_km), 0) as total_km,
+                           COALESCE(SUM(a.duration_seconds), 0) as total_duration_seconds,
+                           COUNT(*) as approved_count
+                    FROM runner_activities a
+                    JOIN runner_events e ON a.event_id = e.id
+                    JOIN users u ON a.user_id = u.id
+                    WHERE a.status = 'approved' AND a.event_id > 0
+                    GROUP BY a.user_id, u.nama, e.id, e.name, e.sport_type, e.start_date
+                    ORDER BY u.nama ASC, e.start_date ASC, e.id ASC";
+        $rows = $this->db->query($userSql)->fetchAll(PDO::FETCH_ASSOC);
+
+        $byUser = [];
+        foreach ($rows as $r) {
+            $uid = (int)$r['user_id'];
+            if (!isset($byUser[$uid])) {
+                $byUser[$uid] = [
+                    'user_id' => $uid,
+                    'nama' => $r['nama'],
+                    'events' => [],
+                ];
+            }
+            $byUser[$uid]['events'][] = [
+                'id' => (int)$r['event_id'],
+                'name' => $r['name'],
+                'sport_type' => $r['sport_type'],
+                'total_km' => (float)$r['total_km'],
+                'total_duration_seconds' => (int)$r['total_duration_seconds'],
+                'approved_count' => (int)$r['approved_count'],
+            ];
+        }
+
+        return [
+            'overall' => $overall,
+            'by_user' => array_values($byUser),
+            'current_user_id' => (int)$currentUserId,
+        ];
     }
 
     public function getUserRecapSlip($userId)

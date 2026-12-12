@@ -501,19 +501,41 @@ function runner_format_speed($km, $seconds) {
             </div>
         <?php endif; ?>
 
-        <?php if (!empty($eventComparison)): ?>
+        <?php if (!empty($eventComparison['overall'])): ?>
             <!-- Grafik Perbandingan Pencapaian Antar-Event -->
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                             <i class="ri-bar-chart-2-line text-indigo-600"></i>
                             Grafik Perbandingan Pencapaian Antar-Event
                         </h3>
-                        <p class="text-[11px] text-gray-400">Perbandingan total jarak (KM) dan jumlah aktivitas disetujui pada setiap event.</p>
+                        <p class="text-[11px] text-gray-400">Hanya menampilkan event yang sudah memiliki aktivitas disetujui.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="chart_scope_select" onchange="renderEventComparisonChart()"
+                                class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="me">Pencapaian Saya</option>
+                            <option value="overall">Total Seluruh Peserta</option>
+                            <?php if (($isAdmin || $isManager) && !empty($eventComparison['by_user'])): ?>
+                                <optgroup label="Per Peserta">
+                                    <?php foreach ($eventComparison['by_user'] as $cu): ?>
+                                        <option value="user_<?= (int)$cu['user_id'] ?>"><?= htmlspecialchars($cu['nama']) ?></option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                        </select>
+                        <select id="chart_metric_select" onchange="renderEventComparisonChart()"
+                                class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="km">Jarak (KM)</option>
+                            <option value="minutes">Durasi (Menit)</option>
+                        </select>
                     </div>
                 </div>
-                <div class="h-56 w-full">
+                <div id="eventComparisonEmpty" class="hidden py-8 text-center text-xs text-gray-400 italic">
+                    Belum ada pencapaian disetujui pada event manapun untuk pilihan ini.
+                </div>
+                <div id="eventComparisonWrap" class="h-56 w-full">
                     <canvas id="eventComparisonChart"></canvas>
                 </div>
             </div>
@@ -2474,50 +2496,106 @@ function runner_format_speed($km, $seconds) {
         win.document.close();
     }
 
-    const EVENT_COMPARISON_DATA = <?= json_encode($eventComparison ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    const EVENT_COMPARISON_DATA = <?= json_encode($eventComparison ?? ['overall' => [], 'by_user' => [], 'current_user_id' => 0], JSON_UNESCAPED_UNICODE) ?>;
     let eventComparisonChartInstance = null;
+    let chartScopeInitialized = false;
 
     function renderEventComparisonChart() {
         const canvas = document.getElementById('eventComparisonChart');
-        if (!canvas || typeof Chart === 'undefined' || !EVENT_COMPARISON_DATA.length) return;
+        const wrap = document.getElementById('eventComparisonWrap');
+        const emptyEl = document.getElementById('eventComparisonEmpty');
+        const scopeSel = document.getElementById('chart_scope_select');
+        const metricSel = document.getElementById('chart_metric_select');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        const byUser = EVENT_COMPARISON_DATA.by_user || [];
+        const overall = EVENT_COMPARISON_DATA.overall || [];
+        const myId = parseInt(EVENT_COMPARISON_DATA.current_user_id || 0, 10);
+        const myEntry = byUser.find(u => parseInt(u.user_id, 10) === myId);
+
+        if (!chartScopeInitialized && scopeSel) {
+            chartScopeInitialized = true;
+            if (!myEntry || !(myEntry.events || []).length) {
+                scopeSel.value = 'overall';
+            }
+        }
+
+        const scopeVal = scopeSel ? scopeSel.value : 'overall';
+        const metricVal = metricSel ? metricSel.value : 'km';
+
+        let items = [];
+        if (scopeVal === 'me') {
+            items = myEntry ? (myEntry.events || []) : [];
+        } else if (scopeVal.startsWith('user_')) {
+            const targetId = parseInt(scopeVal.replace('user_', ''), 10);
+            const found = byUser.find(u => parseInt(u.user_id, 10) === targetId);
+            items = found ? (found.events || []) : [];
+        } else {
+            items = overall;
+        }
+
+        items = items.filter(it => parseInt(it.approved_count || 0, 10) > 0);
+
+        if (items.length === 0) {
+            if (wrap) wrap.classList.add('hidden');
+            if (emptyEl) emptyEl.classList.remove('hidden');
+            if (eventComparisonChartInstance) {
+                eventComparisonChartInstance.destroy();
+                eventComparisonChartInstance = null;
+            }
+            return;
+        }
+        if (wrap) wrap.classList.remove('hidden');
+        if (emptyEl) emptyEl.classList.add('hidden');
+
         if (eventComparisonChartInstance) eventComparisonChartInstance.destroy();
 
-        const labels = EVENT_COMPARISON_DATA.map(e => `${e.name} (${e.sport_type})`);
-        const kmData = EVENT_COMPARISON_DATA.map(e => parseFloat(e.total_km || 0));
-        const actData = EVENT_COMPARISON_DATA.map(e => parseInt(e.approved_count || 0, 10));
+        const isKm = (metricVal === 'km');
+        const labels = items.map(e => `${e.name} (${e.sport_type})`);
+        const values = items.map(e => isKm
+            ? parseFloat(parseFloat(e.total_km || 0).toFixed(2))
+            : Math.round((parseInt(e.total_duration_seconds || 0, 10)) / 60)
+        );
 
         eventComparisonChartInstance = new Chart(canvas.getContext('2d'), {
             type: 'bar',
             data: {
                 labels,
-                datasets: [
-                    {
-                        label: 'Total Jarak (KM)',
-                        data: kmData,
-                        backgroundColor: 'rgba(16, 185, 129, 0.75)',
-                        borderColor: 'rgb(5, 150, 105)',
-                        borderWidth: 1,
-                        borderRadius: 6,
-                        yAxisID: 'y'
-                    },
-                    {
-                        label: 'Aktivitas Disetujui',
-                        data: actData,
-                        backgroundColor: 'rgba(99, 102, 241, 0.65)',
-                        borderColor: 'rgb(79, 70, 229)',
-                        borderWidth: 1,
-                        borderRadius: 6,
-                        yAxisID: 'y1'
-                    }
-                ]
+                datasets: [{
+                    label: isKm ? 'Total Jarak (KM)' : 'Total Durasi (Menit)',
+                    data: values,
+                    backgroundColor: isKm ? 'rgba(16, 185, 129, 0.8)' : 'rgba(99, 102, 241, 0.8)',
+                    borderColor: isKm ? 'rgb(5, 150, 105)' : 'rgb(79, 70, 229)',
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    maxBarThickness: 56
+                }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const item = items[ctx.dataIndex];
+                                const kmStr = parseFloat(item.total_km || 0).toFixed(2) + ' KM';
+                                const durStr = fmtHmsClient(item.total_duration_seconds || 0);
+                                const cnt = parseInt(item.approved_count || 0, 10);
+                                return `${kmStr} • ${durStr} • ${cnt} sesi`;
+                            }
+                        }
+                    }
+                },
                 scales: {
-                    y: { beginAtZero: true, title: { display: true, text: 'KM', font: { size: 10 } } },
-                    y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Sesi', font: { size: 10 } } }
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: isKm ? 'KM' : 'Menit', font: { size: 11, weight: 'bold' } }
+                    },
+                    x: {
+                        ticks: { font: { size: 11 } }
+                    }
                 }
             }
         });
