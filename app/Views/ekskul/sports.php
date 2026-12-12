@@ -1202,8 +1202,8 @@ function runner_format_speed($km, $seconds) {
                     <button type="button" onclick="closeModal('modal-submit-activity')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-                        <i class="ri-save-line"></i> Simpan &amp; Kirim Aktivitas
+                    <button type="submit" id="btn-submit-activity" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="ri-save-line"></i> <span>Simpan &amp; Kirim Aktivitas</span>
                     </button>
                 </div>
             </form>
@@ -1267,9 +1267,9 @@ function runner_format_speed($km, $seconds) {
             <i class="ri-edit-line text-emerald-600"></i> Edit Catatan Aktivitas
         </h3>
 
-        <form action="<?= url('/ekskul/olahraga/activity/update') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form action="<?= url('/ekskul/olahraga/activity/update') ?>" method="POST" enctype="multipart/form-data" id="form-edit-activity" class="space-y-4">
             <input type="hidden" name="activity_id" id="edit_act_id">
-            <input type="hidden" name="event_id" value="<?= $eventId ?>">
+            <input type="hidden" name="event_id" id="edit_act_event_id" value="<?= $eventId ?>">
             <input type="hidden" name="redirect_tab" id="edit_redirect_tab" value="my_activities">
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1346,9 +1346,9 @@ function runner_format_speed($km, $seconds) {
             </div>
 
             <div class="pt-2">
-                <button type="submit" 
-                        class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-md transition-all">
-                    Simpan Perubahan
+                <button type="submit" id="btn-edit-activity"
+                        class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-md transition-all flex items-center justify-center gap-2">
+                    <i class="ri-save-line"></i> <span>Simpan Perubahan</span>
                 </button>
             </div>
         </form>
@@ -1702,7 +1702,11 @@ function runner_format_speed($km, $seconds) {
         const sport = typeEl.value;
         const isDist = isDistanceSport(sport);
         distBox.classList.toggle('hidden', !isDist);
-        if (distInput) distInput.required = isDist;
+        if (distInput) {
+            distInput.required = isDist;
+            distInput.disabled = !isDist;
+            distInput.min = isDist ? '0.01' : '0';
+        }
         if (metricLabel) {
             metricLabel.textContent = (sport === 'Bersepeda')
                 ? 'Kecepatan (otomatis, km/jam)'
@@ -1962,7 +1966,11 @@ function runner_format_speed($km, $seconds) {
 
     function openEditActivityModal(act) {
         document.getElementById('edit_act_id').value = act.id;
+        const editEvInput = document.getElementById('edit_act_event_id');
+        if (editEvInput) editEvInput.value = act.event_id || 0;
         document.getElementById('edit_act_date').value = act.activity_date;
+        const editPreview = document.getElementById('edit-proof-preview');
+        if (editPreview) editPreview.innerHTML = '';
 
         const catSel = document.getElementById('edit_act_sport_category');
         const typeSel = document.getElementById('edit_act_sport_type');
@@ -2251,23 +2259,99 @@ function runner_format_speed($km, $seconds) {
         }
     }
 
-    function previewMultiProof(input, containerId) {
-        const box = document.getElementById(containerId);
-        if (!box) return;
-        box.innerHTML = '';
-        const files = Array.from(input.files || []);
-        if (files.length > 3) {
-            alert('Maksimal 3 foto bukti aktivitas. Hanya 3 foto pertama yang akan diproses.');
-        }
-        files.slice(0, 3).forEach((file, idx) => {
+    let isCompressingProof = false;
+
+    function compressSingleImageFile(file, maxDim = 1280, quality = 0.75) {
+        return new Promise((resolve) => {
             const reader = new FileReader();
-            reader.onload = (e) => {
-                const wrap = document.createElement('div');
-                wrap.className = 'relative w-14 h-14 rounded-lg overflow-hidden border border-gray-200 bg-gray-50';
-                wrap.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" alt="Bukti ${idx + 1}"><span class="absolute bottom-0 right-0 bg-black/60 text-white text-[9px] px-1 rounded-tl">${idx + 1}</span>`;
-                box.appendChild(wrap);
+            reader.onerror = () => resolve(file);
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onerror = () => resolve(file);
+                img.onload = () => {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob((blob) => {
+                        if (!blob || blob.size >= file.size) {
+                            resolve(file);
+                            return;
+                        }
+                        const baseName = file.name.replace(/\.[^/.]+$/, '');
+                        resolve(new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+                    }, 'image/jpeg', quality);
+                };
+                img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
+        });
+    }
+
+    async function previewMultiProof(input, containerId) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        const rawFiles = Array.from(input.files || []);
+        if (rawFiles.length === 0) {
+            box.innerHTML = '';
+            return;
+        }
+        if (rawFiles.length > 3) {
+            alert('Maksimal 3 foto bukti aktivitas. Hanya 3 foto pertama yang akan diproses.');
+        }
+
+        isCompressingProof = true;
+        box.innerHTML = `<div class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600 py-1"><i class="ri-loader-4-line animate-spin"></i> Mengompres ${Math.min(rawFiles.length, 3)} foto...</div>`;
+
+        try {
+            const selected = rawFiles.slice(0, 3);
+            const compressed = await Promise.all(selected.map(f => compressSingleImageFile(f)));
+
+            if (typeof DataTransfer !== 'undefined') {
+                const dt = new DataTransfer();
+                compressed.forEach(cf => dt.items.add(cf));
+                input.files = dt.files;
+            }
+
+            box.innerHTML = '';
+            compressed.forEach((cf, idx) => {
+                const kb = Math.max(1, Math.round(cf.size / 1024));
+                const url = URL.createObjectURL(cf);
+                const wrap = document.createElement('div');
+                wrap.className = 'relative w-14 h-14 rounded-lg overflow-hidden border border-emerald-200 bg-gray-50';
+                wrap.innerHTML = `<img src="${url}" class="w-full h-full object-cover" alt="Bukti ${idx + 1}"><span class="absolute bottom-0 inset-x-0 bg-black/65 text-white text-[9px] text-center leading-tight py-0.5">${kb}KB</span>`;
+                box.appendChild(wrap);
+            });
+        } finally {
+            isCompressingProof = false;
+        }
+    }
+
+    function bindUploadLoadingState(formId, btnId) {
+        const form = document.getElementById(formId);
+        const btn = document.getElementById(btnId);
+        if (!form || !btn) return;
+        form.addEventListener('submit', (e) => {
+            if (isCompressingProof) {
+                e.preventDefault();
+                alert('Foto masih sedang dikompres, tunggu sebentar lalu klik simpan lagi.');
+                return;
+            }
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-wait');
+            btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> <span>Mengunggah &amp; Menyimpan...</span>';
         });
     }
 
@@ -2439,6 +2523,8 @@ function runner_format_speed($km, $seconds) {
         onEventSportTypeChange();
         onSubmitEventChange(document.getElementById('act_event_id'));
         renderEventComparisonChart();
+        bindUploadLoadingState('form-submit-activity', 'btn-submit-activity');
+        bindUploadLoadingState('form-edit-activity', 'btn-edit-activity');
     });
 </script>
 
