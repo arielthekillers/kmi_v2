@@ -450,10 +450,12 @@ class SportController extends Controller
         $name = trim($_POST['name'] ?? '');
         $groupId = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
         $sportType = trim($_POST['sport_type'] ?? 'Lari');
+        $sportMeta = SportModel::getSportMeta($sportType);
         $startDate = $_POST['start_date'] ?? date('Y-m-01');
         $endDate = $_POST['end_date'] ?? date('Y-m-t');
-        $targetKm = (float)str_replace(',', '.', $_POST['target_km'] ?? 42.0);
-        $mode = $_POST['mode'] ?? 'MANUAL';
+        $isCardio = ($sportMeta['category'] === 'Kardio & Daya Tahan');
+        $targetKm = $isCardio ? (float)str_replace(',', '.', $_POST['target_km'] ?? 42.0) : 0.0;
+        $mode = 'MANUAL';
         $cost = (float)str_replace(['.', ','], ['', '.'], $_POST['cost'] ?? 0);
         $status = $_POST['status'] ?? 'ACTIVE';
         $desc = trim($_POST['description'] ?? '');

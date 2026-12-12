@@ -58,7 +58,7 @@ function runner_format_speed($km, $seconds) {
                         class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Kelola Kategori Event">
                     <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kategori Event
                 </button>
-                <button type="button" onclick="openModal('modal-add-event')" 
+                <button type="button" onclick="openAddEventModal()" 
                         class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <i class="ri-add-line text-sm"></i> Event Baru
                 </button>
@@ -1420,22 +1420,23 @@ function runner_format_speed($km, $seconds) {
         </button>
 
         <h3 id="modal-event-title" class="text-base font-extrabold text-gray-900 mb-4 flex items-center gap-2">
-            <i class="ri-calendar-event-line text-emerald-600"></i> Tambah Event Lari Baru
+            <i class="ri-calendar-event-line text-emerald-600"></i> Tambah Event Olahraga Baru
         </h3>
 
         <form action="<?= url('/ekskul/olahraga/events/store') ?>" method="POST" class="space-y-4">
             <input type="hidden" name="id" id="event_form_id" value="">
+            <input type="hidden" name="mode" id="event_form_mode" value="MANUAL">
 
             <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Nama Event *</label>
-                <input type="text" name="name" id="event_form_name" required placeholder="Contoh: Blitza Virtual Run 42K (Multiple Run) 2026"
+                <input type="text" name="name" id="event_form_name" required placeholder="Contoh: Asatidz - Active Challenge"
                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga Event *</label>
-                    <select name="sport_type" id="event_form_sport_type" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <select name="sport_type" id="event_form_sport_type" onchange="onEventSportTypeChange()" class="w-full text-xs font-semibold">
                         <?php foreach ($sportCatalog as $catName => $catInfo): ?>
                             <optgroup label="<?= htmlspecialchars($catName) ?>">
                                 <?php foreach ($catInfo['sports'] as $spItem): ?>
@@ -1448,18 +1449,18 @@ function runner_format_speed($km, $seconds) {
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Grup Kategori</label>
-                    <select name="group_id" id="event_form_group" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
-                        <option value="">Pilih Grup...</option>
-                        <?php foreach ($groups as $g): ?>
-                            <option value="<?= $g['id'] ?>"><?= htmlspecialchars($g['name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Atau Buat Grup Baru</label>
-                    <input type="text" name="new_group_name" placeholder="Nama grup baru..."
-                           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <div class="flex items-center gap-1.5">
+                        <select name="group_id" id="event_form_group" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <option value="">Pilih Grup...</option>
+                            <?php foreach ($groups as $g): ?>
+                                <option value="<?= $g['id'] ?>"><?= htmlspecialchars($g['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="button" onclick="openModal('modal-manage-groups')" title="Tambah / Kelola Grup Kategori"
+                                class="px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1">
+                            <i class="ri-add-line"></i> Grup
+                        </button>
+                    </div>
                 </div>
 
                 <div>
@@ -1474,19 +1475,17 @@ function runner_format_speed($km, $seconds) {
                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
 
-                <div>
+                <div id="event_target_km_wrap">
                     <label class="block text-xs font-bold text-gray-700 mb-1">Target Jarak (KM) *</label>
-                    <input type="number" step="0.1" name="target_km" id="event_form_target" value="42.0" required
+                    <input type="number" step="0.1" min="0" name="target_km" id="event_form_target" value="42.0" required
                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Mode Input</label>
-                    <select name="mode" id="event_form_mode" class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
-                        <option value="MANUAL">MANUAL (Setor Mandiri via Form)</option>
-                        <option value="HYBRID">HYBRID</option>
-                        <option value="AUTO">AUTO</option>
-                    </select>
+                    <div class="w-full px-3.5 py-2 bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600">
+                        MANUAL (Setor Mandiri via Form)
+                    </div>
                 </div>
 
                 <div>
@@ -1506,8 +1505,8 @@ function runner_format_speed($km, $seconds) {
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi & Syarat Event (opsional)</label>
-                <textarea name="description" id="event_form_desc" rows="2" placeholder="Ketentuan lari, rute wajib, dsb."
+                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi &amp; Syarat Event (opsional)</label>
+                <textarea name="description" id="event_form_desc" rows="2" placeholder="Ketentuan aktivitas, target pencapaian, dsb."
                           class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
             </div>
 
@@ -2114,19 +2113,78 @@ function runner_format_speed($km, $seconds) {
             });
     }
 
+    let eventSportTomSelect = null;
+
+    function initEventSportTomSelect() {
+        const el = document.getElementById('event_form_sport_type');
+        if (!el || typeof TomSelect === 'undefined' || eventSportTomSelect) return;
+        eventSportTomSelect = new TomSelect(el, {
+            create: false,
+            placeholder: 'Cari cabang olahraga...',
+            allowEmptyOption: false,
+            onChange: () => onEventSportTypeChange()
+        });
+    }
+
+    function onEventSportTypeChange() {
+        const sportVal = eventSportTomSelect
+            ? eventSportTomSelect.getValue()
+            : (document.getElementById('event_form_sport_type')?.value || 'Lari');
+        const cardioSports = (SPORT_CATALOG['Kardio & Daya Tahan']?.sports || []).map(s => s.name.toLowerCase());
+        const isCardio = cardioSports.includes(String(sportVal).toLowerCase());
+        const wrap = document.getElementById('event_target_km_wrap');
+        const input = document.getElementById('event_form_target');
+        if (wrap && input) {
+            wrap.classList.toggle('hidden', !isCardio);
+            input.required = isCardio;
+            if (!isCardio) {
+                input.value = '0';
+            } else if (!parseFloat(input.value)) {
+                input.value = '42.0';
+            }
+        }
+    }
+
+    function openAddEventModal() {
+        initEventSportTomSelect();
+        document.getElementById('modal-event-title').innerHTML = '<i class="ri-calendar-event-line text-emerald-600"></i> Tambah Event Olahraga Baru';
+        document.getElementById('event_form_id').value = '';
+        document.getElementById('event_form_name').value = '';
+        if (eventSportTomSelect) {
+            eventSportTomSelect.setValue('Lari', true);
+        } else {
+            document.getElementById('event_form_sport_type').value = 'Lari';
+        }
+        document.getElementById('event_form_group').value = '';
+        document.getElementById('event_form_target').value = '42.0';
+        document.getElementById('event_form_mode').value = 'MANUAL';
+        document.getElementById('event_form_cost').value = '0';
+        document.getElementById('event_form_status').value = 'ACTIVE';
+        document.getElementById('event_form_desc').value = '';
+        onEventSportTypeChange();
+        openModal('modal-add-event');
+    }
+
     function openEditEventModal(ev) {
-        document.getElementById('modal-event-title').innerHTML = '<i class="ri-edit-line text-emerald-600"></i> Edit Event Lari';
+        initEventSportTomSelect();
+        document.getElementById('modal-event-title').innerHTML = '<i class="ri-edit-line text-emerald-600"></i> Edit Event Olahraga';
         document.getElementById('event_form_id').value = ev.id;
         document.getElementById('event_form_name').value = ev.name;
-        document.getElementById('event_form_sport_type').value = ev.sport_type || 'Lari';
+        const spType = ev.sport_type || 'Lari';
+        if (eventSportTomSelect) {
+            eventSportTomSelect.setValue(spType, true);
+        } else {
+            document.getElementById('event_form_sport_type').value = spType;
+        }
         document.getElementById('event_form_group').value = ev.group_id || '';
         document.getElementById('event_form_start').value = ev.start_date;
         document.getElementById('event_form_end').value = ev.end_date;
         document.getElementById('event_form_target').value = ev.target_km;
-        document.getElementById('event_form_mode').value = ev.mode;
+        document.getElementById('event_form_mode').value = 'MANUAL';
         document.getElementById('event_form_cost').value = ev.cost;
         document.getElementById('event_form_status').value = ev.status;
         document.getElementById('event_form_desc').value = ev.description || '';
+        onEventSportTypeChange();
         openModal('modal-add-event');
     }
 
@@ -2359,6 +2417,8 @@ function runner_format_speed($km, $seconds) {
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        initEventSportTomSelect();
+        onEventSportTypeChange();
         onSubmitEventChange(document.getElementById('act_event_id'));
         renderEventComparisonChart();
     });
