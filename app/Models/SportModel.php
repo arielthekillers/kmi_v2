@@ -539,7 +539,7 @@ class SportModel extends Model
 
     public function getUserRecapSlip($userId)
     {
-        $uStmt = $this->db->prepare("SELECT u.id, u.nama, u.username, tp.nip, tp.jabatan, tp.profile_picture
+        $uStmt = $this->db->prepare("SELECT u.id, u.nama, u.username, tp.nip, tp.profile_picture
                                      FROM users u
                                      LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
                                      WHERE u.id = ?");
