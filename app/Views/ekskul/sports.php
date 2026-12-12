@@ -23,19 +23,19 @@ function runner_format_speed($km, $seconds) {
 }
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+<main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 overflow-x-hidden">
 
     <!-- Top Bar: Header & Event Dropdown Selector -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="min-w-0">
             <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-widest">EKSKUL &amp; KEBUGARAN</div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Olahraga &amp; Leaderboard Kebugaran</h1>
+            <h1 class="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">Olahraga &amp; Leaderboard Kebugaran</h1>
             <p class="text-xs text-gray-500 mt-1">Papan peringkat otomatis dari seluruh cabang olahraga aktif, diurutkan dari cabang yang paling diminati.</p>
         </div>
 
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
             <?php if (!empty($events)): ?>
-                <div class="relative w-full sm:w-56">
+                <div class="relative col-span-2 sm:w-56">
                     <label for="event_selector" class="sr-only">Pilih Event</label>
                     <select id="event_selector" onchange="changeRunnerEvent(this.value)" 
                             class="w-full pl-3 pr-8 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none truncate">
@@ -49,17 +49,17 @@ function runner_format_speed($km, $seconds) {
             <?php endif; ?>
 
             <button type="button" onclick="openRecapSlipModal(<?= (int)$user['id'] ?>)"
-                    class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Lihat & Cetak Slip Rekap Aktivitas Saya">
+                    class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0" title="Lihat & Cetak Slip Rekap Aktivitas Saya">
                 <i class="ri-file-list-3-line text-sm"></i> Slip Rekap
             </button>
 
             <?php if ($isAdmin): ?>
                 <button type="button" onclick="openModal('modal-manage-groups')" 
-                        class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Kelola Kategori Event">
+                        class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0" title="Kelola Kategori Event">
                     <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kategori Event
                 </button>
                 <button type="button" onclick="openAddEventModal()" 
-                        class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        class="col-span-2 sm:col-span-1 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                     <i class="ri-add-line text-sm"></i> Event Baru
                 </button>
             <?php endif; ?>
@@ -127,13 +127,13 @@ function runner_format_speed($km, $seconds) {
     <div id="tab-content-leaderboard" class="tab-pane <?= ($resolvedTab === 'leaderboard') ? '' : 'hidden' ?> space-y-5">
 
         <!-- 2 Sub-Tab Switcher: All Sport vs Leaderboard Event -->
-        <div class="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200/70 gap-1">
+        <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-gray-100 rounded-xl border border-gray-200/70 gap-1">
             <button type="button" onclick="switchLeaderboardSubtab('all_sport')" id="subtab-btn-all_sport"
-                    class="lb-subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-xs flex items-center gap-1.5">
+                    class="lb-subtab-btn px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-emerald-700 shadow-xs flex items-center justify-center gap-1.5">
                 <i class="ri-bar-chart-2-line"></i> All Sport
             </button>
             <button type="button" onclick="switchLeaderboardSubtab('event')" id="subtab-btn-event"
-                    class="lb-subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-800 flex items-center gap-1.5">
+                    class="lb-subtab-btn px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1.5">
                 <i class="ri-flag-2-line"></i> Leaderboard Event
             </button>
         </div>
@@ -149,13 +149,13 @@ function runner_format_speed($km, $seconds) {
             </div>
         <?php else: ?>
             <!-- Quick Sport Filter Pills -->
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="filterSportBoard('all', this)" class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+                <button type="button" onclick="filterSportBoard('all', this)" class="sport-board-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition">
                     Semua Aktif (<?= count($sportLeaderboards) ?>)
                 </button>
                 <?php foreach ($sportLeaderboards as $sp): ?>
                     <button type="button" onclick="filterSportBoard('<?= htmlspecialchars($sp['sport_type'], ENT_QUOTES) ?>', this)"
-                            class="sport-board-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 transition flex items-center gap-1.5">
+                            class="sport-board-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 transition flex items-center gap-1.5">
                         <i class="pill-icon <?= htmlspecialchars($sp['meta']['icon']) ?> text-emerald-600"></i>
                         <span><?= htmlspecialchars($sp['sport_type']) ?></span>
                         <span class="pill-count px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600 font-bold"><?= (int)$sp['entry_count'] ?></span>
@@ -571,8 +571,8 @@ function runner_format_speed($km, $seconds) {
         <?php endif; ?>
 
         <!-- List: Riwayat Aktivitas Saya -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 mb-4">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3 mb-4">
                 <div>
                     <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                         <i class="ri-history-line text-emerald-600"></i> Riwayat Aktivitas Saya
@@ -580,7 +580,7 @@ function runner_format_speed($km, $seconds) {
                     <span class="text-xs text-gray-400"><?= count($myActivities) ?> catatan tersimpan</span>
                 </div>
                 <button type="button" onclick="openModal('modal-submit-activity')"
-                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        class="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
                     <i class="ri-add-line text-sm"></i> Catat Aktivitas
                 </button>
             </div>
@@ -660,7 +660,7 @@ function runner_format_speed($km, $seconds) {
                                 <?php endif; ?>
                             </div>
 
-                            <div class="flex items-center gap-2 self-end sm:self-center">
+                            <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
                                 <?php if (!empty($act['strava_url'])): ?>
                                     <a href="<?= htmlspecialchars($act['strava_url']) ?>" target="_blank" 
                                        class="px-2.5 py-1.5 text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Link">
@@ -2451,11 +2451,11 @@ function runner_format_speed($km, $seconds) {
                         </div>
                         <div>
                             <h5 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Rekap Per Cabang Olahraga</h5>
-                            <div class="border border-gray-200 rounded-xl overflow-hidden">${sportsHtml}</div>
+                            <div class="border border-gray-200 rounded-xl overflow-x-auto">${sportsHtml}</div>
                         </div>
                         <div>
                             <h5 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Riwayat Event yang Diikuti</h5>
-                            <div class="border border-gray-200 rounded-xl overflow-hidden">${eventsHtml}</div>
+                            <div class="border border-gray-200 rounded-xl overflow-x-auto">${eventsHtml}</div>
                         </div>
                     </div>
                 `;
