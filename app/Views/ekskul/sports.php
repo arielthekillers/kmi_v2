@@ -99,6 +99,16 @@ function runner_format_speed($km, $seconds) {
         <?php endif; ?>
 
         <?php if ($isAdmin): ?>
+            <button type="button" onclick="switchRunnerTab('events')" id="tab-btn-events"
+                    class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'events') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
+                <i class="ri-calendar-event-line text-base"></i> Event
+                <?php if (!empty($allEvents)): ?>
+                    <span class="ml-1 px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-700 rounded-full font-bold">
+                        <?= count($allEvents) ?>
+                    </span>
+                <?php endif; ?>
+            </button>
+
             <button type="button" onclick="switchRunnerTab('approvers')" id="tab-btn-approvers"
                     class="tab-btn pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap <?= ($resolvedTab === 'approvers') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700' ?>">
                 <i class="ri-user-settings-line text-base"></i> Approver
@@ -822,23 +832,29 @@ function runner_format_speed($km, $seconds) {
             <?php endif; ?>
         </div>
 
-        <?php if ($isAdmin): ?>
-        <!-- 3B: Kelola Master Event (di Tab Validasi / Admin) -->
+    </div>
+    <?php endif; ?>
+
+    <!-- ======================================================== -->
+    <!-- TAB 3B: MANAJEMEN EVENT OLAHRAGA (Admin Only)            -->
+    <!-- ======================================================== -->
+    <?php if ($isAdmin): ?>
+    <div id="tab-content-events" class="tab-pane <?= ($resolvedTab === 'events') ? '' : 'hidden' ?> space-y-6">
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                         <i class="ri-calendar-event-line text-emerald-600"></i>
-                        Daftar Event Lari (Master Event)
+                        Daftar Event Olahraga (Master Event)
                     </h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Kelola event, periode tanggal, target KM, dan mode input</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Kelola event, cabang olahraga, periode tanggal, dan target pencapaian</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openModal('modal-manage-groups')" 
                             class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
                         <i class="ri-folder-settings-line text-sm text-gray-500"></i> Kelola Kategori (<?= count($groups) ?>)
                     </button>
-                    <button type="button" onclick="openModal('modal-add-event')" 
+                    <button type="button" onclick="openAddEventModal()" 
                             class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5">
                         <i class="ri-add-line text-sm"></i> Tambah Event Baru
                     </button>
@@ -863,9 +879,14 @@ function runner_format_speed($km, $seconds) {
                         <?php foreach ($allEvents as $ev): ?>
                             <tr class="hover:bg-slate-50 transition-colors">
                                 <td class="py-4 px-6 font-bold text-gray-900">
-                                    <div class="text-sm font-bold"><?= htmlspecialchars($ev['name']) ?></div>
-                                    <div class="text-[10px] text-gray-400 font-normal">
-                                        Target: <strong><?= (float)$ev['target_km'] ?> KM</strong> &middot; Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> &middot; Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-sm font-bold"><?= htmlspecialchars($ev['name']) ?></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <?= htmlspecialchars($ev['sport_type'] ?? 'Lari') ?>
+                                        </span>
+                                    </div>
+                                    <div class="text-[10px] text-gray-400 font-normal mt-0.5">
+                                        <?= (($ev['sport_category'] ?? 'Kardio & Daya Tahan') === 'Kardio & Daya Tahan') ? 'Target: <strong>' . (float)$ev['target_km'] . ' KM</strong> &middot; ' : '' ?>Peserta: <strong><?= (int)$ev['participant_count'] ?></strong> &middot; Finisher: <strong><?= (int)$ev['finisher_count'] ?></strong>
                                     </div>
                                 </td>
                                 <td class="py-4 px-4 text-gray-600 font-medium">
@@ -915,9 +936,6 @@ function runner_format_speed($km, $seconds) {
                 </table>
             </div>
         </div>
-
-        <?php endif; ?>
-
     </div>
     <?php endif; ?>
 

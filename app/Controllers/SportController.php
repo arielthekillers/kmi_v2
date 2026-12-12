@@ -468,7 +468,7 @@ class SportController extends Controller
 
         if (empty($name)) {
             add_flash('Nama event wajib diisi.', 'error');
-            $this->redirect('/ekskul/olahraga?tab=admin_panel');
+            $this->redirect('/ekskul/olahraga?tab=events');
         }
 
         $savedId = $this->sportModel->saveEvent([
@@ -487,8 +487,8 @@ class SportController extends Controller
             'created_by' => $admin['id']
         ]);
 
-        add_flash('Event lari berhasil disimpan.', 'success');
-        $this->redirect('/ekskul/olahraga?event_id=' . $savedId . '&tab=admin_panel');
+        add_flash('Event olahraga berhasil disimpan.', 'success');
+        $this->redirect('/ekskul/olahraga?event_id=' . $savedId . '&tab=events');
     }
 
     /**
@@ -499,8 +499,8 @@ class SportController extends Controller
         require_admin();
         $id = (int)($_POST['id'] ?? 0);
         $this->sportModel->deleteEvent($id);
-        add_flash('Event lari berhasil dihapus.', 'success');
-        $this->redirect('/ekskul/olahraga?tab=admin_panel');
+        add_flash('Event olahraga berhasil dihapus.', 'success');
+        $this->redirect('/ekskul/olahraga?tab=events');
     }
 
     /**
@@ -524,7 +524,7 @@ class SportController extends Controller
             add_flash('Kategori event berhasil disimpan.', 'success');
         }
 
-        $this->redirect('/ekskul/olahraga?tab=admin_panel');
+        $this->redirect('/ekskul/olahraga?tab=events');
     }
 
     /**
@@ -536,7 +536,7 @@ class SportController extends Controller
         $id = (int)($_POST['id'] ?? 0);
         $this->sportModel->deleteGroup($id);
         add_flash('Kategori event berhasil dihapus.', 'success');
-        $this->redirect('/ekskul/olahraga?tab=admin_panel');
+        $this->redirect('/ekskul/olahraga?tab=events');
     }
 
     // ==========================================
