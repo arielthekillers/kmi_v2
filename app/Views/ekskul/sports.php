@@ -41,12 +41,17 @@ function runner_format_speed($km, $seconds) {
                             class="w-full pl-3 pr-8 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all cursor-pointer outline-none truncate">
                         <?php foreach ($events as $ev): ?>
                             <option value="<?= $ev['id'] ?>" <?= ($eventId == $ev['id']) ? 'selected' : '' ?>>
-                                Event: <?= htmlspecialchars($ev['name']) ?> (<?= (float)$ev['target_km'] ?>K)
+                                Event: <?= htmlspecialchars($ev['name']) ?> (<?= htmlspecialchars($ev['sport_type'] ?? 'Lari') ?> &middot; <?= (float)$ev['target_km'] ?>K)
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
             <?php endif; ?>
+
+            <button type="button" onclick="openRecapSlipModal(<?= (int)$user['id'] ?>)"
+                    class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Lihat & Cetak Slip Rekap Aktivitas Saya">
+                <i class="ri-file-list-3-line text-sm"></i> Slip Rekap
+            </button>
 
             <?php if ($isAdmin): ?>
                 <button type="button" onclick="openModal('modal-manage-groups')" 
@@ -197,6 +202,7 @@ function runner_format_speed($km, $seconds) {
                                         <?php else: ?>
                                             <th class="py-2.5 px-4 text-right">Total Durasi</th>
                                         <?php endif; ?>
+                                        <th class="py-2.5 px-4 text-center">Event</th>
                                         <th class="py-2.5 px-4 text-center">Sesi</th>
                                     </tr>
                                 </thead>
@@ -241,6 +247,9 @@ function runner_format_speed($km, $seconds) {
                                                 <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700 font-mono"><?= runner_format_hms((int)$ld['total_duration_seconds']) ?></td>
                                             <?php endif; ?>
                                             <td class="py-2.5 px-4 text-center">
+                                                <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold font-mono"><?= (int)($ld['total_events_joined'] ?? 0) ?> Event</span>
+                                            </td>
+                                            <td class="py-2.5 px-4 text-center">
                                                 <span class="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold font-mono"><?= (int)$ld['session_count'] ?></span>
                                             </td>
                                         </tr>
@@ -261,8 +270,11 @@ function runner_format_speed($km, $seconds) {
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 relative overflow-hidden">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <div class="flex items-center gap-2 mb-1.5">
+                        <div class="flex items-center gap-2 mb-1.5 flex-wrap">
                             <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase tracking-wider">
+                                <?= htmlspecialchars($event['sport_type'] ?? 'Lari') ?>
+                            </span>
+                            <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 uppercase tracking-wider">
                                 <?= htmlspecialchars($event['mode']) ?>
                             </span>
                             <?php if (!empty($event['group_name'])): ?>
@@ -388,8 +400,19 @@ function runner_format_speed($km, $seconds) {
                                                             <span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-bold">Saya</span>
                                                         <?php endif; ?>
                                                     </div>
-                                                    <div class="text-xs text-gray-400">
-                                                        @<?= htmlspecialchars($row['username'] ?? $row['nip'] ?? '-') ?>
+                                                    <div class="text-xs text-gray-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                                        <span>@<?= htmlspecialchars($row['username'] ?? $row['nip'] ?? '-') ?></span>
+                                                        <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold"
+                                                              title="<?= htmlspecialchars($row['joined_events_names'] ?? '') ?>">
+                                                            <?= (int)($row['total_events_joined'] ?? 1) ?> Event diikuti
+                                                        </span>
+                                                        <?php if ($isAdmin || $isManager || $isMe): ?>
+                                                            <button type="button" onclick="openRecapSlipModal(<?= (int)$row['user_id'] ?>)"
+                                                                    class="px-1.5 py-0.5 rounded bg-gray-100 hover:bg-indigo-100 text-gray-600 hover:text-indigo-700 text-[10px] font-bold transition"
+                                                                    title="Lihat Slip Rekap Peserta">
+                                                                <i class="ri-file-list-3-line"></i> Slip
+                                                            </button>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </div>
                                             </div>
@@ -465,6 +488,24 @@ function runner_format_speed($km, $seconds) {
                 <i class="ri-calendar-event-line text-5xl text-gray-300 block mb-2"></i>
                 <p class="text-base font-bold text-gray-700">Belum ada event lari yang dipilih atau aktif.</p>
                 <p class="text-xs text-gray-400 mt-1">Silakan pilih event lain dari menu atas atau hubungi Admin untuk membuat event baru.</p>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($eventComparison)): ?>
+            <!-- Grafik Perbandingan Pencapaian Antar-Event -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <i class="ri-bar-chart-2-line text-indigo-600"></i>
+                            Grafik Perbandingan Pencapaian Antar-Event
+                        </h3>
+                        <p class="text-[11px] text-gray-400">Perbandingan total jarak (KM) dan jumlah aktivitas disetujui pada setiap event.</p>
+                    </div>
+                </div>
+                <div class="h-56 w-full">
+                    <canvas id="eventComparisonChart"></canvas>
+                </div>
             </div>
         <?php endif; ?>
         </div><!-- end subtab-content-event -->
@@ -616,12 +657,15 @@ function runner_format_speed($km, $seconds) {
                                         <i class="ri-external-link-line text-sm"></i> Link
                                     </a>
                                 <?php endif; ?>
-                                <?php if (!empty($act['proof_image'])): ?>
-                                    <a href="<?= url('/' . ltrim($act['proof_image'], '/')) ?>" target="_blank"
-                                       class="px-2.5 py-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Foto Bukti">
-                                        <i class="ri-image-line text-sm"></i> Bukti
+                                <?php
+                                $actProofs = \App\Models\SportModel::decodeProofImages($act['proof_image'] ?? '');
+                                foreach ($actProofs as $pIdx => $pPath):
+                                ?>
+                                    <a href="<?= url('/' . ltrim($pPath, '/')) ?>" target="_blank"
+                                       class="px-2.5 py-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Foto Bukti <?= $pIdx + 1 ?>">
+                                        <i class="ri-image-line text-sm"></i> Bukti<?= count($actProofs) > 1 ? ' ' . ($pIdx + 1) : '' ?>
                                     </a>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
 
                                 <button type="button" 
                                         data-act="<?= htmlspecialchars(json_encode($act, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>" 
@@ -739,13 +783,16 @@ function runner_format_speed($km, $seconds) {
                                                     <i class="ri-external-link-line"></i> Strava
                                                 </a>
                                             <?php endif; ?>
-                                            <?php if (!empty($pAct['proof_image'])): ?>
-                                                <a href="<?= url('/' . ltrim($pAct['proof_image'], '/')) ?>" target="_blank"
+                                            <?php
+                                            $pActProofs = \App\Models\SportModel::decodeProofImages($pAct['proof_image'] ?? '');
+                                            foreach ($pActProofs as $pIdx => $pPath):
+                                            ?>
+                                                <a href="<?= url('/' . ltrim($pPath, '/')) ?>" target="_blank"
                                                    class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg font-bold text-xs transition-colors">
-                                                    <i class="ri-image-line"></i> Foto
+                                                    <i class="ri-image-line"></i> Foto<?= count($pActProofs) > 1 ? ' ' . ($pIdx + 1) : '' ?>
                                                 </a>
-                                            <?php endif; ?>
-                                            <?php if (empty($pAct['strava_url']) && empty($pAct['proof_image'])): ?>
+                                            <?php endforeach; ?>
+                                            <?php if (empty($pAct['strava_url']) && empty($pActProofs)): ?>
                                                 <span class="text-gray-400 italic">Tidak ada</span>
                                             <?php endif; ?>
                                         </div>
@@ -1055,14 +1102,17 @@ function runner_format_speed($km, $seconds) {
 
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
-                        <select name="event_id" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <option value="0">Aktivitas Reguler (Non-Event)</option>
+                        <select id="act_event_id" name="event_id" onchange="onSubmitEventChange(this)" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <option value="0" data-sport="">Aktivitas Reguler (Non-Event)</option>
                             <?php foreach ($events as $evOpt): ?>
-                                <option value="<?= $evOpt['id'] ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($evOpt['name']) ?>
+                                <option value="<?= $evOpt['id'] ?>" data-sport="<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($evOpt['name']) ?> (<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                        <span id="act_event_lock_hint" class="hidden text-[10px] text-emerald-700 font-semibold mt-1 block">
+                            <i class="ri-lock-line"></i> Cabang olahraga otomatis mengikuti event terpilih.
+                        </span>
                     </div>
                 </div>
 
@@ -1116,9 +1166,11 @@ function runner_format_speed($km, $seconds) {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload Foto Bukti</label>
-                        <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload Foto Bukti (Maks. 3 Foto)</label>
+                        <input type="file" name="proof_images[]" multiple accept="image/jpeg,image/png,image/webp"
+                               onchange="previewMultiProof(this, 'submit-proof-preview')"
                                class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700">
+                        <div id="submit-proof-preview" class="flex flex-wrap gap-2 mt-2"></div>
                     </div>
                 </div>
 
@@ -1262,9 +1314,11 @@ function runner_format_speed($km, $seconds) {
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Ganti Foto Bukti (opsional)</label>
-                <input type="file" name="proof_image" accept="image/jpeg,image/png,image/webp"
+                <label class="block text-xs font-bold text-gray-700 mb-1">Ganti Foto Bukti (opsional, maks. 3 foto)</label>
+                <input type="file" name="proof_images[]" multiple accept="image/jpeg,image/png,image/webp"
+                       onchange="previewMultiProof(this, 'edit-proof-preview')"
                        class="w-full text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700">
+                <div id="edit-proof-preview" class="flex flex-wrap gap-2 mt-2"></div>
             </div>
 
             <div>
@@ -1379,6 +1433,19 @@ function runner_format_speed($km, $seconds) {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga Event *</label>
+                    <select name="sport_type" id="event_form_sport_type" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <?php foreach ($sportCatalog as $catName => $catInfo): ?>
+                            <optgroup label="<?= htmlspecialchars($catName) ?>">
+                                <?php foreach ($catInfo['sports'] as $spItem): ?>
+                                    <option value="<?= htmlspecialchars($spItem['name']) ?>"><?= htmlspecialchars($spItem['name']) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Grup Kategori</label>
                     <select name="group_id" id="event_form_group" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -2013,6 +2080,11 @@ function runner_format_speed($km, $seconds) {
                                         <i class="ri-external-link-line"></i>
                                     </a>
                                 ` : ''}
+                                ${(Array.isArray(act.proof_images) ? act.proof_images : []).map((imgPath, idx) => `
+                                    <a href="<?= url('/') ?>${escapeHtml(imgPath.replace(/^\/+/, ''))}" target="_blank" class="px-1.5 py-1 text-indigo-600 hover:bg-indigo-50 rounded-lg text-[11px] font-bold flex items-center gap-0.5 transition" title="Lihat Foto Bukti ${idx + 1}">
+                                        <i class="ri-image-line"></i>${act.proof_images.length > 1 ? idx + 1 : ''}
+                                    </a>
+                                `).join('')}
 
                                 <button type="button" onclick="closeModal('modal-user-activities'); openEditActivityModalFromLeaderboard(${actJson})" class="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit Data Lari">
                                     <i class="ri-edit-line text-sm"></i>
@@ -2046,6 +2118,7 @@ function runner_format_speed($km, $seconds) {
         document.getElementById('modal-event-title').innerHTML = '<i class="ri-edit-line text-emerald-600"></i> Edit Event Lari';
         document.getElementById('event_form_id').value = ev.id;
         document.getElementById('event_form_name').value = ev.name;
+        document.getElementById('event_form_sport_type').value = ev.sport_type || 'Lari';
         document.getElementById('event_form_group').value = ev.group_id || '';
         document.getElementById('event_form_start').value = ev.start_date;
         document.getElementById('event_form_end').value = ev.end_date;
@@ -2072,6 +2145,245 @@ function runner_format_speed($km, $seconds) {
         document.getElementById('group_form_desc').value = '';
         document.getElementById('btn-cancel-edit-group').classList.add('hidden');
     }
+
+    function onSubmitEventChange(selectEl) {
+        if (!selectEl) return;
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const evSport = opt ? (opt.dataset.sport || '') : '';
+        const catSel = document.getElementById('act_sport_category');
+        const typeSel = document.getElementById('act_sport_type');
+        const hint = document.getElementById('act_event_lock_hint');
+
+        if (parseInt(selectEl.value || '0', 10) > 0 && evSport) {
+            for (const [catName, catInfo] of Object.entries(SPORT_CATALOG)) {
+                const match = (catInfo.sports || []).find(s => s.name.toLowerCase() === evSport.toLowerCase());
+                if (match && catSel && typeSel) {
+                    catSel.value = catName;
+                    onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist');
+                    typeSel.value = match.name;
+                    onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace');
+                    catSel.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-500');
+                    typeSel.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-500');
+                    if (hint) hint.classList.remove('hidden');
+                    break;
+                }
+            }
+        } else {
+            if (catSel) catSel.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-500');
+            if (typeSel) typeSel.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-500');
+            if (hint) hint.classList.add('hidden');
+        }
+    }
+
+    function previewMultiProof(input, containerId) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        box.innerHTML = '';
+        const files = Array.from(input.files || []);
+        if (files.length > 3) {
+            alert('Maksimal 3 foto bukti aktivitas. Hanya 3 foto pertama yang akan diproses.');
+        }
+        files.slice(0, 3).forEach((file, idx) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'relative w-14 h-14 rounded-lg overflow-hidden border border-gray-200 bg-gray-50';
+                wrap.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" alt="Bukti ${idx + 1}"><span class="absolute bottom-0 right-0 bg-black/60 text-white text-[9px] px-1 rounded-tl">${idx + 1}</span>`;
+                box.appendChild(wrap);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function fmtHmsClient(totalSec) {
+        const s = parseInt(totalSec, 10) || 0;
+        const h = String(Math.floor(s / 3600)).padStart(2, '0');
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const sec = String(s % 60).padStart(2, '0');
+        return `${h}:${m}:${sec}`;
+    }
+
+    function openRecapSlipModal(userId) {
+        const body = document.getElementById('recap-slip-body');
+        if (!body) return;
+        body.innerHTML = `<div class="p-8 text-center text-gray-400 text-xs"><i class="ri-loader-4-line text-2xl animate-spin text-indigo-600 block mb-2"></i>Memuat slip rekap peserta...</div>`;
+        openModal('modal-recap-slip');
+
+        fetch('<?= url('/ekskul/olahraga/recap-slip') ?>?user_id=' + encodeURIComponent(userId))
+            .then(r => r.json())
+            .then(data => {
+                if (data.error) {
+                    body.innerHTML = `<div class="p-6 text-center text-rose-600 text-xs font-bold">${escapeHtml(data.error)}</div>`;
+                    return;
+                }
+                const u = data.user || {};
+                const events = data.events || [];
+                const sports = data.sports || [];
+
+                const sportsHtml = sports.length === 0
+                    ? `<p class="text-xs text-gray-400 italic">Belum ada aktivitas disetujui pada cabang olahraga manapun.</p>`
+                    : `<table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-gray-50 text-[10px] uppercase text-gray-500 border-b border-gray-200">
+                                <th class="py-2 px-3">Cabang Olahraga</th>
+                                <th class="py-2 px-3 text-center">Sesi</th>
+                                <th class="py-2 px-3 text-right">Total Jarak</th>
+                                <th class="py-2 px-3 text-right">Total Durasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            ${sports.map(sp => {
+                                const isDist = sp.meta && sp.meta.metric === 'distance_duration';
+                                return `<tr>
+                                    <td class="py-2 px-3 font-bold text-gray-900">${escapeHtml(sp.sport_type)} <span class="text-[10px] text-gray-400 font-normal">(${escapeHtml(sp.sport_category)})</span></td>
+                                    <td class="py-2 px-3 text-center font-mono">${parseInt(sp.session_count, 10)}</td>
+                                    <td class="py-2 px-3 text-right font-mono">${isDist ? parseFloat(sp.total_km).toFixed(2) + ' KM' : '-'}</td>
+                                    <td class="py-2 px-3 text-right font-mono font-semibold">${fmtHmsClient(sp.total_duration_seconds)}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>`;
+
+                const eventsHtml = events.length === 0
+                    ? `<p class="text-xs text-gray-400 italic">Belum pernah bergabung pada event manapun.</p>`
+                    : `<table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-gray-50 text-[10px] uppercase text-gray-500 border-b border-gray-200">
+                                <th class="py-2 px-3">Nama Event</th>
+                                <th class="py-2 px-3">Cabang</th>
+                                <th class="py-2 px-3 text-right">Capaian</th>
+                                <th class="py-2 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            ${events.map(ev => {
+                                const statusBadge = parseInt(ev.is_finisher, 10) === 1
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Finisher #${ev.finisher_rank || '-'}</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-semibold">Peserta</span>`;
+                                return `<tr>
+                                    <td class="py-2 px-3 font-bold text-gray-900">${escapeHtml(ev.event_name)}<div class="text-[10px] text-gray-400 font-normal">${escapeHtml(ev.start_date)} s.d. ${escapeHtml(ev.end_date)}</div></td>
+                                    <td class="py-2 px-3">${escapeHtml(ev.sport_type)}</td>
+                                    <td class="py-2 px-3 text-right font-mono">${parseFloat(ev.total_km || 0).toFixed(2)} / ${parseFloat(ev.target_km || 0)} KM<div class="text-[10px] text-gray-400">${fmtHmsClient(ev.total_duration_seconds)}</div></td>
+                                    <td class="py-2 px-3 text-center">${statusBadge}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>`;
+
+                body.innerHTML = `
+                    <div id="recap-slip-printable" class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Slip Rekap Aktivitas Olahraga Guru</div>
+                                <h4 class="text-base font-extrabold text-gray-900">${escapeHtml(u.nama || '-')}</h4>
+                                <p class="text-xs text-gray-500">NIP/ID: ${escapeHtml(u.nip || u.username || '-')} ${u.jabatan ? '&bull; ' + escapeHtml(u.jabatan) : ''}</p>
+                            </div>
+                            <div class="text-right text-[10px] text-gray-400">
+                                <div>Total Event: <strong class="text-gray-700">${events.length}</strong></div>
+                                <div>Cabang Aktif: <strong class="text-gray-700">${sports.length}</strong></div>
+                                <div>Dicetak: ${escapeHtml(data.generated_at || '')}</div>
+                            </div>
+                        </div>
+                        <div>
+                            <h5 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Rekap Per Cabang Olahraga</h5>
+                            <div class="border border-gray-200 rounded-xl overflow-hidden">${sportsHtml}</div>
+                        </div>
+                        <div>
+                            <h5 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Riwayat Event yang Diikuti</h5>
+                            <div class="border border-gray-200 rounded-xl overflow-hidden">${eventsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            })
+            .catch(() => {
+                body.innerHTML = `<div class="p-6 text-center text-rose-600 text-xs font-bold">Gagal memuat slip rekap.</div>`;
+            });
+    }
+
+    function printRecapSlip() {
+        const el = document.getElementById('recap-slip-printable');
+        if (!el) return;
+        const win = window.open('', '_blank', 'width=820,height=650');
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html><head><title>Slip Rekap Aktivitas Olahraga</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6 bg-white">${el.innerHTML}<script>setTimeout(() => { window.print(); }, 400);<\/script></body></html>`);
+        win.document.close();
+    }
+
+    const EVENT_COMPARISON_DATA = <?= json_encode($eventComparison ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    let eventComparisonChartInstance = null;
+
+    function renderEventComparisonChart() {
+        const canvas = document.getElementById('eventComparisonChart');
+        if (!canvas || typeof Chart === 'undefined' || !EVENT_COMPARISON_DATA.length) return;
+        if (eventComparisonChartInstance) eventComparisonChartInstance.destroy();
+
+        const labels = EVENT_COMPARISON_DATA.map(e => `${e.name} (${e.sport_type})`);
+        const kmData = EVENT_COMPARISON_DATA.map(e => parseFloat(e.total_km || 0));
+        const actData = EVENT_COMPARISON_DATA.map(e => parseInt(e.approved_count || 0, 10));
+
+        eventComparisonChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'Total Jarak (KM)',
+                        data: kmData,
+                        backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                        borderColor: 'rgb(5, 150, 105)',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Aktivitas Disetujui',
+                        data: actData,
+                        backgroundColor: 'rgba(99, 102, 241, 0.65)',
+                        borderColor: 'rgb(79, 70, 229)',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'KM', font: { size: 10 } } },
+                    y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Sesi', font: { size: 10 } } }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        onSubmitEventChange(document.getElementById('act_event_id'));
+        renderEventComparisonChart();
+    });
 </script>
+
+<!-- MODAL: SLIP REKAP AKTIVITAS PESERTA -->
+<div id="modal-recap-slip" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+            <h3 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
+                <i class="ri-file-list-3-line text-indigo-600"></i> Slip Rekap Pencapaian Peserta
+            </h3>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="printRecapSlip()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition">
+                    <i class="ri-printer-line"></i> Cetak / PDF
+                </button>
+                <button type="button" onclick="closeModal('modal-recap-slip')" class="text-gray-400 hover:text-gray-600 p-1">
+                    <i class="ri-close-line text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <div id="recap-slip-body"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onload="renderEventComparisonChart()"></script>
 
 <?php renderFooter(); ?>

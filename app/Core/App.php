@@ -308,6 +308,7 @@ class App
         $this->router->get('/ekskul/runner', ['App\Controllers\SportController', 'redirectLegacy']);
         $this->router->get('/ekskul/olahraga', ['App\Controllers\SportController', 'index']);
         $this->router->get('/ekskul/olahraga/user-activities', ['App\Controllers\SportController', 'getUserActivities']);
+        $this->router->get('/ekskul/olahraga/recap-slip', ['App\Controllers\SportController', 'getUserRecapSlip']);
         $this->router->post('/ekskul/olahraga/join', ['App\Controllers\SportController', 'join']);
         $this->router->post('/ekskul/olahraga/activity/store', ['App\Controllers\SportController', 'submitActivity']);
         $this->router->post('/ekskul/olahraga/activity/update', ['App\Controllers\SportController', 'updateActivity']);

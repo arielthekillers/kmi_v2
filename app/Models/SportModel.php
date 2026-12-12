@@ -125,8 +125,8 @@ class SportModel extends Model
         self::$schemaChecked = true;
 
         try {
-            $hasManagers = $this->db->query("SHOW TABLES LIKE 'sport_managers'")->fetchAll();
-            if (!empty($hasManagers)) {
+            $hasEventSport = $this->db->query("SHOW COLUMNS FROM runner_events LIKE 'sport_type'")->fetchAll();
+            if (!empty($hasEventSport)) {
                 return;
             }
 
@@ -222,7 +222,16 @@ class SportModel extends Model
                 $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `sport_type` varchar(100) NOT NULL DEFAULT 'Lari' AFTER `sport_category`");
             }
             if (!in_array('proof_image', $cols, true)) {
-                $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `proof_image` varchar(255) DEFAULT NULL AFTER `strava_url`");
+                $this->db->exec("ALTER TABLE runner_activities ADD COLUMN `proof_image` text DEFAULT NULL AFTER `strava_url`");
+            } else {
+                $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `proof_image` text DEFAULT NULL");
+            }
+            $evCols = $this->db->query("SHOW COLUMNS FROM runner_events")->fetchAll(PDO::FETCH_COLUMN);
+            if (!in_array('sport_category', $evCols, true)) {
+                $this->db->exec("ALTER TABLE runner_events ADD COLUMN `sport_category` varchar(100) NOT NULL DEFAULT 'Kardio & Daya Tahan' AFTER `description`");
+            }
+            if (!in_array('sport_type', $evCols, true)) {
+                $this->db->exec("ALTER TABLE runner_events ADD COLUMN `sport_type` varchar(100) NOT NULL DEFAULT 'Lari' AFTER `sport_category`");
             }
             // Allow flexible activity_type & optional event/distance
             $this->db->exec("ALTER TABLE runner_activities MODIFY COLUMN `activity_type` varchar(100) NOT NULL DEFAULT 'Lari'");
@@ -327,14 +336,32 @@ class SportModel extends Model
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public static function decodeProofImages($proofValue)
+    {
+        if (empty($proofValue)) return [];
+        $str = trim((string)$proofValue);
+        if ($str === '') return [];
+        if ($str[0] === '[') {
+            $decoded = json_decode($str, true);
+            if (is_array($decoded)) {
+                return array_values(array_filter(array_map('strval', $decoded)));
+            }
+        }
+        return [$str];
+    }
+
     public function saveEvent($data)
     {
         $slug = preg_replace('/[^a-z0-9]+/i', '-', strtolower(trim($data['name'])));
         $slug = trim($slug, '-');
+        $meta = self::getSportMeta($data['sport_type'] ?? 'Lari');
+        $sportType = $meta['name'];
+        $sportCategory = $meta['category'];
 
         if (!empty($data['id'])) {
             $sql = "UPDATE runner_events SET 
                         group_id = ?, name = ?, slug = ?, description = ?,
+                        sport_category = ?, sport_type = ?,
                         start_date = ?, end_date = ?, target_km = ?, mode = ?,
                         team_mode = ?, cost = ?, status = ?
                     WHERE id = ?";
@@ -344,6 +371,8 @@ class SportModel extends Model
                 $data['name'],
                 $slug,
                 $data['description'] ?? '',
+                $sportCategory,
+                $sportType,
                 $data['start_date'],
                 $data['end_date'],
                 (float)$data['target_km'],
@@ -356,15 +385,17 @@ class SportModel extends Model
             return (int)$data['id'];
         } else {
             $sql = "INSERT INTO runner_events (
-                        group_id, name, slug, description, start_date, end_date,
-                        target_km, mode, team_mode, cost, status, created_by
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        group_id, name, slug, description, sport_category, sport_type,
+                        start_date, end_date, target_km, mode, team_mode, cost, status, created_by
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
                 !empty($data['group_id']) ? (int)$data['group_id'] : null,
                 $data['name'],
                 $slug,
                 $data['description'] ?? '',
+                $sportCategory,
+                $sportType,
                 $data['start_date'],
                 $data['end_date'],
                 (float)$data['target_km'],
@@ -426,7 +457,12 @@ class SportModel extends Model
 
     public function getLeaderboard($eventId)
     {
-        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.profile_picture
+        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.profile_picture,
+                       (SELECT COUNT(DISTINCT rp2.event_id) FROM runner_participants rp2 WHERE rp2.user_id = p.user_id) as total_events_joined,
+                       (SELECT GROUP_CONCAT(DISTINCT re2.name ORDER BY re2.start_date DESC SEPARATOR ', ')
+                        FROM runner_participants rp2
+                        JOIN runner_events re2 ON rp2.event_id = re2.id
+                        WHERE rp2.user_id = p.user_id) as joined_events_names
                 FROM runner_participants p
                 JOIN users u ON p.user_id = u.id
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
@@ -435,6 +471,75 @@ class SportModel extends Model
         $stmt = $this->db->prepare($sql);
         $stmt->execute([(int)$eventId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getUserJoinedEventIds($userId)
+    {
+        $stmt = $this->db->prepare("SELECT event_id FROM runner_participants WHERE user_id = ?");
+        $stmt->execute([(int)$userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function getEventComparisonStats()
+    {
+        $sql = "SELECT e.id, e.name, COALESCE(NULLIF(e.sport_type, ''), 'Lari') as sport_type,
+                       e.start_date, e.end_date, e.target_km,
+                       COUNT(DISTINCT p.user_id) as participant_count,
+                       COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.distance_km ELSE 0 END), 0) as total_km,
+                       COALESCE(SUM(CASE WHEN a.status = 'approved' THEN a.duration_seconds ELSE 0 END), 0) as total_duration_seconds,
+                       COUNT(CASE WHEN a.status = 'approved' THEN 1 END) as approved_count
+                FROM runner_events e
+                LEFT JOIN runner_participants p ON p.event_id = e.id
+                LEFT JOIN runner_activities a ON a.event_id = e.id
+                GROUP BY e.id, e.name, e.sport_type, e.start_date, e.end_date, e.target_km
+                ORDER BY e.start_date ASC, e.id ASC";
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getUserRecapSlip($userId)
+    {
+        $uStmt = $this->db->prepare("SELECT u.id, u.nama, u.username, tp.nip, tp.jabatan, tp.profile_picture
+                                     FROM users u
+                                     LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+                                     WHERE u.id = ?");
+        $uStmt->execute([(int)$userId]);
+        $user = $uStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user) return null;
+
+        $evSql = "SELECT p.*, e.name as event_name, COALESCE(NULLIF(e.sport_type, ''), 'Lari') as sport_type,
+                         e.start_date, e.end_date, e.target_km, e.status as event_status
+                  FROM runner_participants p
+                  JOIN runner_events e ON p.event_id = e.id
+                  WHERE p.user_id = ?
+                  ORDER BY e.start_date DESC, e.id DESC";
+        $evStmt = $this->db->prepare($evSql);
+        $evStmt->execute([(int)$userId]);
+        $events = $evStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $spSql = "SELECT COALESCE(NULLIF(a.sport_type, ''), 'Lari') as sport_type,
+                         COALESCE(NULLIF(a.sport_category, ''), 'Kardio & Daya Tahan') as sport_category,
+                         COUNT(*) as session_count,
+                         COALESCE(SUM(a.distance_km), 0) as total_km,
+                         COALESCE(SUM(a.duration_seconds), 0) as total_duration_seconds,
+                         MAX(a.activity_date) as last_activity_date
+                  FROM runner_activities a
+                  WHERE a.user_id = ? AND a.status = 'approved'
+                  GROUP BY COALESCE(NULLIF(a.sport_type, ''), 'Lari'), COALESCE(NULLIF(a.sport_category, ''), 'Kardio & Daya Tahan')
+                  ORDER BY session_count DESC, total_duration_seconds DESC";
+        $spStmt = $this->db->prepare($spSql);
+        $spStmt->execute([(int)$userId]);
+        $sports = $spStmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($sports as &$sp) {
+            $sp['meta'] = self::getSportMeta($sp['sport_type']);
+        }
+        unset($sp);
+
+        return [
+            'user' => $user,
+            'events' => $events,
+            'sports' => $sports,
+            'generated_at' => date('Y-m-d H:i:s'),
+        ];
     }
 
     public function updateParticipantStats($participantId)
@@ -670,6 +775,7 @@ class SportModel extends Model
                                tp.nip,
                                tp.profile_picture,
                                COUNT(*) as session_count,
+                               (SELECT COUNT(DISTINCT rp.event_id) FROM runner_participants rp WHERE rp.user_id = a.user_id) as total_events_joined,
                                COALESCE(SUM(a.distance_km), 0) as total_km,
                                COALESCE(SUM(a.duration_seconds), 0) as total_duration_seconds
                         FROM runner_activities a

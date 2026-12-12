@@ -49,6 +49,8 @@ class SportController extends Controller
         // Data spesifik user yang login
         $myParticipant = $eventId ? $this->sportModel->getParticipant($eventId, $user['id']) : null;
         $myActivities = $this->sportModel->getActivitiesByUser($user['id'], null);
+        $myEventIds = $this->sportModel->getUserJoinedEventIds($user['id']);
+        $eventComparison = $this->sportModel->getEventComparisonStats();
 
         // Data khusus admin / sport manager
         $pendingActivities = [];
@@ -82,6 +84,8 @@ class SportController extends Controller
             'leaderboard' => $leaderboard,
             'myParticipant' => $myParticipant,
             'myActivities' => $myActivities,
+            'myEventIds' => $myEventIds,
+            'eventComparison' => $eventComparison,
             'pendingActivities' => $pendingActivities,
             'allEvents' => $allEvents,
             'groups' => $groups,
@@ -135,6 +139,12 @@ class SportController extends Controller
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
         $sportType = trim($_POST['sport_type'] ?? 'Lari');
+        if ($eventId > 0) {
+            $targetEvent = $this->sportModel->getEventById($eventId);
+            if ($targetEvent && !empty($targetEvent['sport_type'])) {
+                $sportType = $targetEvent['sport_type'];
+            }
+        }
         $meta = SportModel::getSportMeta($sportType);
         $sportType = $meta['name'];
         $sportCategory = $meta['category'];
@@ -160,8 +170,8 @@ class SportController extends Controller
             $this->redirect('/ekskul/olahraga?tab=my_activities');
         }
 
-        // Upload foto bukti (opsional jika sudah isi link Strava)
-        $proofPath = $this->handleProofUpload('proof_image');
+        // Upload foto bukti (1-3 foto, opsional jika sudah isi link Strava)
+        $proofPath = $this->handleMultiProofUpload('proof_images', 'proof_image', 3);
 
         if (empty($stravaUrl) && empty($proofPath)) {
             add_flash('Wajib menyertakan Link Strava / Aktivitas atau Upload Foto Bukti.', 'error');
@@ -223,6 +233,12 @@ class SportController extends Controller
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
         $sportType = trim($_POST['sport_type'] ?? 'Lari');
+        if ($eventId > 0) {
+            $targetEvent = $this->sportModel->getEventById($eventId);
+            if ($targetEvent && !empty($targetEvent['sport_type'])) {
+                $sportType = $targetEvent['sport_type'];
+            }
+        }
         $meta = SportModel::getSportMeta($sportType);
         $sportType = $meta['name'];
         $sportCategory = $meta['category'];
@@ -233,7 +249,7 @@ class SportController extends Controller
         $elevM = $isDistanceSport ? (int)($_POST['elevation_gain_m'] ?? 0) : 0;
         $stravaUrl = trim($_POST['strava_url'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
-        $proofPath = $this->handleProofUpload('proof_image');
+        $proofPath = $this->handleMultiProofUpload('proof_images', 'proof_image', 3);
 
         $durStr = trim($_POST['duration'] ?? '00:00:00');
         $durSec = $this->parseTimeToSeconds($durStr);
@@ -306,6 +322,10 @@ class SportController extends Controller
         }
 
         $activities = $this->sportModel->getActivitiesByUser($userId, $eventId);
+        foreach ($activities as &$act) {
+            $act['proof_images'] = SportModel::decodeProofImages($act['proof_image'] ?? '');
+        }
+        unset($act);
         
         $db = \App\Core\Database::getInstance()->getConnection();
         $uStmt = $db->prepare("SELECT id, nama, username FROM users WHERE id = ?");
@@ -317,6 +337,29 @@ class SportController extends Controller
             'user' => $targetUser,
             'activities' => $activities
         ]);
+        exit;
+    }
+
+    /**
+     * Ambil Slip Rekap Aktivitas Peserta (semua event & cabang olahraga) dalam format JSON
+     */
+    public function getUserRecapSlip()
+    {
+        require_login();
+        $currentUser = auth_get_current_user();
+        $isAdmin = (auth_get_role() === 'admin');
+        $isManager = $this->sportModel->isManager($currentUser['id']);
+        $userId = (int)($_GET['user_id'] ?? $currentUser['id']);
+
+        if (!$isAdmin && !$isManager && (int)$currentUser['id'] !== $userId) {
+            header('Content-Type: application/json');
+            echo json_encode(['error' => 'Akses ditolak']);
+            exit;
+        }
+
+        $recap = $this->sportModel->getUserRecapSlip($userId);
+        header('Content-Type: application/json');
+        echo json_encode($recap ?: ['error' => 'Peserta tidak ditemukan']);
         exit;
     }
 
@@ -406,6 +449,7 @@ class SportController extends Controller
         $id = !empty($_POST['id']) ? (int)$_POST['id'] : null;
         $name = trim($_POST['name'] ?? '');
         $groupId = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
+        $sportType = trim($_POST['sport_type'] ?? 'Lari');
         $startDate = $_POST['start_date'] ?? date('Y-m-01');
         $endDate = $_POST['end_date'] ?? date('Y-m-t');
         $targetKm = (float)str_replace(',', '.', $_POST['target_km'] ?? 42.0);
@@ -429,6 +473,7 @@ class SportController extends Controller
             'id' => $id,
             'name' => $name,
             'group_id' => $groupId,
+            'sport_type' => $sportType,
             'start_date' => $startDate,
             'end_date' => $endDate,
             'target_km' => $targetKm,
@@ -495,6 +540,45 @@ class SportController extends Controller
     // ==========================================
     // HELPER METHODS
     // ==========================================
+
+    private function handleMultiProofUpload($multiField = 'proof_images', $singleField = 'proof_image', $maxFiles = 3)
+    {
+        $paths = [];
+        $uploadDir = 'public/uploads/sport_proofs/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        if (!empty($_FILES[$multiField]['name']) && is_array($_FILES[$multiField]['name'])) {
+            $count = count($_FILES[$multiField]['name']);
+            for ($i = 0; $i < $count && count($paths) < $maxFiles; $i++) {
+                if (($_FILES[$multiField]['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$multiField]['name'][$i], PATHINFO_EXTENSION));
+                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                    continue;
+                }
+                $filename = 'proof_' . time() . '_' . mt_rand(1000, 9999) . '_' . $i . '.' . $ext;
+                $target = $uploadDir . $filename;
+                if (move_uploaded_file($_FILES[$multiField]['tmp_name'][$i], $target)) {
+                    $paths[] = $target;
+                }
+            }
+        }
+
+        if (empty($paths)) {
+            $single = $this->handleProofUpload($singleField);
+            if ($single) {
+                $paths[] = $single;
+            }
+        }
+
+        if (empty($paths)) {
+            return null;
+        }
+        return count($paths) === 1 ? $paths[0] : json_encode($paths, JSON_UNESCAPED_SLASHES);
+    }
 
     private function handleProofUpload($fieldName = 'proof_image')
     {
