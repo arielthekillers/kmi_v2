@@ -171,12 +171,16 @@ class MobileApiController extends Controller
         $photoUrl = function_exists('get_teacher_photo_url')
             ? get_teacher_photo_url($user['id'], $user['profile_picture'] ?? null)
             : null;
+        if ($photoUrl && !preg_match('#^https?://#i', $photoUrl)) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? 'kmi.darussalambogor.ac.id';
+            $photoUrl = $scheme . '://' . $host . '/' . ltrim($photoUrl, '/');
+        }
         return [
             'id' => (int)$user['id'],
             'username' => $user['username'],
             'nama' => $user['nama'],
             'role' => $user['role'],
-            'nip' => $user['nip'] ?? null,
             'photo_url' => $photoUrl,
         ];
     }
