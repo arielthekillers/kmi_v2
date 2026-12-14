@@ -347,6 +347,97 @@ class MobileApiController extends Controller
         ]);
     }
 
+    public function updatePhoto(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+
+        if (empty($_FILES['photo']['name']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $this->jsonResponse(['success' => false, 'message' => 'File foto tidak valid atau gagal diunggah.'], 400);
+        }
+
+        $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Format foto harus JPG, PNG, atau WEBP.'], 400);
+        }
+
+        if ((int)($_FILES['photo']['size'] ?? 0) > 5 * 1024 * 1024) {
+            $this->jsonResponse(['success' => false, 'message' => 'Ukuran foto maksimal 5 MB.'], 400);
+        }
+
+        $rootDir = realpath(__DIR__ . '/../../');
+        $relDir = 'uploads/profiles';
+        $targetDir = $rootDir . '/' . $relDir;
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        // Hapus foto lama dengan ekstensi berbeda agar bersih
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $oldExt) {
+            $oldFile = $targetDir . '/' . $userId . '.' . $oldExt;
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+
+        $relPath = $relDir . '/' . $userId . '.' . $ext;
+        $targetPath = $rootDir . '/' . $relPath;
+        if (!move_uploaded_file($_FILES['photo']['tmp_name'], $targetPath)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Gagal menyimpan file foto di server.'], 500);
+        }
+
+        // Update teacher_profiles.profile_picture (insert if missing)
+        $chk = $this->db->prepare("SELECT id FROM teacher_profiles WHERE user_id = ? LIMIT 1");
+        $chk->execute([$userId]);
+        if ($chk->fetchColumn()) {
+            $this->db->prepare("UPDATE teacher_profiles SET profile_picture = ? WHERE user_id = ?")
+                ->execute([$relPath, $userId]);
+        } else {
+            $this->db->prepare("INSERT INTO teacher_profiles (user_id, profile_picture) VALUES (?, ?)")
+                ->execute([$userId, $relPath]);
+        }
+
+        $user['profile_picture'] = $relPath;
+        $this->jsonResponse([
+            'success' => true,
+            'message' => 'Foto profil berhasil diperbarui.',
+            'user' => $this->formatUserPayload($user),
+        ]);
+    }
+
+    public function updatePassword(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $input = $this->getJsonInput();
+
+        $currentPass = (string)($input['current_password'] ?? '');
+        $newPass = (string)($input['new_password'] ?? '');
+
+        if ($currentPass === '' || strlen($newPass) < 6) {
+            $this->jsonResponse([
+                'success' => false,
+                'message' => 'Password lama wajib diisi dan password baru minimal 6 karakter.',
+            ], 400);
+        }
+
+        $stmt = $this->db->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
+        $stmt->execute([$userId]);
+        $hash = (string)$stmt->fetchColumn();
+
+        if (!$hash || !password_verify($currentPass, $hash)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Password lama tidak sesuai.'], 400);
+        }
+
+        $newHash = password_hash($newPass, PASSWORD_DEFAULT);
+        $this->db->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([$newHash, $userId]);
+
+        $this->jsonResponse([
+            'success' => true,
+            'message' => 'Password berhasil diperbarui.',
+        ]);
+    }
+
     public function dashboard(): void
     {
         $user = $this->requireMobileAuth();
