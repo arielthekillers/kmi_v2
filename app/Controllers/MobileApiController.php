@@ -1,0 +1,545 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Core\Database;
+use PDO;
+
+class MobileApiController extends Controller
+{
+    /** @var PDO */
+    private $db;
+
+    public function __construct()
+    {
+        $this->db = Database::getInstance()->getConnection();
+        $this->ensureTables();
+    }
+
+    private function ensureTables(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $this->db->exec("CREATE TABLE IF NOT EXISTS `mobile_api_tokens` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `user_id` int(11) NOT NULL,
+            `token_hash` char(64) NOT NULL,
+            `device_name` varchar(120) DEFAULT NULL,
+            `last_used_at` datetime DEFAULT NULL,
+            `expires_at` datetime NOT NULL,
+            `created_at` datetime DEFAULT current_timestamp(),
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uq_token_hash` (`token_hash`),
+            KEY `idx_user_expires` (`user_id`, `expires_at`),
+            KEY `idx_expires` (`expires_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->exec("CREATE TABLE IF NOT EXISTS `mobile_login_attempts` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `rate_key` varchar(128) NOT NULL,
+            `attempts` int(11) NOT NULL DEFAULT 1,
+            `window_start` datetime NOT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uq_rate_key` (`rate_key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    private function jsonResponse(array $payload, int $statusCode = 200): void
+    {
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type');
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    private function getJsonInput(): array
+    {
+        $raw = file_get_contents('php://input');
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        return $_POST ?: [];
+    }
+
+    private function getBearerToken(): string
+    {
+        $header = $_SERVER['HTTP_AUTHORIZATION']
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+            ?? '';
+
+        if (!$header && function_exists('apache_request_headers')) {
+            $headers = apache_request_headers();
+            $header = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+        }
+
+        if (preg_match('/Bearer\s+([A-Za-z0-9._-]+)/i', $header, $m)) {
+            return trim($m[1]);
+        }
+        return '';
+    }
+
+    private function getClientIp(): string
+    {
+        return trim((string)($_SERVER['HTTP_CF_CONNECTING_IP']
+            ?? $_SERVER['HTTP_X_FORWARDED_FOR']
+            ?? $_SERVER['REMOTE_ADDR']
+            ?? '0.0.0.0'));
+    }
+
+    private function checkLoginRateLimit(string $rateKey, int $maxAttempts = 10, int $windowSeconds = 900): bool
+    {
+        $stmt = $this->db->prepare("SELECT attempts, TIMESTAMPDIFF(SECOND, window_start, NOW()) as elapsed FROM mobile_login_attempts WHERE rate_key = ? LIMIT 1");
+        $stmt->execute([$rateKey]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return true;
+        }
+        if ((int)$row['elapsed'] > $windowSeconds) {
+            $this->db->prepare("DELETE FROM mobile_login_attempts WHERE rate_key = ?")->execute([$rateKey]);
+            return true;
+        }
+        return ((int)$row['attempts'] < $maxAttempts);
+    }
+
+    private function recordFailedLogin(string $rateKey, int $windowSeconds = 900): void
+    {
+        $sql = "INSERT INTO mobile_login_attempts (rate_key, attempts, window_start)
+                VALUES (?, 1, NOW())
+                ON DUPLICATE KEY UPDATE
+                    attempts = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) > ?, 1, attempts + 1),
+                    window_start = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) > ?, NOW(), window_start)";
+        $this->db->prepare($sql)->execute([$rateKey, $windowSeconds, $windowSeconds]);
+    }
+
+    private function clearFailedLogin(string $rateKey): void
+    {
+        $this->db->prepare("DELETE FROM mobile_login_attempts WHERE rate_key = ?")->execute([$rateKey]);
+    }
+
+    private function requireMobileAuth(): array
+    {
+        $token = $this->getBearerToken();
+        if ($token === '') {
+            $this->jsonResponse(['success' => false, 'message' => 'Token autentikasi diperlukan.'], 401);
+        }
+
+        $hash = hash('sha256', $token);
+        $stmt = $this->db->prepare("
+            SELECT t.id as token_id, t.last_used_at, u.id, u.username, u.nama, u.role, u.is_active,
+                   tp.nip, tp.profile_picture
+            FROM mobile_api_tokens t
+            JOIN users u ON t.user_id = u.id
+            LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+            WHERE t.token_hash = ? AND t.expires_at > NOW() AND u.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $stmt->execute([$hash]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user || (int)$user['is_active'] !== 1) {
+            $this->jsonResponse(['success' => false, 'message' => 'Sesi tidak valid atau sudah kedaluwarsa.'], 401);
+        }
+
+        // Throttle write updates to last_used_at (at most once every 5 minutes) to avoid DB write contention
+        $lastUsedTs = !empty($user['last_used_at']) ? strtotime($user['last_used_at']) : 0;
+        if (time() - $lastUsedTs >= 300) {
+            $this->db->prepare("UPDATE mobile_api_tokens SET last_used_at = NOW() WHERE id = ?")
+                ->execute([(int)$user['token_id']]);
+        }
+
+        return $user;
+    }
+
+    private function formatUserPayload(array $user): array
+    {
+        $photoUrl = function_exists('get_teacher_photo_url')
+            ? get_teacher_photo_url($user['id'], $user['profile_picture'] ?? null)
+            : null;
+        return [
+            'id' => (int)$user['id'],
+            'username' => $user['username'],
+            'nama' => $user['nama'],
+            'role' => $user['role'],
+            'nip' => $user['nip'] ?? null,
+            'photo_url' => $photoUrl,
+        ];
+    }
+
+    private function resolveMonthRange(string $month): array
+    {
+        if (preg_match('/^(\d{4})-(\d{2})$/', $month, $m)) {
+            $start = "{$m[1]}-{$m[2]}-01";
+        } else {
+            $start = date('Y-m-01');
+        }
+        $end = date('Y-m-01', strtotime($start . ' +1 month'));
+        return [$start, $end];
+    }
+
+    private function sqlDayCaseExpr(string $dateCol): string
+    {
+        return "CASE DAYOFWEEK($dateCol)
+            WHEN 1 THEN 'Ahad'
+            WHEN 2 THEN 'Senin'
+            WHEN 3 THEN 'Selasa'
+            WHEN 4 THEN 'Rabu'
+            WHEN 5 THEN 'Kamis'
+            WHEN 6 THEN 'Jumat'
+            WHEN 7 THEN 'Sabtu'
+        END";
+    }
+
+    public function login(): void
+    {
+        require_once __DIR__ . '/../../helpers/auth.php';
+        $input = $this->getJsonInput();
+        $username = trim((string)($input['username'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+        $deviceName = trim((string)($input['device_name'] ?? 'KMI Mobile'));
+
+        if ($username === '' || $password === '') {
+            $this->jsonResponse(['success' => false, 'message' => 'Username dan password wajib diisi.'], 400);
+        }
+
+        $rateKey = hash('sha256', $this->getClientIp() . '|' . strtolower($username));
+        if (!$this->checkLoginRateLimit($rateKey)) {
+            $this->jsonResponse([
+                'success' => false,
+                'message' => 'Terlalu banyak percobaan login gagal. Coba lagi dalam 15 menit.',
+            ], 429);
+        }
+
+        $user = find_user_by_username($username);
+        if (!$user || !password_verify($password, $user['password'])) {
+            $this->recordFailedLogin($rateKey);
+            $this->jsonResponse(['success' => false, 'message' => 'Username atau password salah.'], 401);
+        }
+
+        if (isset($user['is_active']) && (int)$user['is_active'] !== 1) {
+            $this->jsonResponse(['success' => false, 'message' => 'Akun Anda tidak aktif.'], 403);
+        }
+
+        $this->clearFailedLogin($rateKey);
+
+        // Opportunistic cleanup of expired tokens + cap active tokens per user at 5 devices
+        $this->db->exec("DELETE FROM mobile_api_tokens WHERE expires_at < NOW() LIMIT 200");
+        $userId = (int)$user['id'];
+        $existingIds = $this->db->query("SELECT id FROM mobile_api_tokens WHERE user_id = $userId ORDER BY id DESC LIMIT 10 OFFSET 4")->fetchAll(PDO::FETCH_COLUMN);
+        if (!empty($existingIds)) {
+            $inIds = implode(',', array_map('intval', $existingIds));
+            $this->db->exec("DELETE FROM mobile_api_tokens WHERE id IN ($inIds)");
+        }
+
+        $plainToken = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $plainToken);
+
+        $ins = $this->db->prepare("
+            INSERT INTO mobile_api_tokens (user_id, token_hash, device_name, last_used_at, expires_at)
+            VALUES (?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 90 DAY))
+        ");
+        $ins->execute([$userId, $tokenHash, substr($deviceName, 0, 120)]);
+
+        $tpStmt = $this->db->prepare("SELECT nip, profile_picture FROM teacher_profiles WHERE user_id = ? LIMIT 1");
+        $tpStmt->execute([$userId]);
+        $tp = $tpStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $user['nip'] = $tp['nip'] ?? null;
+        $user['profile_picture'] = $tp['profile_picture'] ?? null;
+
+        $this->jsonResponse([
+            'success' => true,
+            'token' => $plainToken,
+            'user' => $this->formatUserPayload($user),
+        ]);
+    }
+
+    public function logout(): void
+    {
+        $token = $this->getBearerToken();
+        if ($token !== '') {
+            $this->db->prepare("DELETE FROM mobile_api_tokens WHERE token_hash = ?")
+                ->execute([hash('sha256', $token)]);
+        }
+        $this->jsonResponse(['success' => true, 'message' => 'Logout berhasil.']);
+    }
+
+    public function profile(): void
+    {
+        $user = $this->requireMobileAuth();
+        $this->jsonResponse([
+            'success' => true,
+            'user' => $this->formatUserPayload($user),
+        ]);
+    }
+
+    public function dashboard(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        [$monthStart, $monthEnd] = $this->resolveMonthRange('');
+        $dtStart = $monthStart . ' 00:00:00';
+        $dtEnd = $monthEnd . ' 00:00:00';
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+
+        // 1. Presensi Smart Tap bulan ini (index-friendly range scan)
+        $stPresensi = $this->db->prepare("
+            SELECT COUNT(*) as total,
+                   SUM(CASE WHEN status = 'on_time' THEN 1 ELSE 0 END) as on_time,
+                   SUM(CASE WHEN status IN ('late', 'very_late') THEN 1 ELSE 0 END) as late
+            FROM smart_tap_logs
+            WHERE person_type = 'teacher' AND person_id = ?
+              AND tapped_at >= ? AND tapped_at < ?
+        ");
+        $stPresensi->execute([$userId, $dtStart, $dtEnd]);
+        $presensiSummary = $stPresensi->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'on_time' => 0, 'late' => 0];
+
+        // 2. Kehadiran mengajar bulan ini (index-friendly range scan)
+        $stMengajar = $this->db->prepare("
+            SELECT COUNT(*) as total,
+                   SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) as hadir,
+                   SUM(CASE WHEN status IN ('izin', 'sakit') THEN 1 ELSE 0 END) as izin_sakit,
+                   SUM(CASE WHEN status = 'alpa' THEN 1 ELSE 0 END) as alpa
+            FROM attendance_logs
+            WHERE teacher_id = ? AND academic_year_id = ?
+              AND date >= ? AND date < ?
+        ");
+        $stMengajar->execute([$userId, $yearId, $monthStart, $monthEnd]);
+        $mengajarSummary = $stMengajar->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'hadir' => 0, 'izin_sakit' => 0, 'alpa' => 0];
+
+        // 3. Tanqih bulan ini (cocokkan hari & guru pada jadwal aktif)
+        $dayExpr = $this->sqlDayCaseExpr('t.date');
+        $stTanqih = $this->db->prepare("
+            SELECT COUNT(DISTINCT t.id) as verified_count
+            FROM tanqih t
+            WHERE t.academic_year_id = ? AND t.status = 'verified'
+              AND t.date >= ? AND t.date < ?
+              AND EXISTS (
+                  SELECT 1 FROM schedules s
+                  WHERE s.kelas_id = t.kelas_id
+                    AND s.hour = t.hour
+                    AND s.day = $dayExpr
+                    AND s.academic_year_id = t.academic_year_id
+                    AND s.teacher_id = ?
+              )
+        ");
+        $stTanqih->execute([$yearId, $monthStart, $monthEnd, $userId]);
+        $tanqihCount = (int)($stTanqih->fetchColumn() ?: 0);
+
+        // 4. Jadwal mengajar hari ini
+        $dayMap = [
+            'Sun' => 'Ahad', 'Mon' => 'Senin', 'Tue' => 'Selasa',
+            'Wed' => 'Rabu', 'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu'
+        ];
+        $todayName = $dayMap[date('D')] ?? 'Senin';
+
+        $stToday = $this->db->prepare("
+            SELECT s.hour, s.day, k.tingkat, k.abjad, sub.nama as mapel_nama
+            FROM schedules s
+            INNER JOIN (
+                SELECT MAX(id) as max_id
+                FROM schedules
+                WHERE academic_year_id = ? AND day = ?
+                GROUP BY kelas_id, day, hour
+            ) latest ON s.id = latest.max_id
+            JOIN kelas k ON s.kelas_id = k.id
+            JOIN subjects sub ON s.subject_id = sub.id
+            WHERE s.teacher_id = ? AND s.day = ?
+            ORDER BY s.hour ASC
+        ");
+        $stToday->execute([$yearId, $todayName, $userId, $todayName]);
+        $todaySchedules = $stToday->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->jsonResponse([
+            'success' => true,
+            'user' => $this->formatUserPayload($user),
+            'month_label' => date('F Y'),
+            'today_day' => $todayName,
+            'summary' => [
+                'presensi_total' => (int)($presensiSummary['total'] ?? 0),
+                'presensi_on_time' => (int)($presensiSummary['on_time'] ?? 0),
+                'presensi_late' => (int)($presensiSummary['late'] ?? 0),
+                'mengajar_total' => (int)($mengajarSummary['total'] ?? 0),
+                'mengajar_hadir' => (int)($mengajarSummary['hadir'] ?? 0),
+                'mengajar_izin_sakit' => (int)($mengajarSummary['izin_sakit'] ?? 0),
+                'mengajar_alpa' => (int)($mengajarSummary['alpa'] ?? 0),
+                'tanqih_verified' => $tanqihCount,
+                'jadwal_hari_ini' => count($todaySchedules),
+            ],
+            'today_schedules' => $todaySchedules,
+        ]);
+    }
+
+    public function presensi(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $month = trim((string)($_GET['month'] ?? ''));
+        $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $offset = ($page - 1) * $limit;
+
+        $where = "l.person_type = 'teacher' AND l.person_id = ?";
+        $params = [$userId];
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$mStart, $mEnd] = $this->resolveMonthRange($month);
+            $where .= " AND l.tapped_at >= ? AND l.tapped_at < ?";
+            $params[] = $mStart . ' 00:00:00';
+            $params[] = $mEnd . ' 00:00:00';
+        }
+
+        $sql = "SELECT l.id, l.tapped_at, l.status, l.note,
+                       e.name as event_name, e.category as event_category,
+                       d.name as device_name, d.location as device_location
+                FROM smart_tap_logs l
+                LEFT JOIN smart_tap_events e ON l.event_id = e.id
+                LEFT JOIN smart_tap_devices d ON l.device_id = d.id
+                WHERE $where
+                ORDER BY l.tapped_at DESC
+                LIMIT $limit OFFSET $offset";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->jsonResponse([
+            'success' => true,
+            'page' => $page,
+            'has_more' => (count($items) === $limit),
+            'items' => $items,
+        ]);
+    }
+
+    public function tanqih(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+        $month = trim((string)($_GET['month'] ?? ''));
+        $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $offset = ($page - 1) * $limit;
+
+        $dayExpr = $this->sqlDayCaseExpr('t.date');
+        $where = "t.academic_year_id = ? AND s.teacher_id = ?";
+        $params = [$yearId, $userId];
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$mStart, $mEnd] = $this->resolveMonthRange($month);
+            $where .= " AND t.date >= ? AND t.date < ?";
+            $params[] = $mStart;
+            $params[] = $mEnd;
+        }
+
+        $sql = "SELECT t.id, t.date, t.hour, t.status, t.verified_at,
+                       k.tingkat, k.abjad,
+                       MAX(sub.nama) as mapel_nama,
+                       ver.nama as verifier_name
+                FROM tanqih t
+                JOIN schedules s ON t.kelas_id = s.kelas_id
+                                 AND t.hour = s.hour
+                                 AND s.day = $dayExpr
+                                 AND t.academic_year_id = s.academic_year_id
+                JOIN kelas k ON t.kelas_id = k.id
+                JOIN subjects sub ON s.subject_id = sub.id
+                LEFT JOIN users ver ON t.verifier_id = ver.id
+                WHERE $where
+                GROUP BY t.id, t.date, t.hour, t.status, t.verified_at, k.tingkat, k.abjad, ver.nama
+                ORDER BY t.date DESC, t.hour ASC
+                LIMIT $limit OFFSET $offset";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->jsonResponse([
+            'success' => true,
+            'page' => $page,
+            'has_more' => (count($items) === $limit),
+            'items' => $items,
+        ]);
+    }
+
+    public function jadwal(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+
+        $sql = "SELECT s.id, s.day, s.hour, k.tingkat, k.abjad, sub.nama as mapel_nama
+                FROM schedules s
+                INNER JOIN (
+                    SELECT MAX(id) as max_id
+                    FROM schedules
+                    WHERE academic_year_id = ?
+                    GROUP BY kelas_id, day, hour
+                ) latest ON s.id = latest.max_id
+                JOIN kelas k ON s.kelas_id = k.id
+                JOIN subjects sub ON s.subject_id = sub.id
+                WHERE s.teacher_id = ?
+                ORDER BY FIELD(s.day, 'Sabtu', 'Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'), s.hour ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$yearId, $userId]);
+
+        $this->jsonResponse([
+            'success' => true,
+            'items' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+        ]);
+    }
+
+    public function absensiMengajar(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+        $month = trim((string)($_GET['month'] ?? ''));
+        $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $offset = ($page - 1) * $limit;
+
+        $dayExpr = $this->sqlDayCaseExpr('a.date');
+        $where = "a.teacher_id = ? AND a.academic_year_id = ?";
+        $params = [$userId, $yearId];
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$mStart, $mEnd] = $this->resolveMonthRange($month);
+            $where .= " AND a.date >= ? AND a.date < ?";
+            $params[] = $mStart;
+            $params[] = $mEnd;
+        }
+
+        $sql = "SELECT a.id, a.date, a.hour, a.status, a.note, a.updated_at,
+                       k.tingkat, k.abjad,
+                       MAX(sub.nama) as mapel_nama,
+                       sub_u.nama as substitute_name
+                FROM attendance_logs a
+                JOIN kelas k ON a.kelas_id = k.id
+                LEFT JOIN schedules s ON a.kelas_id = s.kelas_id
+                                      AND a.hour = s.hour
+                                      AND s.day = $dayExpr
+                                      AND a.academic_year_id = s.academic_year_id
+                LEFT JOIN subjects sub ON s.subject_id = sub.id
+                LEFT JOIN users sub_u ON a.substitute_teacher_id = sub_u.id
+                WHERE $where
+                GROUP BY a.id, a.date, a.hour, a.status, a.note, a.updated_at, k.tingkat, k.abjad, sub_u.nama
+                ORDER BY a.date DESC, a.hour ASC
+                LIMIT $limit OFFSET $offset";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->jsonResponse([
+            'success' => true,
+            'page' => $page,
+            'has_more' => (count($items) === $limit),
+            'items' => $items,
+        ]);
+    }
+}

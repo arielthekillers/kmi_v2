@@ -304,6 +304,16 @@ class App
         $this->router->get('/api/smart-tap/ping', ['App\Controllers\SmartTapApiController', 'ping']);
         $this->router->post('/api/smart-tap/ping', ['App\Controllers\SmartTapApiController', 'ping']);
 
+        // KMI Mobile App REST API Routes
+        $this->router->post('/api/mobile/login', ['App\Controllers\MobileApiController', 'login']);
+        $this->router->post('/api/mobile/logout', ['App\Controllers\MobileApiController', 'logout']);
+        $this->router->get('/api/mobile/profile', ['App\Controllers\MobileApiController', 'profile']);
+        $this->router->get('/api/mobile/dashboard', ['App\Controllers\MobileApiController', 'dashboard']);
+        $this->router->get('/api/mobile/presensi', ['App\Controllers\MobileApiController', 'presensi']);
+        $this->router->get('/api/mobile/tanqih', ['App\Controllers\MobileApiController', 'tanqih']);
+        $this->router->get('/api/mobile/jadwal', ['App\Controllers\MobileApiController', 'jadwal']);
+        $this->router->get('/api/mobile/absensi-mengajar', ['App\Controllers\MobileApiController', 'absensiMengajar']);
+
         // Ekskul - Olahraga & Kebugaran Module Routes
         $this->router->get('/ekskul/runner', ['App\Controllers\SportController', 'redirectLegacy']);
         $this->router->get('/ekskul/olahraga', ['App\Controllers\SportController', 'index']);
