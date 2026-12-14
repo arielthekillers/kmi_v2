@@ -308,6 +308,7 @@ class App
         $this->router->post('/api/mobile/login', ['App\Controllers\MobileApiController', 'login']);
         $this->router->post('/api/mobile/logout', ['App\Controllers\MobileApiController', 'logout']);
         $this->router->get('/api/mobile/profile', ['App\Controllers\MobileApiController', 'profile']);
+        $this->router->post('/api/mobile/profile/update', ['App\Controllers\MobileApiController', 'updateProfile']);
         $this->router->post('/api/mobile/profile/photo', ['App\Controllers\MobileApiController', 'updatePhoto']);
         $this->router->post('/api/mobile/profile/password', ['App\Controllers\MobileApiController', 'updatePassword']);
         $this->router->get('/api/mobile/avatar', ['App\Controllers\MobileApiController', 'avatar']);

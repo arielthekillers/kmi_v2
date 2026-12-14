@@ -142,7 +142,8 @@ class MobileApiController extends Controller
         $hash = hash('sha256', $token);
         $stmt = $this->db->prepare("
             SELECT t.id as token_id, t.last_used_at, u.id, u.username, u.nama, u.role, u.is_active,
-                   tp.nip, tp.profile_picture
+                   tp.nip, tp.profile_picture, tp.gender, tp.birth_place, tp.birth_date,
+                   tp.phone, tp.education, tp.year_graduated, tp.father_name, tp.mother_name, tp.address
             FROM mobile_api_tokens t
             JOIN users u ON t.user_id = u.id
             LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
@@ -203,13 +204,44 @@ class MobileApiController extends Controller
             $host = $_SERVER['HTTP_HOST'] ?? 'kmi.darussalambogor.ac.id';
             $photoUrl = $scheme . '://' . $host . '/api/mobile/avatar?user_id=' . (int)$user['id'] . '&v=' . filemtime($photoFile);
         }
-        return [
+
+        $birthDate = trim((string)($user['birth_date'] ?? ''));
+        if ($birthDate === '0000-00-00') {
+            $birthDate = '';
+        }
+
+        $biodata = [
+            'jenis_kelamin' => trim((string)($user['gender'] ?? '')),
+            'tempat_lahir' => trim((string)($user['birth_place'] ?? '')),
+            'tanggal_lahir' => $birthDate,
+            'nik' => trim((string)($user['nip'] ?? '')),
+            'hp' => trim((string)($user['phone'] ?? '')),
+            'pendidikan_terakhir' => trim((string)($user['education'] ?? '')),
+            'tahun_lulus' => trim((string)($user['year_graduated'] ?? '')),
+            'nama_ayah' => trim((string)($user['father_name'] ?? '')),
+            'nama_ibu' => trim((string)($user['mother_name'] ?? '')),
+            'alamat' => trim((string)($user['address'] ?? '')),
+        ];
+
+        $totalItems = 11; // photo + 10 biodata fields
+        $filledItems = $photoFile !== null ? 1 : 0;
+        foreach ($biodata as $val) {
+            if ($val !== '') {
+                $filledItems++;
+            }
+        }
+        $profileScore = (int)round(($filledItems / $totalItems) * 100);
+
+        return array_merge([
             'id' => (int)$user['id'],
             'username' => $user['username'],
             'nama' => $user['nama'],
             'role' => $user['role'],
             'photo_url' => $photoUrl,
-        ];
+            'profile_score' => $profileScore,
+            'profile_filled' => $filledItems,
+            'profile_total' => $totalItems,
+        ], $biodata);
     }
 
     public function avatar(): void
@@ -315,11 +347,16 @@ class MobileApiController extends Controller
         ");
         $ins->execute([$userId, $tokenHash, substr($deviceName, 0, 120)]);
 
-        $tpStmt = $this->db->prepare("SELECT nip, profile_picture FROM teacher_profiles WHERE user_id = ? LIMIT 1");
+        $tpStmt = $this->db->prepare("
+            SELECT nip, profile_picture, gender, birth_place, birth_date,
+                   phone, education, year_graduated, father_name, mother_name, address
+            FROM teacher_profiles WHERE user_id = ? LIMIT 1
+        ");
         $tpStmt->execute([$userId]);
         $tp = $tpStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-        $user['nip'] = $tp['nip'] ?? null;
-        $user['profile_picture'] = $tp['profile_picture'] ?? null;
+        foreach (['nip', 'profile_picture', 'gender', 'birth_place', 'birth_date', 'phone', 'education', 'year_graduated', 'father_name', 'mother_name', 'address'] as $col) {
+            $user[$col] = $tp[$col] ?? null;
+        }
 
         $this->jsonResponse([
             'success' => true,
@@ -344,6 +381,96 @@ class MobileApiController extends Controller
         $this->jsonResponse([
             'success' => true,
             'user' => $this->formatUserPayload($user),
+        ]);
+    }
+
+    public function updateProfile(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $input = $this->getJsonInput();
+
+        $jenisKelamin = trim((string)($input['jenis_kelamin'] ?? ''));
+        $tempatLahir = trim((string)($input['tempat_lahir'] ?? ''));
+        $tanggalLahir = trim((string)($input['tanggal_lahir'] ?? ''));
+        $nik = trim((string)($input['nik'] ?? ''));
+        $hp = trim((string)($input['hp'] ?? ''));
+        $pendidikan = trim((string)($input['pendidikan_terakhir'] ?? ''));
+        $tahunLulus = trim((string)($input['tahun_lulus'] ?? ''));
+        $namaAyah = trim((string)($input['nama_ayah'] ?? ''));
+        $namaIbu = trim((string)($input['nama_ibu'] ?? ''));
+        $alamat = trim((string)($input['alamat'] ?? ''));
+
+        if ($nik !== '' && !preg_match('/^[0-9]{16}$/', $nik)) {
+            $this->jsonResponse(['success' => false, 'message' => 'NIK harus 16 digit angka.'], 422);
+        }
+
+        if ($jenisKelamin !== '' && !in_array($jenisKelamin, ['Laki-laki', 'Perempuan'], true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Jenis kelamin tidak valid.'], 422);
+        }
+
+        if ($pendidikan !== '' && !in_array($pendidikan, ['SMA/MA', 'D3', 'S1', 'S2', 'S3'], true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Pendidikan terakhir tidak valid.'], 422);
+        }
+
+        if ($tahunLulus !== '' && !preg_match('/^[0-9]{4}$/', $tahunLulus)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Tahun lulus harus 4 digit angka.'], 422);
+        }
+
+        if ($tanggalLahir !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalLahir)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Format tanggal lahir harus YYYY-MM-DD.'], 422);
+        }
+
+        $username = preg_replace('/[^0-9]/', '', $hp);
+        if ($username && substr($username, 0, 1) === '0') {
+            $username = '62' . substr($username, 1);
+        }
+
+        if ($username !== '') {
+            $chk = $this->db->prepare("SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1");
+            $chk->execute([$username, $userId]);
+            if ($chk->fetch()) {
+                $this->jsonResponse(['success' => false, 'message' => 'Nomor HP sudah terdaftar pada pengguna lain.'], 422);
+            }
+        }
+
+        require_once __DIR__ . '/../../helpers/profile_helper.php';
+        $profileData = [
+            'jenis_kelamin' => $jenisKelamin,
+            'tempat_lahir' => $tempatLahir,
+            'tanggal_lahir' => $tanggalLahir !== '' ? $tanggalLahir : null,
+            'nip' => $nik,
+            'hp' => $hp,
+            'pendidikan_terakhir' => $pendidikan,
+            'tahun_lulus' => $tahunLulus !== '' ? $tahunLulus : null,
+            'nama_ayah' => $namaAyah,
+            'nama_ibu' => $namaIbu,
+            'alamat' => $alamat,
+        ];
+        if ($username !== '') {
+            $profileData['username'] = $username;
+        }
+
+        if (!update_teacher_biodata($userId, $profileData)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Gagal menyimpan perubahan biodata.'], 500);
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT u.id, u.username, u.nama, u.role, u.is_active,
+                   tp.nip, tp.profile_picture, tp.gender, tp.birth_place, tp.birth_date,
+                   tp.phone, tp.education, tp.year_graduated, tp.father_name, tp.mother_name, tp.address
+            FROM users u
+            LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
+            WHERE u.id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$userId]);
+        $freshUser = $stmt->fetch(PDO::FETCH_ASSOC) ?: $user;
+
+        $this->jsonResponse([
+            'success' => true,
+            'message' => 'Biodata profil berhasil diperbarui.',
+            'user' => $this->formatUserPayload($freshUser),
         ]);
     }
 
