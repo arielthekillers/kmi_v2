@@ -13,6 +13,9 @@ class MobileApiController extends Controller
 
     public function __construct()
     {
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type');
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
         $this->db = Database::getInstance()->getConnection();
         $this->ensureTables();
     }
@@ -401,7 +404,7 @@ class MobileApiController extends Controller
 
         $sql = "SELECT l.id, l.tapped_at, l.status, l.note,
                        e.name as event_name, e.category as event_category,
-                       d.name as device_name, d.location as device_location
+                       d.device_name, d.location as device_location
                 FROM smart_tap_logs l
                 LEFT JOIN smart_tap_events e ON l.event_id = e.id
                 LEFT JOIN smart_tap_devices d ON l.device_id = d.id
