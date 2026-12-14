@@ -317,6 +317,10 @@ class App
         $this->router->get('/api/mobile/tanqih', ['App\Controllers\MobileApiController', 'tanqih']);
         $this->router->get('/api/mobile/jadwal', ['App\Controllers\MobileApiController', 'jadwal']);
         $this->router->get('/api/mobile/absensi-mengajar', ['App\Controllers\MobileApiController', 'absensiMengajar']);
+        $this->router->get('/api/mobile/notifications', ['App\Controllers\MobileApiController', 'notifications']);
+        $this->router->post('/api/mobile/notifications/read', ['App\Controllers\MobileApiController', 'markNotificationRead']);
+        $this->router->post('/api/mobile/notifications/fcm-token', ['App\Controllers\MobileApiController', 'registerFcmToken']);
+        $this->router->post('/api/mobile/notifications/test', ['App\Controllers\MobileApiController', 'sendTestNotification']);
 
         // Ekskul - Olahraga & Kebugaran Module Routes
         $this->router->get('/ekskul/runner', ['App\Controllers\SportController', 'redirectLegacy']);

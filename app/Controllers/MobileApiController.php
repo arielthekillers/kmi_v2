@@ -50,6 +50,31 @@ class MobileApiController extends Controller
             PRIMARY KEY (`id`),
             UNIQUE KEY `uq_rate_key` (`rate_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->exec("CREATE TABLE IF NOT EXISTS `mobile_notifications` (
+            `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            `user_id` int(11) NOT NULL,
+            `title` varchar(180) NOT NULL,
+            `body` text NOT NULL,
+            `category` varchar(40) NOT NULL DEFAULT 'info',
+            `is_read` tinyint(1) NOT NULL DEFAULT 0,
+            `read_at` datetime DEFAULT NULL,
+            `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+            PRIMARY KEY (`id`),
+            KEY `idx_user_read_created` (`user_id`, `is_read`, `created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->exec("CREATE TABLE IF NOT EXISTS `mobile_fcm_tokens` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `user_id` int(11) NOT NULL,
+            `fcm_token` varchar(512) NOT NULL,
+            `platform` varchar(20) NOT NULL DEFAULT 'android',
+            `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+            `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uq_fcm_token` (`fcm_token`(255)),
+            KEY `idx_user_id` (`user_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 
     private function jsonResponse(array $payload, int $statusCode = 200): void
@@ -372,6 +397,12 @@ class MobileApiController extends Controller
             $this->db->prepare("DELETE FROM mobile_api_tokens WHERE token_hash = ?")
                 ->execute([hash('sha256', $token)]);
         }
+        $input = $this->getJsonInput();
+        $fcmToken = trim((string)($input['fcm_token'] ?? ''));
+        if ($fcmToken !== '') {
+            $this->db->prepare("DELETE FROM mobile_fcm_tokens WHERE fcm_token = ?")
+                ->execute([$fcmToken]);
+        }
         $this->jsonResponse(['success' => true, 'message' => 'Logout berhasil.']);
     }
 
@@ -642,6 +673,10 @@ class MobileApiController extends Controller
         $stToday->execute([$yearId, $todayName, $userId, $todayName]);
         $todaySchedules = $stToday->fetchAll(PDO::FETCH_ASSOC);
 
+        $stNotif = $this->db->prepare("SELECT COUNT(*) FROM mobile_notifications WHERE user_id = ? AND is_read = 0");
+        $stNotif->execute([$userId]);
+        $unreadNotifications = (int)($stNotif->fetchColumn() ?: 0);
+
         $this->jsonResponse([
             'success' => true,
             'user' => $this->formatUserPayload($user),
@@ -657,6 +692,7 @@ class MobileApiController extends Controller
                 'mengajar_alpa' => (int)($mengajarSummary['alpa'] ?? 0),
                 'tanqih_verified' => $tanqihCount,
                 'jadwal_hari_ini' => count($todaySchedules),
+                'unread_notifications' => $unreadNotifications,
             ],
             'today_schedules' => $todaySchedules,
         ]);
@@ -821,6 +857,106 @@ class MobileApiController extends Controller
             'page' => $page,
             'has_more' => (count($items) === $limit),
             'items' => $items,
+        ]);
+    }
+
+    public function notifications(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+
+        $st = $this->db->prepare("
+            SELECT id, title, body, category, is_read, read_at, created_at
+            FROM mobile_notifications
+            WHERE user_id = ?
+            ORDER BY created_at DESC, id DESC
+            LIMIT 50
+        ");
+        $st->execute([$userId]);
+        $items = $st->fetchAll(PDO::FETCH_ASSOC);
+
+        $stUnread = $this->db->prepare("SELECT COUNT(*) FROM mobile_notifications WHERE user_id = ? AND is_read = 0");
+        $stUnread->execute([$userId]);
+        $unread = (int)($stUnread->fetchColumn() ?: 0);
+
+        $this->jsonResponse([
+            'success' => true,
+            'unread_count' => $unread,
+            'items' => $items,
+        ]);
+    }
+
+    public function markNotificationRead(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $input = $this->getJsonInput();
+        $markAll = !empty($input['all']);
+        $id = (int)($input['id'] ?? 0);
+
+        if ($markAll) {
+            $this->db->prepare("
+                UPDATE mobile_notifications
+                SET is_read = 1, read_at = COALESCE(read_at, NOW())
+                WHERE user_id = ? AND is_read = 0
+            ")->execute([$userId]);
+        } elseif ($id > 0) {
+            $this->db->prepare("
+                UPDATE mobile_notifications
+                SET is_read = 1, read_at = COALESCE(read_at, NOW())
+                WHERE id = ? AND user_id = ?
+            ")->execute([$id, $userId]);
+        }
+
+        $stUnread = $this->db->prepare("SELECT COUNT(*) FROM mobile_notifications WHERE user_id = ? AND is_read = 0");
+        $stUnread->execute([$userId]);
+        $unread = (int)($stUnread->fetchColumn() ?: 0);
+
+        $this->jsonResponse([
+            'success' => true,
+            'unread_count' => $unread,
+        ]);
+    }
+
+    public function registerFcmToken(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $input = $this->getJsonInput();
+
+        $fcmToken = trim((string)($input['fcm_token'] ?? ''));
+        $platform = trim((string)($input['platform'] ?? 'android'));
+        if ($fcmToken === '' || strlen($fcmToken) > 512) {
+            $this->jsonResponse(['success' => false, 'message' => 'FCM token tidak valid.'], 400);
+        }
+
+        $st = $this->db->prepare("
+            INSERT INTO mobile_fcm_tokens (user_id, fcm_token, platform, updated_at)
+            VALUES (?, ?, ?, NOW())
+            ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), platform = VALUES(platform), updated_at = NOW()
+        ");
+        $st->execute([$userId, $fcmToken, substr($platform, 0, 20)]);
+
+        $this->jsonResponse(['success' => true, 'message' => 'FCM token terdaftar.']);
+    }
+
+    public function sendTestNotification(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+
+        require_once __DIR__ . '/../../helpers/fcm_helper.php';
+        $result = fcm_send_to_user(
+            $this->db,
+            $userId,
+            'Tes Notifikasi Darussalam Mobile',
+            'Alhamdulillah, push notification dari server KMI berhasil terhubung ke perangkat Anda.',
+            'info'
+        );
+
+        $this->jsonResponse([
+            'success' => true,
+            'result' => $result,
         ]);
     }
 }
