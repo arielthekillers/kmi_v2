@@ -334,6 +334,13 @@ class App
 
     public function run()
     {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS' && strpos($_SERVER['REQUEST_URI'] ?? '', '/api/mobile/') !== false) {
+            http_response_code(204);
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Headers: Authorization, Content-Type');
+            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+            exit;
+        }
         try {
             echo $this->router->dispatch($_SERVER['REQUEST_URI'], $_SERVER['REQUEST_METHOD']);
         } catch (\Throwable $e) {
