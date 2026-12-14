@@ -166,15 +166,42 @@ class MobileApiController extends Controller
         return $user;
     }
 
+    private function resolveTeacherPhotoFile(int $userId, ?string $prefetchedPath = null): ?string
+    {
+        $rootDir = realpath(__DIR__ . '/../../');
+        if (!$rootDir) {
+            return null;
+        }
+
+        if (!empty($prefetchedPath)) {
+            $clean = ltrim($prefetchedPath, '/');
+            foreach ([$rootDir . '/' . $clean, $rootDir . '/public/' . $clean] as $cand) {
+                $real = realpath($cand);
+                if ($real && strpos($real, $rootDir) === 0 && is_file($real)) {
+                    return $real;
+                }
+            }
+        }
+
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+            foreach (["uploads/profiles/{$userId}.{$ext}", "public/uploads/profiles/{$userId}.{$ext}"] as $rel) {
+                $cand = $rootDir . '/' . $rel;
+                if (is_file($cand)) {
+                    return $cand;
+                }
+            }
+        }
+        return null;
+    }
+
     private function formatUserPayload(array $user): array
     {
-        $photoUrl = function_exists('get_teacher_photo_url')
-            ? get_teacher_photo_url($user['id'], $user['profile_picture'] ?? null)
-            : null;
-        if ($photoUrl && !preg_match('#^https?://#i', $photoUrl)) {
+        $photoFile = $this->resolveTeacherPhotoFile((int)$user['id'], $user['profile_picture'] ?? null);
+        $photoUrl = null;
+        if ($photoFile) {
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $host = $_SERVER['HTTP_HOST'] ?? 'kmi.darussalambogor.ac.id';
-            $photoUrl = $scheme . '://' . $host . '/' . ltrim($photoUrl, '/');
+            $photoUrl = $scheme . '://' . $host . '/api/mobile/avatar?user_id=' . (int)$user['id'] . '&v=' . filemtime($photoFile);
         }
         return [
             'id' => (int)$user['id'],
@@ -183,6 +210,35 @@ class MobileApiController extends Controller
             'role' => $user['role'],
             'photo_url' => $photoUrl,
         ];
+    }
+
+    public function avatar(): void
+    {
+        $userId = (int)($_GET['user_id'] ?? 0);
+        if ($userId <= 0) {
+            http_response_code(404);
+            exit;
+        }
+        $stmt = $this->db->prepare("SELECT profile_picture FROM teacher_profiles WHERE user_id = ? LIMIT 1");
+        $stmt->execute([$userId]);
+        $pic = $stmt->fetchColumn();
+        $file = $this->resolveTeacherPhotoFile($userId, $pic ? (string)$pic : null);
+        if (!$file) {
+            http_response_code(404);
+            exit;
+        }
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+        header('Access-Control-Allow-Origin: *');
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: public, max-age=86400');
+        readfile($file);
+        exit;
     }
 
     private function resolveMonthRange(string $month): array
