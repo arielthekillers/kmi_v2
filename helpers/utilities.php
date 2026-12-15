@@ -241,6 +241,14 @@ if (!function_exists('log_activity')) {
                 "INSERT INTO activity_logs (user_id, username, nama, role, action, page, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 [$userId, $username, $nama, $role, $action, $page, $ipAddress, $userAgent]
             );
+
+            // Auto-prune activity_logs older than 7 days (throttled to at most once per hour)
+            $stampFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kmi_activity_log_prune.stamp';
+            $lastPrune = @file_exists($stampFile) ? (int)@file_get_contents($stampFile) : 0;
+            if (time() - $lastPrune >= 3600) {
+                @file_put_contents($stampFile, (string)time());
+                $db->query("DELETE FROM activity_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL 7 DAY) LIMIT 5000");
+            }
         } catch (\Exception $e) {
             error_log("Gagal mencatat log aktifitas: " . $e->getMessage());
         }
