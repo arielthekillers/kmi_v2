@@ -740,7 +740,84 @@ class MobileApiController extends Controller
         $user = $this->requireMobileAuth();
         $userId = (int)$user['id'];
         $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+        $dateParam = trim((string)($_GET['date'] ?? ''));
         $month = trim((string)($_GET['month'] ?? ''));
+
+        // Daily mode (default when date is passed or month is omitted)
+        if ($dateParam !== '' || $month === '') {
+            $today = date('Y-m-d');
+            $targetDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateParam) ? $dateParam : $today;
+            if ($targetDate > $today) {
+                $targetDate = $today;
+            }
+
+            $dayMap = [
+                'Sun' => 'Ahad', 'Mon' => 'Senin', 'Tue' => 'Selasa',
+                'Wed' => 'Rabu', 'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu'
+            ];
+            $ts = strtotime($targetDate) ?: time();
+            $dayName = $dayMap[date('D', $ts)] ?? 'Senin';
+
+            // 1. Scheduled classes for this teacher on that weekday
+            $stSched = $this->db->prepare("
+                SELECT s.kelas_id, s.hour, k.tingkat, k.abjad, sub.nama as mapel_nama
+                FROM schedules s
+                INNER JOIN (
+                    SELECT MAX(id) as max_id
+                    FROM schedules
+                    WHERE academic_year_id = ? AND day = ?
+                    GROUP BY kelas_id, day, hour
+                ) latest ON s.id = latest.max_id
+                JOIN kelas k ON s.kelas_id = k.id
+                JOIN subjects sub ON s.subject_id = sub.id
+                WHERE s.teacher_id = ? AND s.day = ?
+                ORDER BY s.hour ASC
+            ");
+            $stSched->execute([$yearId, $dayName, $userId, $dayName]);
+            $schedRows = $stSched->fetchAll(PDO::FETCH_ASSOC);
+
+            // 2. Tanqih records on that exact date
+            $stTanqih = $this->db->prepare("
+                SELECT t.id, t.kelas_id, t.date, t.hour, t.status, t.verified_at, t.note,
+                       ver.nama as verifier_name
+                FROM tanqih t
+                LEFT JOIN users ver ON t.verifier_id = ver.id
+                WHERE t.academic_year_id = ? AND t.date = ?
+            ");
+            $stTanqih->execute([$yearId, $targetDate]);
+            $tanqihRows = $stTanqih->fetchAll(PDO::FETCH_ASSOC);
+
+            $tanqihByKey = [];
+            foreach ($tanqihRows as $tr) {
+                $tanqihByKey[$tr['kelas_id'] . '_' . $tr['hour']] = $tr;
+            }
+
+            $merged = [];
+            foreach ($schedRows as $sc) {
+                $key = $sc['kelas_id'] . '_' . $sc['hour'];
+                $tr = $tanqihByKey[$key] ?? null;
+                $merged[] = [
+                    'date' => $targetDate,
+                    'hour' => (int)$sc['hour'],
+                    'tingkat' => $sc['tingkat'],
+                    'abjad' => $sc['abjad'],
+                    'mapel_nama' => $sc['mapel_nama'],
+                    'status' => $tr['status'] ?? 'belum',
+                    'verifier_name' => $tr['verifier_name'] ?? null,
+                    'verified_at' => $tr['verified_at'] ?? null,
+                    'note' => $tr['note'] ?? null,
+                ];
+            }
+
+            $this->jsonResponse([
+                'success' => true,
+                'date' => $targetDate,
+                'day' => $dayName,
+                'items' => $merged,
+            ]);
+            return;
+        }
+
         $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
         $page = max(1, (int)($_GET['page'] ?? 1));
         $offset = ($page - 1) * $limit;
