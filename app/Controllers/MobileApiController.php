@@ -225,9 +225,7 @@ class MobileApiController extends Controller
         $photoFile = $this->resolveTeacherPhotoFile((int)$user['id'], $user['profile_picture'] ?? null);
         $photoUrl = null;
         if ($photoFile) {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $host = $_SERVER['HTTP_HOST'] ?? 'kmi.darussalambogor.ac.id';
-            $photoUrl = $scheme . '://' . $host . '/api/mobile/avatar?user_id=' . (int)$user['id'] . '&v=' . filemtime($photoFile);
+            $photoUrl = 'api/mobile/avatar?user_id=' . (int)$user['id'] . '&v=' . filemtime($photoFile);
         }
 
         $birthDate = trim((string)($user['birth_date'] ?? ''));
