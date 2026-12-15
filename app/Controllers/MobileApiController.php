@@ -815,7 +815,107 @@ class MobileApiController extends Controller
         $user = $this->requireMobileAuth();
         $userId = (int)$user['id'];
         $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+        $dateParam = trim((string)($_GET['date'] ?? ''));
         $month = trim((string)($_GET['month'] ?? ''));
+
+        // Daily mode (default when date is passed or month is omitted)
+        if ($dateParam !== '' || $month === '') {
+            $today = date('Y-m-d');
+            $targetDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateParam) ? $dateParam : $today;
+            if ($targetDate > $today) {
+                $targetDate = $today;
+            }
+
+            $dayMap = [
+                'Sun' => 'Ahad', 'Mon' => 'Senin', 'Tue' => 'Selasa',
+                'Wed' => 'Rabu', 'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu'
+            ];
+            $ts = strtotime($targetDate) ?: time();
+            $dayName = $dayMap[date('D', $ts)] ?? 'Senin';
+
+            // 1. Scheduled classes for this teacher on that weekday
+            $stSched = $this->db->prepare("
+                SELECT s.kelas_id, s.hour, k.tingkat, k.abjad, sub.nama as mapel_nama
+                FROM schedules s
+                INNER JOIN (
+                    SELECT MAX(id) as max_id
+                    FROM schedules
+                    WHERE academic_year_id = ? AND day = ?
+                    GROUP BY kelas_id, day, hour
+                ) latest ON s.id = latest.max_id
+                JOIN kelas k ON s.kelas_id = k.id
+                JOIN subjects sub ON s.subject_id = sub.id
+                WHERE s.teacher_id = ? AND s.day = ?
+                ORDER BY s.hour ASC
+            ");
+            $stSched->execute([$yearId, $dayName, $userId, $dayName]);
+            $schedRows = $stSched->fetchAll(PDO::FETCH_ASSOC);
+
+            // 2. Attendance logs for this teacher on that exact date
+            $stLogs = $this->db->prepare("
+                SELECT a.id, a.kelas_id, a.date, a.hour, a.status, a.note, a.updated_at,
+                       k.tingkat, k.abjad, sub_u.nama as substitute_name
+                FROM attendance_logs a
+                JOIN kelas k ON a.kelas_id = k.id
+                LEFT JOIN users sub_u ON a.substitute_teacher_id = sub_u.id
+                WHERE a.teacher_id = ? AND a.academic_year_id = ? AND a.date = ?
+                ORDER BY a.hour ASC
+            ");
+            $stLogs->execute([$userId, $yearId, $targetDate]);
+            $logRows = $stLogs->fetchAll(PDO::FETCH_ASSOC);
+
+            $logsByKey = [];
+            foreach ($logRows as $lg) {
+                $logsByKey[$lg['kelas_id'] . '_' . $lg['hour']] = $lg;
+            }
+
+            $merged = [];
+            $seenKeys = [];
+            foreach ($schedRows as $sc) {
+                $key = $sc['kelas_id'] . '_' . $sc['hour'];
+                $seenKeys[$key] = true;
+                $lg = $logsByKey[$key] ?? null;
+                $merged[] = [
+                    'date' => $targetDate,
+                    'hour' => (int)$sc['hour'],
+                    'tingkat' => $sc['tingkat'],
+                    'abjad' => $sc['abjad'],
+                    'mapel_nama' => $sc['mapel_nama'],
+                    'status' => $lg['status'] ?? 'belum',
+                    'note' => $lg['note'] ?? null,
+                    'substitute_name' => $lg['substitute_name'] ?? null,
+                    'updated_at' => $lg['updated_at'] ?? null,
+                ];
+            }
+
+            foreach ($logRows as $lg) {
+                $key = $lg['kelas_id'] . '_' . $lg['hour'];
+                if (!isset($seenKeys[$key])) {
+                    $merged[] = [
+                        'date' => $targetDate,
+                        'hour' => (int)$lg['hour'],
+                        'tingkat' => $lg['tingkat'],
+                        'abjad' => $lg['abjad'],
+                        'mapel_nama' => 'KBM',
+                        'status' => $lg['status'],
+                        'note' => $lg['note'],
+                        'substitute_name' => $lg['substitute_name'],
+                        'updated_at' => $lg['updated_at'],
+                    ];
+                }
+            }
+
+            usort($merged, fn($a, $b) => ($a['hour'] <=> $b['hour']));
+
+            $this->jsonResponse([
+                'success' => true,
+                'date' => $targetDate,
+                'day' => $dayName,
+                'items' => $merged,
+            ]);
+            return;
+        }
+
         $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
         $page = max(1, (int)($_GET['page'] ?? 1));
         $offset = ($page - 1) * $limit;
