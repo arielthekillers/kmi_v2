@@ -957,4 +957,29 @@ class MobileApiController extends Controller
             'result' => $result,
         ]);
     }
+
+    public function kalenderAkademik(): void
+    {
+        $this->requireMobileAuth();
+        $monthParam = trim((string)($_GET['month'] ?? date('Y-m')));
+        [$monthStart, $monthEnd] = $this->resolveMonthRange($monthParam);
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+
+        $st = $this->db->prepare("
+            SELECT id, tanggal_mulai, tanggal_selesai, keterangan, kategori
+            FROM academic_calendar_events
+            WHERE academic_year_id = ?
+              AND tanggal_mulai < ?
+              AND COALESCE(tanggal_selesai, tanggal_mulai) >= ?
+            ORDER BY tanggal_mulai ASC, id ASC
+        ");
+        $st->execute([$yearId, $monthEnd, $monthStart]);
+        $items = $st->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->jsonResponse([
+            'success' => true,
+            'month' => substr($monthStart, 0, 7),
+            'items' => $items,
+        ]);
+    }
 }
