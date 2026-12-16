@@ -1164,7 +1164,7 @@ class MobileApiController extends Controller
     {
         $this->requireMobileAuth();
 
-        $limit = max(1, min(20, (int)($_GET['limit'] ?? 6)));
+        $limit = max(1, min(20, (int)($_GET['limit'] ?? 5)));
         $page = max(1, (int)($_GET['page'] ?? 1));
         $forceRefresh = !empty($_GET['refresh']);
 
@@ -1177,6 +1177,7 @@ class MobileApiController extends Controller
                 $this->jsonResponse([
                     'success' => true,
                     'cached' => true,
+                    'has_more' => count($cached) >= $limit,
                     'items' => $cached,
                 ]);
             }
@@ -1187,12 +1188,21 @@ class MobileApiController extends Controller
         $posts = $rawJson !== null ? json_decode($rawJson, true) : null;
 
         if (!is_array($posts)) {
+            if ($page > 1) {
+                $this->jsonResponse([
+                    'success' => true,
+                    'cached' => false,
+                    'has_more' => false,
+                    'items' => [],
+                ]);
+            }
             if (is_file($cacheFile)) {
                 $stale = json_decode((string)file_get_contents($cacheFile), true);
                 if (is_array($stale)) {
                     $this->jsonResponse([
                         'success' => true,
                         'cached' => true,
+                        'has_more' => count($stale) >= $limit,
                         'items' => $stale,
                     ]);
                 }
@@ -1241,6 +1251,7 @@ class MobileApiController extends Controller
         $this->jsonResponse([
             'success' => true,
             'cached' => false,
+            'has_more' => count($items) >= $limit,
             'items' => $items,
         ]);
     }
