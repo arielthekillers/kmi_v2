@@ -1259,7 +1259,7 @@ class MobileApiController extends Controller
             ]);
             $body = curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            unset($ch);
             if ($body !== false && $code >= 200 && $code < 300) {
                 return (string)$body;
             }
@@ -1323,13 +1323,15 @@ class MobileApiController extends Controller
                 foreach ($nodes as $node) {
                     $tag = strtolower($node->nodeName);
                     if ($tag === 'img') {
-                        $src = trim((string)$node->getAttribute('src'));
-                        if ($src !== '' && empty($seenImages[$src])) {
-                            $seenImages[$src] = true;
-                            $blocks[] = [
-                                'type' => 'image',
-                                'url' => '/api/mobile/berita/image?url=' . rawurlencode($src),
-                            ];
+                        if ($node instanceof \DOMElement) {
+                            $src = trim((string)$node->getAttribute('src'));
+                            if ($src !== '' && empty($seenImages[$src])) {
+                                $seenImages[$src] = true;
+                                $blocks[] = [
+                                    'type' => 'image',
+                                    'url' => '/api/mobile/berita/image?url=' . rawurlencode($src),
+                                ];
+                            }
                         }
                         continue;
                     }
@@ -1386,7 +1388,7 @@ class MobileApiController extends Controller
             $resp = curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $ct = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-            curl_close($ch);
+            unset($ch);
             if ($resp !== false && $code >= 200 && $code < 300) {
                 $body = (string)$resp;
                 if ($ct !== '') {
