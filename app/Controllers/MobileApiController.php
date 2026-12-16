@@ -1159,4 +1159,203 @@ class MobileApiController extends Controller
             'items' => $items,
         ]);
     }
+
+    public function berita(): void
+    {
+        $this->requireMobileAuth();
+
+        $limit = max(1, min(20, (int)($_GET['limit'] ?? 6)));
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $forceRefresh = !empty($_GET['refresh']);
+
+        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . "kmi_mobile_berita_p{$page}_l{$limit}.json";
+        $cacheTtl = 900; // 15 menit
+
+        if (!$forceRefresh && is_file($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
+            $cached = json_decode((string)file_get_contents($cacheFile), true);
+            if (is_array($cached)) {
+                $this->jsonResponse([
+                    'success' => true,
+                    'cached' => true,
+                    'items' => $cached,
+                ]);
+            }
+        }
+
+        $wpUrl = "https://darussalambogor.ac.id/wp-json/wp/v2/posts?categories=4&_embed&per_page={$limit}&page={$page}";
+        $rawJson = $this->fetchExternalJson($wpUrl);
+        $posts = $rawJson !== null ? json_decode($rawJson, true) : null;
+
+        if (!is_array($posts)) {
+            if (is_file($cacheFile)) {
+                $stale = json_decode((string)file_get_contents($cacheFile), true);
+                if (is_array($stale)) {
+                    $this->jsonResponse([
+                        'success' => true,
+                        'cached' => true,
+                        'items' => $stale,
+                    ]);
+                }
+            }
+            $this->jsonResponse([
+                'success' => false,
+                'message' => 'Gagal memuat berita dari darussalambogor.ac.id.',
+            ], 502);
+        }
+
+        $items = [];
+        foreach ($posts as $post) {
+            if (!is_array($post)) {
+                continue;
+            }
+            $title = $this->cleanWpText((string)($post['title']['rendered'] ?? ''));
+            $excerpt = $this->cleanWpText((string)($post['excerpt']['rendered'] ?? ''));
+            $dateStr = (string)($post['date'] ?? '');
+            $media = $post['_embedded']['wp:featuredmedia'][0] ?? null;
+            $image = null;
+            if (is_array($media)) {
+                $image = $media['media_details']['sizes']['medium_large']['source_url']
+                    ?? $media['media_details']['sizes']['large']['source_url']
+                    ?? $media['source_url']
+                    ?? null;
+            }
+            $author = (string)($post['_embedded']['author'][0]['name'] ?? 'Tim Redaksi');
+            $contentHtml = (string)($post['content']['rendered'] ?? '');
+
+            $items[] = [
+                'id' => (int)($post['id'] ?? 0),
+                'title' => $title,
+                'date' => $dateStr,
+                'date_label' => $this->formatIndonesianDate($dateStr),
+                'author' => $author !== '' ? $author : 'Tim Redaksi',
+                'image' => $image,
+                'excerpt' => $excerpt,
+                'link' => (string)($post['link'] ?? ''),
+                'blocks' => $this->parseWpContentBlocks($contentHtml, $image),
+            ];
+        }
+
+        @file_put_contents($cacheFile, json_encode($items, JSON_UNESCAPED_UNICODE));
+
+        $this->jsonResponse([
+            'success' => true,
+            'cached' => false,
+            'items' => $items,
+        ]);
+    }
+
+    private function fetchExternalJson(string $url): ?string
+    {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_USERAGENT => 'DarussalamMobile/1.0',
+                CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            ]);
+            $body = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($body !== false && $code >= 200 && $code < 300) {
+                return (string)$body;
+            }
+        }
+        $ctx = stream_context_create([
+            'http' => [
+                'timeout' => 8,
+                'header' => "User-Agent: DarussalamMobile/1.0\r\nAccept: application/json\r\n",
+            ],
+        ]);
+        $fallback = @file_get_contents($url, false, $ctx);
+        return $fallback !== false ? $fallback : null;
+    }
+
+    private function cleanWpText(string $html): string
+    {
+        $text = strip_tags($html);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+        return trim($text);
+    }
+
+    private function formatIndonesianDate(string $isoDate): string
+    {
+        $ts = strtotime($isoDate);
+        if ($ts === false) {
+            return '';
+        }
+        $months = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $d = date('d', $ts);
+        $m = $months[(int)date('n', $ts)] ?? date('M', $ts);
+        $y = date('Y', $ts);
+        return "{$d} {$m} {$y}";
+    }
+
+    private function parseWpContentBlocks(string $html, ?string $featuredImage = null): array
+    {
+        if (trim($html) === '') {
+            return [];
+        }
+        $blocks = [];
+        $seenImages = [];
+        if ($featuredImage) {
+            $seenImages[$featuredImage] = true;
+        }
+
+        if (class_exists(\DOMDocument::class)) {
+            $prev = libxml_use_internal_errors(true);
+            $dom = new \DOMDocument();
+            $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+
+            $xpath = new \DOMXPath($dom);
+            $nodes = $xpath->query('//h1|//h2|//h3|//h4|//p|//li|//blockquote|//img');
+            if ($nodes !== false) {
+                foreach ($nodes as $node) {
+                    $tag = strtolower($node->nodeName);
+                    if ($tag === 'img') {
+                        $src = trim((string)$node->getAttribute('src'));
+                        if ($src !== '' && empty($seenImages[$src])) {
+                            $seenImages[$src] = true;
+                            $blocks[] = ['type' => 'image', 'url' => $src];
+                        }
+                        continue;
+                    }
+                    // Skip nested <p> inside <blockquote> or <li>
+                    if ($tag === 'p' && $node->parentNode && in_array(strtolower($node->parentNode->nodeName), ['blockquote', 'li'], true)) {
+                        continue;
+                    }
+                    $text = $this->cleanWpText($node->textContent ?? '');
+                    if ($text === '') {
+                        continue;
+                    }
+                    if (in_array($tag, ['h1', 'h2', 'h3', 'h4'], true)) {
+                        $blocks[] = ['type' => 'heading', 'text' => $text];
+                    } elseif ($tag === 'li') {
+                        $blocks[] = ['type' => 'paragraph', 'text' => '• ' . $text];
+                    } elseif ($tag === 'blockquote') {
+                        $blocks[] = ['type' => 'quote', 'text' => $text];
+                    } else {
+                        $blocks[] = ['type' => 'paragraph', 'text' => $text];
+                    }
+                }
+            }
+        }
+
+        if (empty($blocks)) {
+            $plain = $this->cleanWpText($html);
+            if ($plain !== '') {
+                $blocks[] = ['type' => 'paragraph', 'text' => $plain];
+            }
+        }
+        return $blocks;
+    }
 }
