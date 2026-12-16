@@ -1168,7 +1168,7 @@ class MobileApiController extends Controller
         $page = max(1, (int)($_GET['page'] ?? 1));
         $forceRefresh = !empty($_GET['refresh']);
 
-        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . "kmi_mobile_berita_p{$page}_l{$limit}.json";
+        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . "kmi_mobile_berita_v2_p{$page}_l{$limit}.json";
         $cacheTtl = 900; // 15 menit
 
         if (!$forceRefresh && is_file($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
@@ -1221,6 +1221,7 @@ class MobileApiController extends Controller
             }
             $author = (string)($post['_embedded']['author'][0]['name'] ?? 'Tim Redaksi');
             $contentHtml = (string)($post['content']['rendered'] ?? '');
+            $proxiedImage = $image ? ('/api/mobile/berita/image?url=' . rawurlencode($image)) : null;
 
             $items[] = [
                 'id' => (int)($post['id'] ?? 0),
@@ -1228,7 +1229,7 @@ class MobileApiController extends Controller
                 'date' => $dateStr,
                 'date_label' => $this->formatIndonesianDate($dateStr),
                 'author' => $author !== '' ? $author : 'Tim Redaksi',
-                'image' => $image,
+                'image' => $proxiedImage,
                 'excerpt' => $excerpt,
                 'link' => (string)($post['link'] ?? ''),
                 'blocks' => $this->parseWpContentBlocks($contentHtml, $image),
@@ -1325,7 +1326,10 @@ class MobileApiController extends Controller
                         $src = trim((string)$node->getAttribute('src'));
                         if ($src !== '' && empty($seenImages[$src])) {
                             $seenImages[$src] = true;
-                            $blocks[] = ['type' => 'image', 'url' => $src];
+                            $blocks[] = [
+                                'type' => 'image',
+                                'url' => '/api/mobile/berita/image?url=' . rawurlencode($src),
+                            ];
                         }
                         continue;
                     }
@@ -1357,5 +1361,49 @@ class MobileApiController extends Controller
             }
         }
         return $blocks;
+    }
+
+    public function beritaImage(): void
+    {
+        $url = trim((string)($_GET['url'] ?? ''));
+        if (strpos($url, 'https://darussalambogor.ac.id/wp-content/uploads/') !== 0) {
+            http_response_code(400);
+            exit('Invalid image URL');
+        }
+
+        $body = null;
+        $contentType = 'image/jpeg';
+
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 10,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_USERAGENT => 'DarussalamMobile/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $ct = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+            curl_close($ch);
+            if ($resp !== false && $code >= 200 && $code < 300) {
+                $body = (string)$resp;
+                if ($ct !== '') {
+                    $contentType = explode(';', $ct)[0];
+                }
+            }
+        }
+
+        if ($body === null) {
+            http_response_code(502);
+            exit('Failed to fetch image');
+        }
+
+        header('Access-Control-Allow-Origin: *');
+        header('Content-Type: ' . $contentType);
+        header('Cache-Control: public, max-age=604800');
+        echo $body;
+        exit;
     }
 }

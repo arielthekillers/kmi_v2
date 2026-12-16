@@ -319,6 +319,7 @@ class App
         $this->router->get('/api/mobile/absensi-mengajar', ['App\Controllers\MobileApiController', 'absensiMengajar']);
         $this->router->get('/api/mobile/kalender-akademik', ['App\Controllers\MobileApiController', 'kalenderAkademik']);
         $this->router->get('/api/mobile/berita', ['App\Controllers\MobileApiController', 'berita']);
+        $this->router->get('/api/mobile/berita/image', ['App\Controllers\MobileApiController', 'beritaImage']);
         $this->router->get('/api/mobile/notifications', ['App\Controllers\MobileApiController', 'notifications']);
         $this->router->post('/api/mobile/notifications/read', ['App\Controllers\MobileApiController', 'markNotificationRead']);
         $this->router->post('/api/mobile/notifications/fcm-token', ['App\Controllers\MobileApiController', 'registerFcmToken']);
