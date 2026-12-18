@@ -1419,4 +1419,188 @@ class MobileApiController extends Controller
         echo $body;
         exit;
     }
+
+    public function studentDevelopmentList(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $role = strtolower((string)($user['role'] ?? ''));
+
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $limit = max(1, min(30, (int)($_GET['limit'] ?? 15)));
+        $offset = ($page - 1) * $limit;
+
+        $model = new \App\Modules\StudentDevelopment\Models\DevelopmentModel();
+        $filters = $role === 'admin' ? [] : ['teacher_id' => $userId];
+        $rows = $model->getObservations($filters, $limit, $offset);
+        $total = (int)$model->countObservations($filters);
+
+        $items = [];
+        foreach ($rows as $r) {
+            $isCollective = empty($r['student_id']);
+            $kelasLabel = trim((string)($r['tingkat'] ?? '') . '-' . (string)($r['abjad'] ?? ''), '-');
+            $targetLabel = $isCollective
+                ? ('Kolektif Kelas ' . ($kelasLabel !== '' ? $kelasLabel : '-'))
+                : (string)($r['student_name'] ?? 'Santri');
+
+            $items[] = [
+                'id' => (int)($r['id'] ?? 0),
+                'student_id' => !empty($r['student_id']) ? (int)$r['student_id'] : null,
+                'kelas_id' => !empty($r['kelas_id']) ? (int)$r['kelas_id'] : null,
+                'is_collective' => $isCollective,
+                'target_label' => $targetLabel,
+                'kelas_label' => $kelasLabel,
+                'type' => (string)($r['type'] ?? 'Informasi'),
+                'category_id' => (int)($r['category_id'] ?? 0),
+                'category_name' => (string)($r['category_name'] ?? 'Umum'),
+                'category_color' => (string)($r['category_color'] ?? '#64748b'),
+                'content' => (string)($r['content'] ?? ''),
+                'context' => (string)($r['context'] ?? ''),
+                'subject_name' => (string)($r['subject_name'] ?? ''),
+                'teacher_name' => (string)($r['teacher_name'] ?? ''),
+                'observation_date' => (string)($r['observation_date'] ?? ''),
+                'date_label' => $this->formatIndonesianDate((string)($r['observation_date'] ?? '')),
+                'response_count' => (int)($r['response_count'] ?? 0),
+            ];
+        }
+
+        $this->jsonResponse([
+            'success' => true,
+            'page' => $page,
+            'total' => $total,
+            'has_more' => ($offset + count($items)) < $total,
+            'items' => $items,
+        ]);
+    }
+
+    public function studentDevelopmentOptions(): void
+    {
+        $this->requireMobileAuth();
+
+        $model = new \App\Modules\StudentDevelopment\Models\DevelopmentModel();
+        $categories = $model->getCategories();
+        $studentsRaw = $model->getStudentsForSelect();
+
+        $kelasModel = new \App\Models\KelasModel();
+        $classesRaw = $kelasModel->findAllActive();
+
+        $subjectModel = new \App\Models\SubjectModel();
+        $subjectsRaw = $subjectModel->findAll();
+
+        $students = array_map(static function (array $s): array {
+            $kelasLabel = trim((string)($s['tingkat'] ?? '') . '-' . (string)($s['abjad'] ?? ''), '-');
+            return [
+                'id' => (int)$s['id'],
+                'nama' => (string)$s['nama'],
+                'nis' => (string)($s['nis'] ?? ''),
+                'kelas_id' => !empty($s['kelas_id']) ? (int)$s['kelas_id'] : null,
+                'kelas_label' => $kelasLabel,
+            ];
+        }, $studentsRaw);
+
+        $classes = array_map(static function (array $k): array {
+            $label = trim((string)($k['tingkat'] ?? '') . '-' . (string)($k['abjad'] ?? ''), '-');
+            return [
+                'id' => (int)$k['id'],
+                'label' => $label,
+            ];
+        }, $classesRaw);
+
+        $subjects = array_map(static function (array $sub): array {
+            return [
+                'id' => (int)$sub['id'],
+                'nama' => (string)$sub['nama'],
+            ];
+        }, $subjectsRaw);
+
+        $this->jsonResponse([
+            'success' => true,
+            'categories' => $categories,
+            'classes' => $classes,
+            'students' => $students,
+            'subjects' => $subjects,
+        ]);
+    }
+
+    public function studentDevelopmentStore(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $input = $this->getJsonInput();
+
+        $targetType = ($input['target_type'] ?? 'student') === 'class' ? 'class' : 'student';
+        $studentIds = is_array($input['student_ids'] ?? null)
+            ? array_values(array_filter(array_map('intval', $input['student_ids']), static fn (int $id): bool => $id > 0))
+            : [];
+        $kelasId = !empty($input['kelas_id']) ? (int)$input['kelas_id'] : null;
+        $type = trim((string)($input['type'] ?? ''));
+        $categoryId = (int)($input['category_id'] ?? 0);
+        $content = trim((string)($input['content'] ?? ''));
+        $context = trim((string)($input['context'] ?? ''));
+        $subjectId = !empty($input['subject_id']) ? (int)$input['subject_id'] : null;
+        $observationDate = trim((string)($input['observation_date'] ?? date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $observationDate)) {
+            $observationDate = date('Y-m-d');
+        }
+
+        if (!in_array($type, ['Positif', 'Perhatian', 'Informasi'], true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Tipe observasi tidak valid.'], 400);
+        }
+        if ($categoryId <= 0 || $content === '') {
+            $this->jsonResponse(['success' => false, 'message' => 'Kategori dan catatan observasi wajib diisi.'], 400);
+        }
+        if ($targetType === 'student' && empty($studentIds)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Pilih minimal satu santri.'], 400);
+        }
+        if ($targetType === 'class' && !$kelasId) {
+            $this->jsonResponse(['success' => false, 'message' => 'Pilih kelas untuk observasi kolektif.'], 400);
+        }
+
+        $model = new \App\Modules\StudentDevelopment\Models\DevelopmentModel();
+        $saved = 0;
+
+        if ($targetType === 'student') {
+            foreach ($studentIds as $studentId) {
+                $ok = $model->storeObservation([
+                    'student_id' => $studentId,
+                    'teacher_id' => $userId,
+                    'type' => $type,
+                    'category_id' => $categoryId,
+                    'content' => $content,
+                    'context' => $context,
+                    'kelas_id' => $kelasId,
+                    'subject_id' => $subjectId,
+                    'observation_date' => $observationDate,
+                ]);
+                if ($ok) {
+                    $saved++;
+                }
+            }
+        } else {
+            $ok = $model->storeObservation([
+                'student_id' => null,
+                'teacher_id' => $userId,
+                'type' => $type,
+                'category_id' => $categoryId,
+                'content' => $content,
+                'context' => $context,
+                'kelas_id' => $kelasId,
+                'subject_id' => $subjectId,
+                'observation_date' => $observationDate,
+            ]);
+            if ($ok) {
+                $saved = 1;
+            }
+        }
+
+        if ($saved <= 0) {
+            $this->jsonResponse(['success' => false, 'message' => 'Gagal menyimpan catatan observasi.'], 500);
+        }
+
+        $this->jsonResponse([
+            'success' => true,
+            'message' => "$saved catatan observasi berhasil disimpan.",
+            'saved' => $saved,
+        ]);
+    }
 }
