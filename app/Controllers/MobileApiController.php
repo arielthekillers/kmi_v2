@@ -700,6 +700,7 @@ class MobileApiController extends Controller
     {
         $user = $this->requireMobileAuth();
         $userId = (int)$user['id'];
+        $dateParam = trim((string)($_GET['date'] ?? ''));
         $month = trim((string)($_GET['month'] ?? ''));
         $limit = max(10, min(100, (int)($_GET['limit'] ?? 50)));
         $page = max(1, (int)($_GET['page'] ?? 1));
@@ -707,7 +708,17 @@ class MobileApiController extends Controller
 
         $where = "l.person_type = 'teacher' AND l.person_id = ?";
         $params = [$userId];
-        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+
+        if ($dateParam !== '' || $month === '') {
+            $today = date('Y-m-d');
+            $targetDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateParam) ? $dateParam : $today;
+            if ($targetDate > $today) {
+                $targetDate = $today;
+            }
+            $where .= " AND l.tapped_at >= ? AND l.tapped_at < ?";
+            $params[] = $targetDate . ' 00:00:00';
+            $params[] = date('Y-m-d', strtotime($targetDate . ' +1 day')) . ' 00:00:00';
+        } elseif (preg_match('/^\d{4}-\d{2}$/', $month)) {
             [$mStart, $mEnd] = $this->resolveMonthRange($month);
             $where .= " AND l.tapped_at >= ? AND l.tapped_at < ?";
             $params[] = $mStart . ' 00:00:00';
@@ -715,7 +726,7 @@ class MobileApiController extends Controller
         }
 
         $sql = "SELECT l.id, l.tapped_at, l.status, l.note,
-                       e.name as event_name, e.category as event_category,
+                       e.name as event_name, e.category as event_category, e.event_type,
                        d.device_name, d.location as device_location
                 FROM smart_tap_logs l
                 LEFT JOIN smart_tap_events e ON l.event_id = e.id
@@ -725,7 +736,27 @@ class MobileApiController extends Controller
                 LIMIT $limit OFFSET $offset";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
-        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $items = [];
+        foreach ($rows as $row) {
+            $cat = strtolower(trim((string)($row['event_category'] ?? '')));
+            $evType = strtolower(trim((string)($row['event_type'] ?? '')));
+            $evName = (string)($row['event_name'] ?? '');
+
+            if ($cat === 'sholat' || stripos($evName, 'sholat') !== false) {
+                $group = 'sholat';
+            } elseif ($cat === 'incidental' || $cat === 'insidentil' || $evType === 'one_off') {
+                $group = 'insidentil';
+            } else {
+                $group = 'kmi';
+            }
+
+            $ts = strtotime((string)($row['tapped_at'] ?? ''));
+            $row['group_category'] = $group;
+            $row['time_label'] = $ts ? date('H:i', $ts) : '-';
+            $items[] = $row;
+        }
 
         $this->jsonResponse([
             'success' => true,
