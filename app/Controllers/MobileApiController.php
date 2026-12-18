@@ -1636,4 +1636,88 @@ class MobileApiController extends Controller
             'saved' => $saved,
         ]);
     }
+
+    public function studentDevelopmentDetail(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $role = strtolower((string)($user['role'] ?? ''));
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) {
+            $this->jsonResponse(['success' => false, 'message' => 'ID observasi tidak valid.'], 400);
+        }
+
+        $model = new \App\Modules\StudentDevelopment\Models\DevelopmentModel();
+        $obs = $model->getObservationById($id);
+        if (!$obs) {
+            $this->jsonResponse(['success' => false, 'message' => 'Catatan observasi tidak ditemukan.'], 404);
+        }
+        if ($role !== 'admin' && (int)$obs['teacher_id'] !== $userId) {
+            $this->jsonResponse(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $isCollective = empty($obs['student_id']);
+        $kelasLabel = trim((string)($obs['tingkat'] ?? '') . '-' . (string)($obs['abjad'] ?? ''), '-');
+        $responsesRaw = $model->getResponsesForObservation($id);
+        $responses = array_map(function (array $r): array {
+            $ts = strtotime((string)($r['created_at'] ?? ''));
+            return [
+                'id' => (int)($r['id'] ?? 0),
+                'user_name' => (string)($r['user_name'] ?? 'Pengguna'),
+                'user_role' => (string)($r['user_role'] ?? ''),
+                'content' => (string)($r['content'] ?? ''),
+                'date_label' => $ts ? date('d M Y H:i', $ts) : '',
+            ];
+        }, $responsesRaw);
+
+        $this->jsonResponse([
+            'success' => true,
+            'observation' => [
+                'id' => (int)$obs['id'],
+                'is_collective' => $isCollective,
+                'target_label' => $isCollective
+                    ? ('Kolektif Kelas ' . ($kelasLabel !== '' ? $kelasLabel : '-'))
+                    : (string)($obs['student_name'] ?? 'Santri'),
+                'kelas_label' => $kelasLabel,
+                'type' => (string)($obs['type'] ?? 'Informasi'),
+                'category_name' => (string)($obs['category_name'] ?? 'Umum'),
+                'content' => (string)($obs['content'] ?? ''),
+                'context' => (string)($obs['context'] ?? ''),
+                'subject_name' => (string)($obs['subject_name'] ?? ''),
+                'teacher_name' => (string)($obs['teacher_name'] ?? ''),
+                'date_label' => $this->formatIndonesianDate((string)($obs['observation_date'] ?? '')),
+            ],
+            'responses' => $responses,
+        ]);
+    }
+
+    public function studentDevelopmentRespond(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $role = strtolower((string)($user['role'] ?? ''));
+        $input = $this->getJsonInput();
+
+        $obsId = (int)($input['observation_id'] ?? 0);
+        $text = trim((string)($input['response_text'] ?? ''));
+        if ($obsId <= 0 || $text === '') {
+            $this->jsonResponse(['success' => false, 'message' => 'Tanggapan wajib diisi.'], 400);
+        }
+
+        $model = new \App\Modules\StudentDevelopment\Models\DevelopmentModel();
+        $obs = $model->getObservationById($obsId);
+        if (!$obs) {
+            $this->jsonResponse(['success' => false, 'message' => 'Catatan observasi tidak ditemukan.'], 404);
+        }
+        if ($role !== 'admin' && (int)$obs['teacher_id'] !== $userId) {
+            $this->jsonResponse(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $ok = $model->addResponse($obsId, $userId, $text);
+        if (!$ok) {
+            $this->jsonResponse(['success' => false, 'message' => 'Gagal menyimpan tanggapan.'], 500);
+        }
+
+        $this->jsonResponse(['success' => true, 'message' => 'Tanggapan berhasil ditambahkan.']);
+    }
 }
