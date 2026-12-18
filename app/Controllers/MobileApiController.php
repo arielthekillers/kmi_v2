@@ -603,7 +603,9 @@ class MobileApiController extends Controller
         $dtEnd = $monthEnd . ' 00:00:00';
         $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
 
-        // 1. Presensi Smart Tap bulan ini (index-friendly range scan)
+        // 1. Presensi Smart Tap hari ini (index-friendly range scan)
+        $todayStart = date('Y-m-d') . ' 00:00:00';
+        $todayEnd = date('Y-m-d', strtotime('+1 day')) . ' 00:00:00';
         $stPresensi = $this->db->prepare("
             SELECT COUNT(*) as total,
                    SUM(CASE WHEN status = 'on_time' THEN 1 ELSE 0 END) as on_time,
@@ -612,7 +614,7 @@ class MobileApiController extends Controller
             WHERE person_type = 'teacher' AND person_id = ?
               AND tapped_at >= ? AND tapped_at < ?
         ");
-        $stPresensi->execute([$userId, $dtStart, $dtEnd]);
+        $stPresensi->execute([$userId, $todayStart, $todayEnd]);
         $presensiSummary = $stPresensi->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'on_time' => 0, 'late' => 0];
 
         // 2. Kehadiran mengajar bulan ini (index-friendly range scan)
