@@ -28,7 +28,7 @@ class SmartTapLogModel extends Model
         $eventIds = array_unique(array_filter(array_column($logs, 'event_id')));
         if (!empty($eventIds)) {
             $inClause = implode(',', array_map('intval', $eventIds));
-            $evStmt = $this->db->query("SELECT id, allow_any_device, allowed_devices FROM smart_tap_events WHERE id IN ($inClause)");
+            $evStmt = $this->db->query("SELECT id, name, allow_any_device, allowed_devices FROM smart_tap_events WHERE id IN ($inClause)");
             if ($evStmt) {
                 while ($evRow = $evStmt->fetch(PDO::FETCH_ASSOC)) {
                     $eventDeviceMap[(int)$evRow['id']] = $evRow;
@@ -84,10 +84,42 @@ class SmartTapLogModel extends Model
                     $note
                 ]);
 
-                if ($stmt->rowCount() > 0) {
+                $rowCount = $stmt->rowCount();
+                if ($rowCount > 0) {
                     $synced++;
                 } else {
                     $skipped++;
+                }
+
+                // Send push notification only for newly inserted today's teacher tap
+                if (
+                    $rowCount === 1
+                    && $personType === 'teacher'
+                    && $personId > 0
+                    && $status !== 'rejected'
+                    && substr($tappedAt, 0, 10) === date('Y-m-d')
+                ) {
+                    try {
+                        require_once __DIR__ . '/../../helpers/fcm_helper.php';
+                        $eventName = (string)($eventDeviceMap[$eventId]['name'] ?? 'Presensi Smart Tap');
+                        $timeStr = date('H:i', strtotime($tappedAt) ?: time());
+                        $statusLabel = match ($status) {
+                            'on_time' => 'Tepat Waktu',
+                            'late' => 'Terlambat',
+                            'very_late' => 'Sangat Terlambat',
+                            default => 'Tercatat',
+                        };
+                        $notifCat = $status === 'on_time' ? 'info' : 'warning';
+                        fcm_send_to_user(
+                            $this->db,
+                            $personId,
+                            'Presensi Smart Tap Berhasil',
+                            "$eventName • $timeStr ($statusLabel).",
+                            $notifCat
+                        );
+                    } catch (\Throwable $fcmErr) {
+                        error_log('SmartTap FCM error: ' . $fcmErr->getMessage());
+                    }
                 }
             } catch (\Exception $e) {
                 $errors[] = "Error on log {$log['card_uid']}: " . $e->getMessage();
