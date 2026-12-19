@@ -677,6 +677,14 @@ class MobileApiController extends Controller
         $stNotif->execute([$userId]);
         $unreadNotifications = (int)($stNotif->fetchColumn() ?: 0);
 
+        $todaySubs = $this->db->prepare("
+            SELECT COUNT(*) FROM teaching_substitutions ts
+            JOIN teacher_leaves tl ON ts.leave_id = tl.id
+            WHERE ts.substitute_teacher_id = ? AND tl.date = ? AND tl.academic_year_id = ?
+        ");
+        $todaySubs->execute([$userId, date('Y-m-d'), $yearId]);
+        $todaySubsCount = (int)($todaySubs->fetchColumn() ?: 0);
+
         $this->jsonResponse([
             'success' => true,
             'user' => $this->formatUserPayload($user),
@@ -691,7 +699,7 @@ class MobileApiController extends Controller
                 'mengajar_izin_sakit' => (int)($mengajarSummary['izin_sakit'] ?? 0),
                 'mengajar_alpa' => (int)($mengajarSummary['alpa'] ?? 0),
                 'tanqih_verified' => $tanqihCount,
-                'jadwal_hari_ini' => count($todaySchedules),
+                'jadwal_hari_ini' => count($todaySchedules) + $todaySubsCount,
                 'unread_notifications' => $unreadNotifications,
             ],
             'today_schedules' => $todaySchedules,
@@ -913,10 +921,48 @@ class MobileApiController extends Controller
                 ORDER BY FIELD(s.day, 'Sabtu', 'Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'), s.hour ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$yearId, $userId]);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Merge upcoming 7-day teaching substitutions assigned to this teacher
+        $today = date('Y-m-d');
+        $endDate = date('Y-m-d', strtotime('+6 days'));
+        $daysIndo = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        $stSub = $this->db->prepare("
+            SELECT ts.id, tl.date as substitute_date, ts.hour,
+                   k.tingkat, k.abjad, sub.nama as mapel_nama,
+                   u.nama as original_teacher_name
+            FROM teaching_substitutions ts
+            JOIN teacher_leaves tl ON ts.leave_id = tl.id
+            JOIN kelas k ON ts.kelas_id = k.id
+            JOIN subjects sub ON ts.subject_id = sub.id
+            LEFT JOIN users u ON tl.teacher_id = u.id
+            WHERE ts.substitute_teacher_id = ?
+              AND tl.academic_year_id = ?
+              AND tl.date >= ? AND tl.date <= ?
+            ORDER BY tl.date ASC, ts.hour ASC
+        ");
+        $stSub->execute([$userId, $yearId, $today, $endDate]);
+        foreach ($stSub->fetchAll(PDO::FETCH_ASSOC) as $sub) {
+            $ts = strtotime((string)$sub['substitute_date']) ?: time();
+            $dayName = $daysIndo[(int)date('w', $ts)] ?? 'Senin';
+            $items[] = [
+                'id' => 'sub_' . $sub['id'],
+                'day' => $dayName,
+                'hour' => (int)$sub['hour'],
+                'tingkat' => $sub['tingkat'],
+                'abjad' => $sub['abjad'],
+                'mapel_nama' => $sub['mapel_nama'],
+                'is_substitute' => true,
+                'substitute_date' => $sub['substitute_date'],
+                'substitute_date_label' => $this->formatIndonesianDate((string)$sub['substitute_date']),
+                'original_teacher_name' => (string)($sub['original_teacher_name'] ?? ''),
+            ];
+        }
 
         $this->jsonResponse([
             'success' => true,
-            'items' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'items' => $items,
         ]);
     }
 
