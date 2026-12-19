@@ -762,7 +762,7 @@ class TeacherLeaveController extends Controller {
             ORDER BY sub.nama ASC, k.tingkat ASC, k.abjad ASC, k.gender ASC
         ", [$teacherId, $academicYearId]);
         
-        $assignments = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $assignments = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         $result = [];
         foreach ($assignments as $a) {
@@ -810,7 +810,7 @@ class TeacherLeaveController extends Controller {
             ORDER BY u_sub.nama ASC, ts.hour ASC
         ", $params);
         
-        $allSchedules = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $allSchedules = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         if (empty($allSchedules)) {
             die("Tidak ada jadwal yang digantikan pada tanggal tersebut.");
