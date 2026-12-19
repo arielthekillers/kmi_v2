@@ -1766,4 +1766,184 @@ class MobileApiController extends Controller
 
         $this->jsonResponse(['success' => true, 'message' => 'Tanggapan berhasil ditambahkan.']);
     }
+
+    public function piketKeliling(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $role = strtolower((string)($user['role'] ?? ''));
+        $isAdmin = ($role === 'admin');
+        $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+
+        $today = date('Y-m-d');
+        $daysIndo = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $dayName = $daysIndo[(int)date('w', strtotime($today))] ?? 'Sabtu';
+
+        $assignedSessions = [];
+        if ($isAdmin) {
+            $assignedSessions = [1, 2, 3, 4];
+        } else {
+            $stPiket = $this->db->prepare("
+                SELECT DISTINCT session
+                FROM piket_schedule
+                WHERE user_id = ? AND day = ? AND type = 'keliling' AND academic_year_id = ?
+            ");
+            $stPiket->execute([$userId, $dayName, $yearId]);
+            $assignedSessions = array_map('intval', $stPiket->fetchAll(PDO::FETCH_COLUMN));
+        }
+
+        if (empty($assignedSessions)) {
+            $this->jsonResponse([
+                'success' => true,
+                'authorized' => false,
+                'date' => $today,
+                'day_name' => $dayName,
+                'message' => 'Halaman ini hanya untuk petugas Piket Keliling hari ini. Jika ingin melihat absensi Anda, buka menu Absensi Mengajar.',
+            ]);
+        }
+
+        $attendanceModel = new \App\Models\AttendanceModel();
+        $schedule = $attendanceModel->getDailyScheduleWithAttendance($today);
+
+        // Detect active lesson hour
+        $settingModel = new \App\Models\SettingModel();
+        $hoursConfig = $settingModel->getTvHours();
+        $currentTime = date('H:i');
+        $currentHour = null;
+        foreach ($hoursConfig as $row) {
+            if (($row['type'] ?? '') === 'jam' && $currentTime >= ($row['start'] ?? '') && $currentTime <= ($row['end'] ?? '')) {
+                $currentHour = (int)$row['value'];
+                break;
+            }
+        }
+
+        // Active teachers for substitute picker
+        $stTeachers = $this->db->prepare("
+            SELECT DISTINCT u.id, u.nama
+            FROM users u
+            JOIN schedules s ON u.id = s.teacher_id
+            WHERE s.academic_year_id = ?
+            ORDER BY u.nama ASC
+        ");
+        $stTeachers->execute([$yearId]);
+        $teachers = $stTeachers->fetchAll(PDO::FETCH_ASSOC);
+
+        $items = [];
+        foreach ($schedule as $row) {
+            $hour = (int)($row['hour'] ?? 0);
+            $session = function_exists('get_piket_session_from_hour') ? get_piket_session_from_hour($hour) : null;
+            $inAssignedSession = $isAdmin || ($session !== null && in_array((int)$session, $assignedSessions, true));
+            $canRecord = $isAdmin || ($inAssignedSession && $currentHour !== null && $hour === $currentHour);
+            $att = $row['attendance'] ?? null;
+
+            $items[] = [
+                'kelas_id' => (int)($row['kelas_id'] ?? 0),
+                'hour' => $hour,
+                'kelas_label' => trim((string)($row['tingkat'] ?? '') . '-' . (string)($row['abjad'] ?? ''), '-'),
+                'mapel_nama' => (string)($row['mapel_nama'] ?? '-'),
+                'teacher_id' => (int)($row['teacher_id'] ?? 0),
+                'teacher_nama' => (string)($row['teacher_nama'] ?? '-'),
+                'is_assigned_session' => $inAssignedSession,
+                'can_record' => $canRecord,
+                'status' => $att['status'] ?? null,
+                'ketepatan' => $att['ketepatan'] ?? null,
+                'jam_datang' => $att['jam_datang'] ?? null,
+                'pengajar_pengganti' => !empty($att['pengajar_pengganti']) ? (int)$att['pengajar_pengganti'] : null,
+                'substitute_name' => $row['substitute_name'] ?? null,
+            ];
+        }
+
+        $this->jsonResponse([
+            'success' => true,
+            'authorized' => true,
+            'is_admin' => $isAdmin,
+            'date' => $today,
+            'day_name' => $dayName,
+            'date_label' => $this->formatIndonesianDate($today),
+            'current_hour' => $currentHour,
+            'assigned_sessions' => $assignedSessions,
+            'items' => $items,
+            'teachers' => array_map(static fn (array $t): array => [
+                'id' => (int)$t['id'],
+                'nama' => (string)$t['nama'],
+            ], $teachers),
+        ]);
+    }
+
+    public function piketKelilingStore(): void
+    {
+        $user = $this->requireMobileAuth();
+        $userId = (int)$user['id'];
+        $role = strtolower((string)($user['role'] ?? ''));
+        $isAdmin = ($role === 'admin');
+        $input = $this->getJsonInput();
+
+        $today = date('Y-m-d');
+        $date = trim((string)($input['date'] ?? $today));
+        $kelasId = (int)($input['kelas_id'] ?? 0);
+        $hour = (int)($input['hour'] ?? 0);
+        $teacherId = (int)($input['teacher_id'] ?? 0);
+        $status = trim((string)($input['status'] ?? ''));
+        $ketepatan = $input['ketepatan'] ?? null;
+        $jamDatang = $input['jam_datang'] ?? null;
+        $pengajarPengganti = !empty($input['pengajar_pengganti']) ? (int)$input['pengajar_pengganti'] : null;
+
+        if ($kelasId <= 0 || $hour <= 0 || $teacherId <= 0 || !in_array($status, ['hadir', 'izin', 'sakit', 'alpa'], true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Data absensi tidak lengkap atau tidak valid.'], 400);
+        }
+
+        if (!$isAdmin) {
+            if ($date !== $today) {
+                $this->jsonResponse(['success' => false, 'message' => 'Petugas piket keliling hanya dapat mencatat absensi pada hari ini.'], 403);
+            }
+            $yearId = function_exists('get_active_academic_year_id') ? get_active_academic_year_id() : 1;
+            $daysIndo = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            $dayName = $daysIndo[(int)date('w', strtotime($today))] ?? '';
+            $session = function_exists('get_piket_session_from_hour') ? get_piket_session_from_hour($hour) : null;
+            if ($session === null) {
+                $this->jsonResponse(['success' => false, 'message' => 'Jam pelajaran di luar sesi piket.'], 403);
+            }
+            $stCheck = $this->db->prepare("
+                SELECT id FROM piket_schedule
+                WHERE user_id = ? AND day = ? AND type = 'keliling' AND session = ? AND academic_year_id = ?
+                LIMIT 1
+            ");
+            $stCheck->execute([$userId, $dayName, $session, $yearId]);
+            if (!$stCheck->fetch()) {
+                $this->jsonResponse(['success' => false, 'message' => 'Anda tidak bertugas sebagai Piket Keliling pada sesi ini.'], 403);
+            }
+
+            $settingModel = new \App\Models\SettingModel();
+            $hoursConfig = $settingModel->getTvHours();
+            $currentTime = date('H:i');
+            $currentHour = null;
+            foreach ($hoursConfig as $row) {
+                if (($row['type'] ?? '') === 'jam' && $currentTime >= ($row['start'] ?? '') && $currentTime <= ($row['end'] ?? '')) {
+                    $currentHour = (int)$row['value'];
+                    break;
+                }
+            }
+            if ($currentHour === null || $hour !== $currentHour) {
+                $this->jsonResponse(['success' => false, 'message' => "Jam ke-$hour tidak sedang berlangsung."], 403);
+            }
+        }
+
+        $attendanceModel = new \App\Models\AttendanceModel();
+        try {
+            $attendanceModel->saveAttendance([
+                'date' => $date,
+                'kelas_id' => $kelasId,
+                'hour' => $hour,
+                'teacher_id' => $teacherId,
+                'status' => $status,
+                'ketepatan' => $ketepatan,
+                'jam_datang' => $jamDatang,
+                'pengajar_pengganti' => $pengajarPengganti,
+                'petugas_id' => $userId,
+            ]);
+            $this->jsonResponse(['success' => true, 'message' => 'Absensi berhasil disimpan.']);
+        } catch (\Throwable $e) {
+            $this->jsonResponse(['success' => false, 'message' => 'Gagal menyimpan: ' . $e->getMessage()], 500);
+        }
+    }
 }

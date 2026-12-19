@@ -325,6 +325,8 @@ class App
         $this->router->get('/api/mobile/student-development/detail', ['App\Controllers\MobileApiController', 'studentDevelopmentDetail']);
         $this->router->post('/api/mobile/student-development/store', ['App\Controllers\MobileApiController', 'studentDevelopmentStore']);
         $this->router->post('/api/mobile/student-development/respond', ['App\Controllers\MobileApiController', 'studentDevelopmentRespond']);
+        $this->router->get('/api/mobile/piket-keliling', ['App\Controllers\MobileApiController', 'piketKeliling']);
+        $this->router->post('/api/mobile/piket-keliling/store', ['App\Controllers\MobileApiController', 'piketKelilingStore']);
         $this->router->get('/api/mobile/notifications', ['App\Controllers\MobileApiController', 'notifications']);
         $this->router->post('/api/mobile/notifications/read', ['App\Controllers\MobileApiController', 'markNotificationRead']);
         $this->router->post('/api/mobile/notifications/fcm-token', ['App\Controllers\MobileApiController', 'registerFcmToken']);
