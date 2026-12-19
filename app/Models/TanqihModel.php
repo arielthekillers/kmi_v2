@@ -31,7 +31,55 @@ class TanqihModel extends Model {
             ON DUPLICATE KEY UPDATE 
             status = VALUES(status), verifier_id = VALUES(verifier_id), verified_at = NOW()
         ");
-        return $stmt->execute([$date, $kelasId, $hour, $verifierId, $status, $this->academic_year_id]);
+        $ok = $stmt->execute([$date, $kelasId, $hour, $verifierId, $status, $this->academic_year_id]);
+
+        if ($ok && $status !== 'justified') {
+            try {
+                $dayMap = [
+                    'Sun' => 'Ahad', 'Mon' => 'Senin', 'Tue' => 'Selasa',
+                    'Wed' => 'Rabu', 'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu'
+                ];
+                $ts = strtotime($date) ?: time();
+                $dayName = $dayMap[date('D', $ts)] ?? '';
+                if ($dayName !== '') {
+                    $stSch = $this->db->prepare("
+                        SELECT s.teacher_id, k.tingkat, k.abjad, sub.nama as subject_name
+                        FROM schedules s
+                        INNER JOIN (
+                            SELECT MAX(id) as max_id
+                            FROM schedules
+                            WHERE academic_year_id = ? AND day = ?
+                            GROUP BY kelas_id, day, hour
+                        ) latest ON s.id = latest.max_id
+                        LEFT JOIN kelas k ON s.kelas_id = k.id
+                        LEFT JOIN subjects sub ON s.subject_id = sub.id
+                        WHERE s.kelas_id = ? AND s.hour = ? AND s.day = ?
+                        LIMIT 1
+                    ");
+                    $stSch->execute([$this->academic_year_id, $dayName, $kelasId, $hour, $dayName]);
+                    $sch = $stSch->fetch(PDO::FETCH_ASSOC);
+                    $teacherId = (int)($sch['teacher_id'] ?? 0);
+                    if ($teacherId > 0 && $teacherId !== (int)$verifierId) {
+                        require_once __DIR__ . '/../../helpers/fcm_helper.php';
+                        $kelasLabel = trim((string)($sch['tingkat'] ?? '') . '-' . (string)($sch['abjad'] ?? ''), '-');
+                        $subjectName = (string)($sch['subject_name'] ?? 'KBM');
+                        $statusLabel = $status === 'verified' ? 'Terverifikasi' : ucfirst((string)$status);
+                        $notifCat = $status === 'verified' ? 'info' : 'warning';
+                        fcm_send_to_user(
+                            $this->db,
+                            $teacherId,
+                            "Status Tanqih I'dad",
+                            date('d M Y', $ts) . " • Jam $hour ($subjectName • Kelas $kelasLabel): $statusLabel.",
+                            $notifCat
+                        );
+                    }
+                }
+            } catch (\Throwable $e) {
+                error_log('Tanqih FCM error: ' . $e->getMessage());
+            }
+        }
+
+        return $ok;
     }
 
     public function unverify($date, $kelasId, $hour) {

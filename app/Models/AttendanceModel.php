@@ -190,9 +190,40 @@ class AttendanceModel extends Model {
                 petugas_id = VALUES(petugas_id),
                 updated_at = NOW()
         ");
-        return $stmt->execute([
+        $ok = $stmt->execute([
             $date, $kelasId, $hour, $teacherId, $actualStatus, $substituteId, $note, $petugasId, $this->academic_year_id
         ]);
+
+        if ($ok && (int)$teacherId > 0 && $date === date('Y-m-d') && (int)$petugasId !== (int)$teacherId) {
+            try {
+                require_once __DIR__ . '/../../helpers/fcm_helper.php';
+                $stK = $this->db->prepare("SELECT tingkat, abjad FROM kelas WHERE id = ? LIMIT 1");
+                $stK->execute([$kelasId]);
+                $k = $stK->fetch(PDO::FETCH_ASSOC);
+                $kelasLabel = $k ? trim((string)$k['tingkat'] . '-' . (string)$k['abjad'], '-') : '-';
+
+                $statusLabel = match ($actualStatus) {
+                    'hadir' => $note ? $note : 'Hadir (Tepat Waktu)',
+                    'izin' => 'Izin',
+                    'sakit' => 'Sakit',
+                    'alpha', 'alpa' => 'Alpa',
+                    'substitute' => 'Digantikan',
+                    default => ucfirst((string)$actualStatus),
+                };
+                $notifCat = ($actualStatus === 'hadir' && !$note) ? 'info' : 'warning';
+                fcm_send_to_user(
+                    $this->db,
+                    (int)$teacherId,
+                    'Absensi Mengajar Dicatat',
+                    "Jam $hour • Kelas $kelasLabel: $statusLabel.",
+                    $notifCat
+                );
+            } catch (\Throwable $e) {
+                error_log('Attendance FCM error: ' . $e->getMessage());
+            }
+        }
+
+        return $ok;
     }
     
     public function getReportStats($startDate, $endDate, $classId = null, $teacherId = null, $hour = null) {

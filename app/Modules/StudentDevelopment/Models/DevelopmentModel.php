@@ -286,7 +286,37 @@ class DevelopmentModel {
             $this->academic_year_id,
             $data['observation_date'] ?? date('Y-m-d')
         ]);
-        return $result ? $this->db->lastInsertId() : false;
+        $insertId = $result ? $this->db->lastInsertId() : false;
+        if ($insertId && ($data['type'] ?? '') === 'Perhatian' && !empty($data['kelas_id'])) {
+            try {
+                $stWali = $this->db->prepare("SELECT teacher_id, tingkat, abjad FROM kelas WHERE id = ? LIMIT 1");
+                $stWali->execute([(int)$data['kelas_id']]);
+                $kls = $stWali->fetch(PDO::FETCH_ASSOC);
+                $waliId = (int)($kls['teacher_id'] ?? 0);
+                if ($waliId > 0 && $waliId !== (int)$data['teacher_id']) {
+                    require_once __DIR__ . '/../../../helpers/fcm_helper.php';
+                    $kelasLabel = trim((string)($kls['tingkat'] ?? '') . '-' . (string)($kls['abjad'] ?? ''), '-');
+                    $targetLabel = 'Kolektif Kelas ' . $kelasLabel;
+                    if (!empty($data['student_id'])) {
+                        $stS = $this->db->prepare("SELECT nama FROM students WHERE id = ? LIMIT 1");
+                        $stS->execute([(int)$data['student_id']]);
+                        $sName = (string)($stS->fetchColumn() ?: 'Santri');
+                        $targetLabel = "$sName (Kelas $kelasLabel)";
+                    }
+                    $snippet = mb_strimwidth(trim((string)$data['content']), 0, 90, '...');
+                    fcm_send_to_user(
+                        $this->db,
+                        $waliId,
+                        'Observasi Perhatian Santri',
+                        "$targetLabel: $snippet",
+                        'warning'
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('Observation WaliKelas FCM error: ' . $e->getMessage());
+            }
+        }
+        return $insertId;
     }
 
     public function updateObservation($id, $data) {
@@ -329,7 +359,34 @@ class DevelopmentModel {
 
     public function addResponse($observationId, $userId, $content) {
         $stmt = $this->db->prepare("INSERT INTO student_observation_responses (observation_id, user_id, content) VALUES (?, ?, ?)");
-        return $stmt->execute([$observationId, $userId, $content]);
+        $ok = $stmt->execute([$observationId, $userId, $content]);
+        if ($ok) {
+            try {
+                $obs = $this->getObservationById($observationId);
+                $creatorId = (int)($obs['teacher_id'] ?? 0);
+                if ($obs && $creatorId > 0 && $creatorId !== (int)$userId) {
+                    require_once __DIR__ . '/../../../helpers/fcm_helper.php';
+                    $stU = $this->db->prepare("SELECT nama FROM users WHERE id = ? LIMIT 1");
+                    $stU->execute([(int)$userId]);
+                    $responder = (string)($stU->fetchColumn() ?: 'Pengguna');
+                    $kelasLabel = trim((string)($obs['tingkat'] ?? '') . '-' . (string)($obs['abjad'] ?? ''), '-');
+                    $targetLabel = empty($obs['student_id'])
+                        ? ('Kelas ' . $kelasLabel)
+                        : (string)($obs['student_name'] ?? 'Santri');
+                    $snippet = mb_strimwidth(trim((string)$content), 0, 80, '...');
+                    fcm_send_to_user(
+                        $this->db,
+                        $creatorId,
+                        'Tanggapan Observasi Baru',
+                        "$responder menanggapi $targetLabel: $snippet",
+                        'info'
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('Observation Response FCM error: ' . $e->getMessage());
+            }
+        }
+        return $ok;
     }
 
     public function getStudentProfile($studentId) {
