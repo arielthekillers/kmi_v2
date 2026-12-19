@@ -177,12 +177,14 @@ class TeacherLeaveController extends Controller {
         if ($id) {
             $stmt = $this->subModel->query("
                 SELECT ts.hour, ts.kelas_id, ts.substitute_teacher_id,
-                       l.date, l.academic_year_id,
-                       sub.nama as subject_name, k.tingkat, k.abjad
+                       l.teacher_id as original_teacher_id, l.date, l.academic_year_id,
+                       sub.nama as subject_name, k.tingkat, k.abjad,
+                       u_sub.nama as substitute_name
                 FROM teaching_substitutions ts
                 JOIN teacher_leaves l ON ts.leave_id = l.id
                 LEFT JOIN subjects sub ON ts.subject_id = sub.id
                 LEFT JOIN kelas k ON ts.kelas_id = k.id
+                LEFT JOIN users u_sub ON ts.substitute_teacher_id = u_sub.id
                 WHERE ts.leave_id = ? AND ts.substitute_teacher_id IS NOT NULL
             ", [$id]);
             $subs = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -196,6 +198,15 @@ class TeacherLeaveController extends Controller {
                     (int)$sub['hour'],
                     (string)($sub['subject_name'] ?? 'KBM'),
                     $kelasLabel
+                );
+                $this->notifyOriginalTeacher(
+                    (int)$sub['original_teacher_id'],
+                    false,
+                    (string)$sub['date'],
+                    (int)$sub['hour'],
+                    (string)($sub['subject_name'] ?? 'KBM'),
+                    $kelasLabel,
+                    (string)($sub['substitute_name'] ?? 'Pengajar Pengganti')
                 );
             }
 
@@ -383,7 +394,7 @@ class TeacherLeaveController extends Controller {
                 foreach ($substitutions as $sub) {
                     if ($sub['substitute_teacher_id']) {
                         $this->tanqihModel->verify($date, $sub['kelas_id'], $sub['hour'], $_SESSION['user_id'] ?? null, 'justified');
-                        $info = $this->getSubstitutionMeta((int)$teacherId, (int)$sub['subject_id'], (int)$sub['kelas_id']);
+                        $info = $this->getSubstitutionMeta((int)$teacherId, (int)$sub['subject_id'], (int)$sub['kelas_id'], (int)$sub['substitute_teacher_id']);
                         $this->notifySubstituteChange(
                             (int)$sub['substitute_teacher_id'],
                             true,
@@ -392,6 +403,15 @@ class TeacherLeaveController extends Controller {
                             $info['subject_name'],
                             $info['kelas_label'],
                             $info['teacher_name']
+                        );
+                        $this->notifyOriginalTeacher(
+                            (int)$teacherId,
+                            true,
+                            $date,
+                            (int)$sub['hour'],
+                            $info['subject_name'],
+                            $info['kelas_label'],
+                            $info['substitute_name']
                         );
                     }
                 }
@@ -606,7 +626,7 @@ class TeacherLeaveController extends Controller {
                 }
             }
 
-            // Notify cancelled / replaced old substitutes
+            // Notify cancelled / replaced old substitutes (and original teacher if slot cleared)
             foreach ($oldSubsByKey as $k => $oldInfo) {
                 $newSubId = $newSubsByKey[$k]['substitute_teacher_id'] ?? null;
                 if ($newSubId !== $oldInfo['substitute_teacher_id']) {
@@ -618,14 +638,26 @@ class TeacherLeaveController extends Controller {
                         $oldInfo['subject_name'],
                         $oldInfo['kelas_label']
                     );
+                    if ($newSubId === null) {
+                        $subMeta = $this->getSubstitutionMeta((int)$teacherId, 0, 0, $oldInfo['substitute_teacher_id']);
+                        $this->notifyOriginalTeacher(
+                            (int)$teacherId,
+                            false,
+                            $oldInfo['date'],
+                            $oldInfo['hour'],
+                            $oldInfo['subject_name'],
+                            $oldInfo['kelas_label'],
+                            $subMeta['substitute_name']
+                        );
+                    }
                 }
             }
 
-            // Notify newly assigned substitutes
+            // Notify newly assigned substitutes and original teacher
             foreach ($newSubsByKey as $k => $newInfo) {
                 $oldSubId = $oldSubsByKey[$k]['substitute_teacher_id'] ?? null;
                 if ($oldSubId !== $newInfo['substitute_teacher_id']) {
-                    $meta = $this->getSubstitutionMeta((int)$teacherId, $newInfo['subject_id'], $newInfo['kelas_id']);
+                    $meta = $this->getSubstitutionMeta((int)$teacherId, $newInfo['subject_id'], $newInfo['kelas_id'], $newInfo['substitute_teacher_id']);
                     $this->notifySubstituteChange(
                         $newInfo['substitute_teacher_id'],
                         true,
@@ -634,6 +666,15 @@ class TeacherLeaveController extends Controller {
                         $meta['subject_name'],
                         $meta['kelas_label'],
                         $meta['teacher_name']
+                    );
+                    $this->notifyOriginalTeacher(
+                        (int)$teacherId,
+                        true,
+                        $date,
+                        $newInfo['hour'],
+                        $meta['subject_name'],
+                        $meta['kelas_label'],
+                        $meta['substitute_name']
                     );
                 }
             }
@@ -841,27 +882,53 @@ class TeacherLeaveController extends Controller {
         echo json_encode(['success' => true, 'data' => $data]);
     }
 
-    private function getSubstitutionMeta(int $teacherId, int $subjectId, int $kelasId): array
+    private function getSubstitutionMeta(int $teacherId, int $subjectId, int $kelasId, int $substituteId = 0): array
     {
         $db = \App\Core\Database::getInstance()->getConnection();
         $stT = $db->prepare("SELECT nama FROM users WHERE id = ? LIMIT 1");
         $stT->execute([$teacherId]);
         $teacherName = (string)($stT->fetchColumn() ?: 'Pengajar');
 
-        $stS = $db->prepare("SELECT nama FROM subjects WHERE id = ? LIMIT 1");
-        $stS->execute([$subjectId]);
-        $subjectName = (string)($stS->fetchColumn() ?: 'KBM');
+        $substituteName = 'Pengajar Pengganti';
+        if ($substituteId > 0) {
+            $stSub = $db->prepare("SELECT nama FROM users WHERE id = ? LIMIT 1");
+            $stSub->execute([$substituteId]);
+            $substituteName = (string)($stSub->fetchColumn() ?: 'Pengajar Pengganti');
+        }
 
-        $stK = $db->prepare("SELECT tingkat, abjad FROM kelas WHERE id = ? LIMIT 1");
-        $stK->execute([$kelasId]);
-        $k = $stK->fetch(PDO::FETCH_ASSOC);
-        $kelasLabel = $k ? trim((string)$k['tingkat'] . '-' . (string)$k['abjad'], '-') : '-';
+        $subjectName = 'KBM';
+        if ($subjectId > 0) {
+            $stS = $db->prepare("SELECT nama FROM subjects WHERE id = ? LIMIT 1");
+            $stS->execute([$subjectId]);
+            $subjectName = (string)($stS->fetchColumn() ?: 'KBM');
+        }
+
+        $kelasLabel = '-';
+        if ($kelasId > 0) {
+            $stK = $db->prepare("SELECT tingkat, abjad FROM kelas WHERE id = ? LIMIT 1");
+            $stK->execute([$kelasId]);
+            $k = $stK->fetch(PDO::FETCH_ASSOC);
+            $kelasLabel = $k ? trim((string)$k['tingkat'] . '-' . (string)$k['abjad'], '-') : '-';
+        }
 
         return [
             'teacher_name' => $teacherName,
+            'substitute_name' => $substituteName,
             'subject_name' => $subjectName,
             'kelas_label' => $kelasLabel,
         ];
+    }
+
+    private function formatNotifDateLabel(string $date): string
+    {
+        $today = date('Y-m-d');
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        $daysIndo = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $ts = strtotime($date) ?: time();
+        $dayName = $daysIndo[(int)date('w', $ts)] ?? '';
+        return $date === $today
+            ? "Hari Ini ($dayName)"
+            : ($date === $tomorrow ? "Besok ($dayName)" : "$dayName, " . date('d M Y', $ts));
     }
 
     private function notifySubstituteChange(
@@ -880,14 +947,7 @@ class TeacherLeaveController extends Controller {
             $db = \App\Core\Database::getInstance()->getConnection();
             require_once __DIR__ . '/../../helpers/fcm_helper.php';
 
-            $today = date('Y-m-d');
-            $tomorrow = date('Y-m-d', strtotime('+1 day'));
-            $daysIndo = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-            $ts = strtotime($date) ?: time();
-            $dayName = $daysIndo[(int)date('w', $ts)] ?? '';
-            $dateText = $date === $today
-                ? "Hari Ini ($dayName)"
-                : ($date === $tomorrow ? "Besok ($dayName)" : "$dayName, " . date('d M Y', $ts));
+            $dateText = $this->formatNotifDateLabel($date);
 
             if ($isAssigned) {
                 $title = 'Tugas Pengajar Pengganti';
@@ -903,6 +963,40 @@ class TeacherLeaveController extends Controller {
             fcm_send_to_user($db, $substituteTeacherId, $title, $body, $type);
         } catch (\Throwable $e) {
             error_log('Substitute FCM error: ' . $e->getMessage());
+        }
+    }
+
+    private function notifyOriginalTeacher(
+        int $originalTeacherId,
+        bool $isAssigned,
+        string $date,
+        int $hour,
+        string $subjectName,
+        string $kelasLabel,
+        string $substituteName
+    ): void {
+        if ($originalTeacherId <= 0) {
+            return;
+        }
+        try {
+            $db = \App\Core\Database::getInstance()->getConnection();
+            require_once __DIR__ . '/../../helpers/fcm_helper.php';
+
+            $dateText = $this->formatNotifDateLabel($date);
+
+            if ($isAssigned) {
+                $title = 'Pelajaran Anda Telah Digantikan';
+                $body = "$dateText • Jam $hour • $subjectName • Kelas $kelasLabel telah digantikan oleh $substituteName.";
+                $type = 'info';
+            } else {
+                $title = 'Pengajar Pengganti Dibatalkan';
+                $body = "Pengajar pengganti ($substituteName) untuk pelajaran Anda pada $dateText Jam $hour ($subjectName • Kelas $kelasLabel) dibatalkan.";
+                $type = 'warning';
+            }
+
+            fcm_send_to_user($db, $originalTeacherId, $title, $body, $type);
+        } catch (\Throwable $e) {
+            error_log('Original teacher FCM error: ' . $e->getMessage());
         }
     }
 }
