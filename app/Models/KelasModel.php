@@ -110,6 +110,10 @@ class KelasModel extends Model {
         ]);
     }
 
+    public function getWithWaliKelas($id) {
+        return $this->find($id);
+    }
+
     public function find($id) {
         $stmt = $this->db->prepare("
             SELECT k.*, 
