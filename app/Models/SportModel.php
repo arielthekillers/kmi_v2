@@ -457,7 +457,7 @@ class SportModel extends Model
 
     public function getLeaderboard($eventId)
     {
-        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.profile_picture,
+        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.hp, tp.profile_picture,
                        (SELECT COUNT(DISTINCT rp2.event_id) FROM runner_participants rp2 WHERE rp2.user_id = p.user_id) as total_events_joined,
                        (SELECT GROUP_CONCAT(DISTINCT re2.name ORDER BY re2.start_date DESC SEPARATOR ', ')
                         FROM runner_participants rp2
@@ -814,6 +814,7 @@ class SportModel extends Model
                                u.nama,
                                u.username,
                                tp.nip,
+                               tp.hp,
                                tp.profile_picture,
                                COUNT(*) as session_count,
                                (SELECT COUNT(DISTINCT rp.event_id) FROM runner_participants rp WHERE rp.user_id = a.user_id) as total_events_joined,
@@ -824,7 +825,7 @@ class SportModel extends Model
                         LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
                         WHERE a.status = 'approved'
                           AND COALESCE(NULLIF(a.sport_type, ''), 'Lari') = ?
-                        GROUP BY a.user_id, u.nama, u.username, tp.nip, tp.profile_picture
+                        GROUP BY a.user_id, u.nama, u.username, tp.nip, tp.hp, tp.profile_picture
                         ORDER BY $orderSql";
             $rStmt = $this->db->prepare($rankSql);
             $rStmt->execute([$sportName]);

@@ -241,7 +241,14 @@ function runner_format_speed($km, $seconds) {
                                                          onerror="this.onerror=null; this.src='<?= url('/avatar.php?name=' . urlencode($ld['nama'])) ?>'">
                                                     <div class="min-w-0">
                                                         <div class="font-bold text-gray-900 truncate max-w-[230px]"><?= htmlspecialchars($ld['nama']) ?></div>
-                                                        <div class="text-[11px] text-gray-400 font-mono"><?= htmlspecialchars($ld['nip'] ?: ($ld['username'] ?: '-')) ?></div>
+                                                        <?php
+                                                        $ldSub = !empty($ld['hp'])
+                                                            ? $ld['hp']
+                                                            : (!empty($ld['nip'])
+                                                                ? $ld['nip']
+                                                                : ((!empty($ld['username']) && !preg_match('/^\d{16}$/', (string)$ld['username'])) ? $ld['username'] : '-'));
+                                                        ?>
+                                                        <div class="text-[11px] text-gray-400 font-mono"><?= htmlspecialchars($ldSub) ?></div>
                                                     </div>
                                                 </div>
                                             </td>
@@ -411,7 +418,14 @@ function runner_format_speed($km, $seconds) {
                                                         <?php endif; ?>
                                                     </div>
                                                     <div class="text-xs text-gray-400 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                        <span>@<?= htmlspecialchars($row['username'] ?? $row['nip'] ?? '-') ?></span>
+                                                        <?php
+                                                        $rowSub = !empty($row['hp'])
+                                                            ? $row['hp']
+                                                            : (!empty($row['nip'])
+                                                                ? $row['nip']
+                                                                : ((!empty($row['username']) && !preg_match('/^\d{16}$/', (string)$row['username'])) ? $row['username'] : '-'));
+                                                        ?>
+                                                        <span><?= htmlspecialchars($rowSub) ?></span>
                                                         <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold"
                                                               title="<?= htmlspecialchars($row['joined_events_names'] ?? '') ?>">
                                                             <?= (int)($row['total_events_joined'] ?? 1) ?> Event diikuti
