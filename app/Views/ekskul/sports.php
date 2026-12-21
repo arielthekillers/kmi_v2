@@ -2492,7 +2492,7 @@ function runner_format_speed($km, $seconds) {
                             <div>
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Slip Rekap Aktivitas Olahraga Guru</div>
                                 <h4 class="text-base font-extrabold text-gray-900">${escapeHtml(u.nama || '-')}</h4>
-                                <p class="text-xs text-gray-500">No. HP: ${escapeHtml(u.hp || u.nip || (u.username && !/^\d{16}$/.test(String(u.username)) ? u.username : '-'))} ${u.jabatan ? '&bull; ' + escapeHtml(u.jabatan) : ''}</p>
+                                <p class="text-xs text-gray-500">@${escapeHtml(u.hp || u.nip || (u.username && !/^\d{16}$/.test(String(u.username)) ? u.username : '-'))} ${u.jabatan ? '&bull; ' + escapeHtml(u.jabatan) : ''}</p>
                             </div>
                             <div class="text-right text-[10px] text-gray-400">
                                 <div>Total Event: <strong class="text-gray-700">${events.length}</strong></div>
