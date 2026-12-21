@@ -201,7 +201,11 @@ if (!empty($events)) {
                             <?php else: ?>
                                 <?php $no = 1; foreach ($exemptions as $ex): 
                                     $exDisplayName = $ex['nama_gelar'] ?: $ex['nama'];
-                                    $exIdentifier = $ex['nip'] ?: ($ex['username'] ?: '-');
+                                    $exIdentifier = !empty($ex['phone'])
+                                        ? $ex['phone']
+                                        : (!empty($ex['nip'])
+                                            ? $ex['nip']
+                                            : ((!empty($ex['username']) && !preg_match('/^\d{16}$/', (string)$ex['username'])) ? $ex['username'] : '-'));
                                 ?>
                                     <tr class="exemption-row hover:bg-amber-50/20 transition" data-search="<?= strtolower(htmlspecialchars($exDisplayName . ' ' . ($ex['nip'] ?? '') . ' ' . ($ex['username'] ?? '') . ' ' . ($ex['category'] ?? ''))) ?>">
                                         <td class="py-2.5 px-4 text-xs font-mono text-gray-400 text-center"><?= $no++ ?></td>

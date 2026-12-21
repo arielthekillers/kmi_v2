@@ -234,7 +234,7 @@ $pairedPercent = ($totalCurrent > 0) ? round(($pairedCurrent / $totalCurrent) * 
                             $initial = mb_substr($item['nama'], 0, 1);
                             $identifier = ($tab === 'students')
                                 ? ($item['nis'] ?: '-')
-                                : (($item['nip'] ?? '') ?: ($item['username'] ?: '-'));
+                                : (($item['phone'] ?? '') ?: (($item['nip'] ?? '') ?: ((!empty($item['username']) && !preg_match('/^\d{16}$/', (string)$item['username'])) ? $item['username'] : '-')));
                         ?>
                             <tr class="hover:bg-indigo-50/20 transition card-row" id="row-<?= $personType ?>-<?= $item['id'] ?>" data-person-id="<?= $item['id'] ?>" data-person-type="<?= $personType ?>" data-person-name="<?= htmlspecialchars($item['nama']) ?>" data-has-uid="<?= $hasUid ? '1' : '0' ?>">
                                 <td class="py-2.5 px-4 text-xs font-mono text-gray-400 text-center"><?= $rowNo++ ?></td>

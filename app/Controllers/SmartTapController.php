@@ -753,7 +753,7 @@ class SmartTapController extends Controller
         // Ambil daftar guru / pengajar aktif untuk pilihan target personil
         $db = $this->db ?? \App\Core\Database::getInstance()->getConnection();
         $stmtT = $db->query("
-            SELECT u.id, u.nama, u.username, tp.nip, tp.gender,
+            SELECT u.id, u.nama, u.username, tp.nip, tp.phone as hp, tp.gender,
                    CASE 
                        WHEN tp.gender = 'Perempuan' THEN CONCAT('Al-Ustadzah ', u.nama)
                        ELSE CONCAT('Al-Ustadz ', u.nama)

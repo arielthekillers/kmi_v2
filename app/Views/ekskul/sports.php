@@ -795,8 +795,15 @@ function runner_format_speed($km, $seconds) {
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="py-3 px-4 font-bold text-gray-900">
                                         <?= htmlspecialchars($pAct['nama']) ?>
+                                        <?php
+                                        $pSub = !empty($pAct['hp'])
+                                            ? $pAct['hp']
+                                            : (!empty($pAct['nip'])
+                                                ? $pAct['nip']
+                                                : ((!empty($pAct['username']) && !preg_match('/^\d{16}$/', (string)$pAct['username'])) ? $pAct['username'] : '-'));
+                                        ?>
                                         <div class="text-[10px] text-gray-400 font-normal">
-                                            <?= htmlspecialchars($pAct['nip'] ?: ($pAct['username'] ?: '-')) ?>
+                                            <?= htmlspecialchars($pSub) ?>
                                         </div>
                                     </td>
                                     <td class="py-3 px-4">
@@ -1017,7 +1024,14 @@ function runner_format_speed($km, $seconds) {
                                     <tr class="hover:bg-slate-50">
                                         <td class="py-3 px-4 font-bold text-gray-900">
                                             <?= htmlspecialchars($mgr['nama']) ?>
-                                            <div class="text-[10px] text-gray-400 font-normal"><?= htmlspecialchars($mgr['nip'] ?: $mgr['username']) ?></div>
+                                            <?php
+                                            $mSub = !empty($mgr['hp'])
+                                                ? $mgr['hp']
+                                                : (!empty($mgr['nip'])
+                                                    ? $mgr['nip']
+                                                    : ((!empty($mgr['username']) && !preg_match('/^\d{16}$/', (string)$mgr['username'])) ? $mgr['username'] : '-'));
+                                            ?>
+                                            <div class="text-[10px] text-gray-400 font-normal"><?= htmlspecialchars($mSub) ?></div>
                                         </td>
                                         <td class="py-3 px-4">
                                             <div class="flex flex-wrap gap-1">
@@ -1853,7 +1867,7 @@ function runner_format_speed($km, $seconds) {
             box.innerHTML = '<div class="px-3.5 py-2.5 text-xs text-gray-400 italic">Pengajar aktif tidak ditemukan</div>';
         } else {
             box.innerHTML = matches.map(t => {
-                const idNum = t.nip || t.username || '-';
+                const idNum = t.hp || t.nip || (t.username && !/^\d{16}$/.test(String(t.username)) ? t.username : '-');
                 return `<button type="button" onclick="selectApproverTeacher(${t.id}, '${escapeHtml(t.nama).replace(/'/g, "\\'")}', '${escapeHtml(idNum).replace(/'/g, "\\'")}')"
                     class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 transition flex items-center justify-between gap-2">
                     <span class="text-xs font-bold text-gray-900 truncate">${escapeHtml(t.nama)}</span>
@@ -1900,7 +1914,8 @@ function runner_format_speed($km, $seconds) {
 
     function openEditApproverModal(mgr) {
         document.getElementById('approver-modal-title').innerHTML = '<i class="ri-edit-line text-indigo-600"></i> Edit Approver Olahraga';
-        selectApproverTeacher(mgr.user_id, mgr.nama, mgr.nip || mgr.username || '-');
+        const mgrId = mgr.hp || mgr.nip || (mgr.username && !/^\d{16}$/.test(String(mgr.username)) ? mgr.username : '-');
+        selectApproverTeacher(mgr.user_id, mgr.nama, mgrId);
         const inp = document.getElementById('approver_teacher_search');
         if (inp) {
             inp.readOnly = true;
@@ -2477,7 +2492,7 @@ function runner_format_speed($km, $seconds) {
                             <div>
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Slip Rekap Aktivitas Olahraga Guru</div>
                                 <h4 class="text-base font-extrabold text-gray-900">${escapeHtml(u.nama || '-')}</h4>
-                                <p class="text-xs text-gray-500">NIP/ID: ${escapeHtml(u.nip || u.username || '-')} ${u.jabatan ? '&bull; ' + escapeHtml(u.jabatan) : ''}</p>
+                                <p class="text-xs text-gray-500">No. HP: ${escapeHtml(u.hp || u.nip || (u.username && !/^\d{16}$/.test(String(u.username)) ? u.username : '-'))} ${u.jabatan ? '&bull; ' + escapeHtml(u.jabatan) : ''}</p>
                             </div>
                             <div class="text-right text-[10px] text-gray-400">
                                 <div>Total Event: <strong class="text-gray-700">${events.length}</strong></div>

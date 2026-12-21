@@ -424,7 +424,7 @@ class SportModel extends Model
      */
     public function getParticipant($eventId, $userId)
     {
-        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.profile_picture
+        $sql = "SELECT p.*, u.nama, u.username, tp.nip, tp.phone as hp, tp.profile_picture
                 FROM runner_participants p
                 JOIN users u ON p.user_id = u.id
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
@@ -539,7 +539,7 @@ class SportModel extends Model
 
     public function getUserRecapSlip($userId)
     {
-        $uStmt = $this->db->prepare("SELECT u.id, u.nama, u.username, tp.nip, tp.profile_picture
+        $uStmt = $this->db->prepare("SELECT u.id, u.nama, u.username, tp.nip, tp.phone as hp, tp.profile_picture
                                      FROM users u
                                      LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
                                      WHERE u.id = ?");
@@ -768,7 +768,7 @@ class SportModel extends Model
             $params[] = (int)$eventId;
         }
         $whereStr = implode(" AND ", $where);
-        $sql = "SELECT a.*, u.nama, u.username, tp.nip, e.name as event_name, p.total_km as current_total_km
+        $sql = "SELECT a.*, u.nama, u.username, tp.nip, tp.phone as hp, e.name as event_name, p.total_km as current_total_km
                 FROM runner_activities a
                 JOIN users u ON a.user_id = u.id
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
@@ -842,7 +842,7 @@ class SportModel extends Model
 
     public function getManagers()
     {
-        $sql = "SELECT m.*, u.nama, u.username, tp.nip, tp.profile_picture
+        $sql = "SELECT m.*, u.nama, u.username, tp.nip, tp.phone as hp, tp.profile_picture
                 FROM sport_managers m
                 JOIN users u ON m.user_id = u.id
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
@@ -916,7 +916,7 @@ class SportModel extends Model
 
     public function getAllActiveTeachers()
     {
-        $sql = "SELECT u.id, u.nama, u.username, tp.nip
+        $sql = "SELECT u.id, u.nama, u.username, tp.nip, tp.phone as hp
                 FROM users u
                 LEFT JOIN teacher_profiles tp ON u.id = tp.user_id
                 WHERE u.role = 'pengajar' AND u.is_active = 1 AND u.deleted_at IS NULL

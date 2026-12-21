@@ -983,7 +983,14 @@ foreach ($events as $ev) {
                                 <input type="checkbox" value="<?= $t['id'] ?>" onchange="updatePopupCounters()" class="popup-t-cb rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
                                 <div class="truncate">
                                     <div class="text-xs font-bold text-gray-800 truncate"><?= htmlspecialchars($t['nama_gelar'] ?? $t['nama']) ?></div>
-                                    <div class="text-[10px] text-gray-400 font-mono"><?= htmlspecialchars($t['nip'] ?: $t['username']) ?></div>
+                                    <?php
+                                    $tSub = !empty($t['hp'])
+                                        ? $t['hp']
+                                        : (!empty($t['nip'])
+                                            ? $t['nip']
+                                            : ((!empty($t['username']) && !preg_match('/^\d{16}$/', (string)$t['username'])) ? $t['username'] : '-'));
+                                    ?>
+                                    <div class="text-[10px] text-gray-400 font-mono"><?= htmlspecialchars($tSub) ?></div>
                                 </div>
                             </div>
                         </label>
