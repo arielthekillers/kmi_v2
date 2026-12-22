@@ -1154,39 +1154,31 @@ function runner_format_speed($km, $seconds) {
             <p class="text-xs text-gray-500 mb-4">Sertakan link Strava atau foto bukti untuk validasi Approver/Admin.</p>
 
             <form action="<?= url('/ekskul/olahraga/activity/store') ?>" method="POST" enctype="multipart/form-data" id="form-submit-activity" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <input type="hidden" id="act_sport_type" name="sport_type" value="">
+                <?php if (empty($joinedEvents)): ?>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2.5">
+                        <i class="ri-information-line text-base text-amber-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <p class="font-bold">Anda belum bergabung di event manapun.</p>
+                            <p class="mt-0.5 text-amber-700">Silakan pilih event dan klik <strong>Gabung Event Ini</strong> di tab <strong>Leaderboard &rarr; Leaderboard Event</strong> terlebih dahulu.</p>
+                        </div>
+                    </div>
+                <?php else: ?>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Ikut Event (Opsional)</label>
-                        <select id="act_event_id" name="event_id" onchange="onSubmitEventChange(this)" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <option value="0" data-sport="">Aktivitas Reguler (Non-Event)</option>
-                            <?php foreach ($events as $evOpt): ?>
-                                <option value="<?= $evOpt['id'] ?>" data-sport="<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Event yang Diikuti *</label>
+                        <select id="act_event_id" name="event_id" required onchange="onSubmitEventChange(this)"
+                                class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
+                            <?php foreach ($joinedEvents as $evOpt): ?>
+                                <option value="<?= (int)$evOpt['id'] ?>" data-sport="<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>" <?= ($eventId == $evOpt['id']) ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($evOpt['name']) ?> (<?= htmlspecialchars($evOpt['sport_type'] ?? 'Lari') ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
-                        <span id="act_event_lock_hint" class="hidden text-[10px] text-emerald-700 font-semibold mt-1 block">
-                            <i class="ri-lock-line"></i> Cabang olahraga otomatis mengikuti event terpilih.
+                        <span class="text-[11px] text-emerald-700 font-semibold mt-1 inline-flex items-center gap-1">
+                            <i class="ri-run-line"></i> Cabang Olahraga: <strong id="act_selected_sport_label">-</strong>
                         </span>
                     </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Kelompok Olahraga *</label>
-                        <select id="act_sport_category" name="sport_category" onchange="onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist')"
-                                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                            <?php foreach ($sportCatalog as $catName => $catInfo): ?>
-                                <option value="<?= htmlspecialchars($catName) ?>"><?= htmlspecialchars($catName) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Cabang Olahraga *</label>
-                        <select id="act_sport_type" name="sport_type" onchange="onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace')"
-                                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none">
-                        </select>
-                    </div>
-                </div>
+                <?php endif; ?>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <div>
@@ -1256,7 +1248,7 @@ function runner_format_speed($km, $seconds) {
                     <button type="button" onclick="closeModal('modal-submit-activity')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition">
                         Batal
                     </button>
-                    <button type="submit" id="btn-submit-activity" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <button type="submit" id="btn-submit-activity" <?= empty($joinedEvents) ? 'disabled' : '' ?> class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
                         <i class="ri-save-line"></i> <span>Simpan &amp; Kirim Aktivitas</span>
                     </button>
                 </div>
@@ -1958,10 +1950,6 @@ function runner_format_speed($km, $seconds) {
         });
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist');
-    });
-
     function calculatePace(distId, durId, paceId) {
         const distEl = document.getElementById(distId);
         const durEl = document.getElementById(durId);
@@ -2289,29 +2277,13 @@ function runner_format_speed($km, $seconds) {
     function onSubmitEventChange(selectEl) {
         if (!selectEl) return;
         const opt = selectEl.options[selectEl.selectedIndex];
-        const evSport = opt ? (opt.dataset.sport || '') : '';
-        const catSel = document.getElementById('act_sport_category');
-        const typeSel = document.getElementById('act_sport_type');
-        const hint = document.getElementById('act_event_lock_hint');
-
-        if (parseInt(selectEl.value || '0', 10) > 0 && evSport) {
-            for (const [catName, catInfo] of Object.entries(SPORT_CATALOG)) {
-                const match = (catInfo.sports || []).find(s => s.name.toLowerCase() === evSport.toLowerCase());
-                if (match && catSel && typeSel) {
-                    catSel.value = catName;
-                    onSportCategoryChange('act_sport_category', 'act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist');
-                    typeSel.value = match.name;
-                    onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace');
-                    catSel.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-500');
-                    typeSel.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-500');
-                    if (hint) hint.classList.remove('hidden');
-                    break;
-                }
-            }
-        } else {
-            if (catSel) catSel.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-500');
-            if (typeSel) typeSel.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-500');
-            if (hint) hint.classList.add('hidden');
+        const evSport = opt ? (opt.dataset.sport || 'Lari') : '';
+        const typeEl = document.getElementById('act_sport_type');
+        const labelEl = document.getElementById('act_selected_sport_label');
+        if (typeEl && evSport) {
+            typeEl.value = evSport;
+            if (labelEl) labelEl.textContent = evSport;
+            onSportTypeChange('act_sport_type', 'act_distance_fields', 'act_metric_label', 'act_dist', 'act_dur', 'act_pace');
         }
     }
 

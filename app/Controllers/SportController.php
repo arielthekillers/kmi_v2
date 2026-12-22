@@ -50,6 +50,9 @@ class SportController extends Controller
         $myParticipant = $eventId ? $this->sportModel->getParticipant($eventId, $user['id']) : null;
         $myActivities = $this->sportModel->getActivitiesByUser($user['id'], null);
         $myEventIds = $this->sportModel->getUserJoinedEventIds($user['id']);
+        $joinedEvents = array_values(array_filter($events, function ($ev) use ($myEventIds) {
+            return in_array((int)$ev['id'], $myEventIds, true);
+        }));
         $eventComparison = $this->sportModel->getEventComparisonStats($user['id']);
 
         // Data khusus admin / sport manager
@@ -85,6 +88,7 @@ class SportController extends Controller
             'myParticipant' => $myParticipant,
             'myActivities' => $myActivities,
             'myEventIds' => $myEventIds,
+            'joinedEvents' => $joinedEvents,
             'eventComparison' => $eventComparison,
             'pendingActivities' => $pendingActivities,
             'allEvents' => $allEvents,
@@ -138,13 +142,22 @@ class SportController extends Controller
 
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
-        $sportType = trim($_POST['sport_type'] ?? 'Lari');
-        if ($eventId > 0) {
-            $targetEvent = $this->sportModel->getEventById($eventId);
-            if ($targetEvent && !empty($targetEvent['sport_type'])) {
-                $sportType = $targetEvent['sport_type'];
-            }
+        if ($eventId <= 0) {
+            add_flash('Pilih event terlebih dahulu sebelum mengirim aktivitas.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
         }
+        $targetEvent = $this->sportModel->getEventById($eventId);
+        if (!$targetEvent || ($targetEvent['status'] ?? '') !== 'ACTIVE') {
+            add_flash('Event tidak ditemukan atau sudah tidak aktif.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
+        }
+        $participant = $this->sportModel->getParticipant($eventId, $user['id']);
+        if (!$participant) {
+            add_flash('Anda belum bergabung di event ini. Silakan gabung event terlebih dahulu.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
+        }
+        $partId = (int)$participant['id'];
+        $sportType = !empty($targetEvent['sport_type']) ? $targetEvent['sport_type'] : 'Lari';
         $meta = SportModel::getSportMeta($sportType);
         $sportType = $meta['name'];
         $sportCategory = $meta['category'];
@@ -188,17 +201,6 @@ class SportController extends Controller
             }
         }
 
-        // Cek pendaftaran peserta hanya jika terhubung ke Event
-        $partId = 0;
-        if ($eventId > 0) {
-            $participant = $this->sportModel->getParticipant($eventId, $user['id']);
-            if (!$participant) {
-                $partId = $this->sportModel->joinEvent($eventId, $user['id']);
-            } else {
-                $partId = (int)$participant['id'];
-            }
-        }
-
         $this->sportModel->submitActivity([
             'event_id' => $eventId,
             'participant_id' => $partId,
@@ -232,13 +234,22 @@ class SportController extends Controller
         $id = (int)($_POST['activity_id'] ?? 0);
         $eventId = (int)($_POST['event_id'] ?? 0);
         $actDate = $_POST['activity_date'] ?? date('Y-m-d');
-        $sportType = trim($_POST['sport_type'] ?? 'Lari');
-        if ($eventId > 0) {
-            $targetEvent = $this->sportModel->getEventById($eventId);
-            if ($targetEvent && !empty($targetEvent['sport_type'])) {
-                $sportType = $targetEvent['sport_type'];
-            }
+        if ($eventId <= 0) {
+            add_flash('Pilih event terlebih dahulu sebelum mengirim aktivitas.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
         }
+        $targetEvent = $this->sportModel->getEventById($eventId);
+        if (!$targetEvent || ($targetEvent['status'] ?? '') !== 'ACTIVE') {
+            add_flash('Event tidak ditemukan atau sudah tidak aktif.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
+        }
+        $participant = $this->sportModel->getParticipant($eventId, $user['id']);
+        if (!$participant) {
+            add_flash('Anda belum bergabung di event ini. Silakan gabung event terlebih dahulu.', 'error');
+            $this->redirect('/ekskul/olahraga?tab=my_activities');
+        }
+        $partId = (int)$participant['id'];
+        $sportType = !empty($targetEvent['sport_type']) ? $targetEvent['sport_type'] : 'Lari';
         $meta = SportModel::getSportMeta($sportType);
         $sportType = $meta['name'];
         $sportCategory = $meta['category'];
