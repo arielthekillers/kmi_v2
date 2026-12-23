@@ -641,4 +641,66 @@ class GradeController extends Controller {
             'title' => 'Rekapitulasi Nilai Rata-rata Kelas'
         ]);
     }
+
+    /**
+     * Laporan Penyesuaian Nilai Manual (khusus Admin) untuk audit perubahan nilai oleh wali kelas.
+     */
+    public function adjustmentReport() {
+        require_login();
+        if (auth_get_role() !== 'admin') {
+            add_flash('Akses ditolak. Halaman ini hanya untuk Admin.', 'error');
+            $this->redirect('/');
+        }
+
+        $model = new GradeModel();
+        $kelasModel = new \App\Models\KelasModel();
+
+        $sessionId = !empty($_GET['session_id']) ? (int)$_GET['session_id'] : null;
+        $kelasId = !empty($_GET['kelas_id']) ? (int)$_GET['kelas_id'] : null;
+
+        $sessions = $model->getSessions($this->currentYear['id']);
+        $kelasList = $kelasModel->getAll($this->currentYear['id']);
+        $reports = $model->getAdjustmentReport($this->currentYear['id'], $sessionId, $kelasId);
+
+        if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+            $filename = "Laporan_Penyesuaian_Nilai_" . date('Ymd_His') . ".csv";
+            header("Content-Type: text/csv; charset=utf-8");
+            header("Content-Disposition: attachment; filename=\"$filename\"");
+
+            $output = fopen("php://output", "w");
+            fputcsv($output, ['No', 'Nama Santri', 'NIS', 'Kelas', 'Sesi', 'Rata-rata Awal', 'Rata-rata Akhir', 'Selisih', 'Mapel Diubah', 'Diubah Oleh', 'Catatan', 'Waktu Update']);
+
+            foreach ($reports as $idx => $r) {
+                $detailMapel = implode('; ', array_map(function ($it) {
+                    return $it['subject_name'] . ' (' . ($it['original_score'] ?? '-') . ' -> ' . $it['adjusted_score'] . ')';
+                }, $r['items']));
+
+                fputcsv($output, [
+                    $idx + 1,
+                    $r['student_name'],
+                    $r['student_nis'],
+                    $r['kelas_name'],
+                    $r['session_type'],
+                    $r['avg_original'] !== null ? number_format($r['avg_original'], 2, '.', '') : '-',
+                    $r['avg_final'] !== null ? number_format($r['avg_final'], 2, '.', '') : '-',
+                    $r['avg_diff'] !== null ? (($r['avg_diff'] >= 0 ? '+' : '') . number_format($r['avg_diff'], 2, '.', '')) : '-',
+                    $detailMapel,
+                    $r['adjusted_by_name'],
+                    $r['reason'],
+                    $r['updated_at']
+                ]);
+            }
+            fclose($output);
+            exit;
+        }
+
+        $this->view('grades/adjustment_report', [
+            'reports' => $reports,
+            'sessions' => $sessions,
+            'kelasList' => $kelasList,
+            'selectedSessionId' => $sessionId,
+            'selectedKelasId' => $kelasId,
+            'title' => 'Laporan Penyesuaian Nilai'
+        ]);
+    }
 }

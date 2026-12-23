@@ -756,4 +756,121 @@ class GradeModel extends Model {
         $stmt->execute([$sessionId, $academicYearId, $academicYearId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /**
+     * Laporan audit semua penyesuaian nilai manual oleh wali kelas / admin.
+     * Dikelompokkan per santri + sesi + kelas dengan rata-rata awal dan akhir.
+     */
+    public function getAdjustmentReport($academicYearId, $sessionId = null, $kelasId = null) {
+        $this->ensureGradeAdjustmentsTable();
+
+        $sql = "
+            SELECT ga.id, ga.exam_id, ga.student_id, ga.original_score, ga.adjusted_score,
+                   ga.reason, ga.adjusted_by, ga.updated_at,
+                   e.kelas_id, e.exam_session_id,
+                   es.type as session_type,
+                   k.tingkat, k.abjad,
+                   sub.nama as subject_name,
+                   s.nama as student_name, s.nis as student_nis,
+                   u.nama as adjusted_by_name
+            FROM grade_adjustments ga
+            JOIN exams e ON ga.exam_id = e.id
+            JOIN exam_sessions es ON e.exam_session_id = es.id
+            JOIN kelas k ON e.kelas_id = k.id
+            JOIN subjects sub ON e.subject_id = sub.id
+            JOIN students s ON ga.student_id = s.id
+            LEFT JOIN users u ON ga.adjusted_by = u.id
+            WHERE e.academic_year_id = ? AND e.is_deleted = 0
+        ";
+        $params = [(int)$academicYearId];
+
+        if (!empty($sessionId)) {
+            $sql .= " AND e.exam_session_id = ?";
+            $params[] = (int)$sessionId;
+        }
+        if (!empty($kelasId)) {
+            $sql .= " AND e.kelas_id = ?";
+            $params[] = (int)$kelasId;
+        }
+
+        $sql .= " ORDER BY ga.updated_at DESC, k.tingkat ASC, k.abjad ASC, s.nama ASC, sub.nama ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (empty($rows)) {
+            return [];
+        }
+
+        // Group by student + session + kelas
+        $grouped = [];
+        $legerCache = [];
+
+        foreach ($rows as $row) {
+            $key = $row['student_id'] . '_' . $row['exam_session_id'] . '_' . $row['kelas_id'];
+            if (!isset($grouped[$key])) {
+                $cacheKey = $row['kelas_id'] . '_' . $row['exam_session_id'];
+                if (!isset($legerCache[$cacheKey])) {
+                    $legerCache[$cacheKey] = $this->getClassLeger($row['kelas_id'], $row['exam_session_id'], $academicYearId);
+                }
+                $leger = $legerCache[$cacheKey];
+
+                // Compute original average vs final average across all completed subjects
+                $origSum = 0; $origCnt = 0;
+                $finalSum = 0; $finalCnt = 0;
+                $stId = $row['student_id'];
+                foreach ($leger['exams'] as $ex) {
+                    if ($ex['status'] === 'selesai') {
+                        $g = $leger['grades'][$stId][$ex['exam_id']] ?? null;
+                        if ($g) {
+                            $origVal = isset($g['score_original']) && $g['score_original'] !== null ? $g['score_original'] : $g['score_final'];
+                            if ($origVal !== null) {
+                                $origSum += round((float)$origVal);
+                                $origCnt++;
+                            }
+                            if ($g['score_final'] !== null) {
+                                $finalSum += round((float)$g['score_final']);
+                                $finalCnt++;
+                            }
+                        }
+                    }
+                }
+
+                $avgOrig = $origCnt > 0 ? round($origSum / $origCnt, 2) : null;
+                $avgFinal = $finalCnt > 0 ? round($finalSum / $finalCnt, 2) : null;
+
+                $grouped[$key] = [
+                    'student_id' => (int)$row['student_id'],
+                    'student_name' => $row['student_name'],
+                    'student_nis' => $row['student_nis'],
+                    'kelas_id' => (int)$row['kelas_id'],
+                    'kelas_name' => trim($row['tingkat'] . '-' . $row['abjad']),
+                    'session_id' => (int)$row['exam_session_id'],
+                    'session_type' => $row['session_type'],
+                    'avg_original' => $avgOrig,
+                    'avg_final' => $avgFinal,
+                    'avg_diff' => ($avgOrig !== null && $avgFinal !== null) ? round($avgFinal - $avgOrig, 2) : null,
+                    'adjusted_by_name' => $row['adjusted_by_name'] ?: '-',
+                    'reason' => $row['reason'] ?: '-',
+                    'updated_at' => $row['updated_at'],
+                    'items' => []
+                ];
+            }
+
+            if ($row['updated_at'] > $grouped[$key]['updated_at']) {
+                $grouped[$key]['updated_at'] = $row['updated_at'];
+                $grouped[$key]['adjusted_by_name'] = $row['adjusted_by_name'] ?: $grouped[$key]['adjusted_by_name'];
+                $grouped[$key]['reason'] = $row['reason'] ?: $grouped[$key]['reason'];
+            }
+
+            $grouped[$key]['items'][] = [
+                'subject_name' => $row['subject_name'],
+                'original_score' => $row['original_score'] !== null ? round((float)$row['original_score'], 2) : null,
+                'adjusted_score' => round((float)$row['adjusted_score'], 2),
+                'reason' => $row['reason'] ?: '-'
+            ];
+        }
+
+        return array_values($grouped);
+    }
 }
