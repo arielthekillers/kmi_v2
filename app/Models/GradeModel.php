@@ -579,7 +579,7 @@ class GradeModel extends Model {
             // Overlay rapat/committee adjustments without overwriting original scores
             $stmtAdj = $this->db->prepare("
                 SELECT ga.student_id, ga.exam_id, ga.original_score, ga.adjusted_score, ga.reason, ga.updated_at,
-                       u.name as adjusted_by_name
+                       u.nama as adjusted_by_name
                 FROM grade_adjustments ga
                 LEFT JOIN users u ON u.id = ga.adjusted_by
                 WHERE ga.exam_id IN ($inQuery)
