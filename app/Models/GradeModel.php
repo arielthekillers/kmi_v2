@@ -550,6 +550,8 @@ class GradeModel extends Model {
                 $examsById[$exam['exam_id']] = $exam;
             }
 
+            $this->ensureGradeAdjustmentsTable();
+
             $inQuery = implode(',', array_fill(0, count($examIds), '?'));
             $stmtGrades = $this->db->prepare("
                 SELECT g.student_id, g.exam_id, g.score_raw, g.score_final, g.score_oral, g.no_bayanat
@@ -562,10 +564,45 @@ class GradeModel extends Model {
                 $exam = $examsById[$examId] ?? null;
                 $hasOral = $exam ? (int)$exam['has_oral'] : 0;
                 
-                // Calculate dynamic merged grade
-                $row['score_final'] = calculate_merged_grade($row['score_final'], $row['score_oral'], $hasOral);
+                // Calculate dynamic merged grade (nilai murni pengoreksi)
+                $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $hasOral);
+                $row['score_original'] = $merged;
+                $row['score_final'] = $merged;
+                $row['is_adjusted'] = false;
+                $row['adjustment_reason'] = null;
+                $row['adjusted_by_name'] = null;
+                $row['adjusted_at'] = null;
                 
                 $gradesByStudent[$row['student_id']][$examId] = $row;
+            }
+
+            // Overlay rapat/committee adjustments without overwriting original scores
+            $stmtAdj = $this->db->prepare("
+                SELECT ga.student_id, ga.exam_id, ga.original_score, ga.adjusted_score, ga.reason, ga.updated_at,
+                       u.name as adjusted_by_name
+                FROM grade_adjustments ga
+                LEFT JOIN users u ON u.id = ga.adjusted_by
+                WHERE ga.exam_id IN ($inQuery)
+            ");
+            $stmtAdj->execute($examIds);
+            while ($adj = $stmtAdj->fetch(PDO::FETCH_ASSOC)) {
+                $stId = $adj['student_id'];
+                $exId = $adj['exam_id'];
+                if (!isset($gradesByStudent[$stId][$exId])) {
+                    $gradesByStudent[$stId][$exId] = [
+                        'student_id' => $stId,
+                        'exam_id' => $exId,
+                        'score_raw' => null,
+                        'score_oral' => null,
+                        'no_bayanat' => null,
+                        'score_original' => $adj['original_score'] !== null ? (float)$adj['original_score'] : null,
+                    ];
+                }
+                $gradesByStudent[$stId][$exId]['score_final'] = (float)$adj['adjusted_score'];
+                $gradesByStudent[$stId][$exId]['is_adjusted'] = true;
+                $gradesByStudent[$stId][$exId]['adjustment_reason'] = $adj['reason'];
+                $gradesByStudent[$stId][$exId]['adjusted_by_name'] = $adj['adjusted_by_name'];
+                $gradesByStudent[$stId][$exId]['adjusted_at'] = $adj['updated_at'];
             }
         }
 
@@ -576,7 +613,126 @@ class GradeModel extends Model {
         ];
     }
 
+    public function ensureGradeAdjustmentsTable() {
+        $this->db->exec("
+            CREATE TABLE IF NOT EXISTS grade_adjustments (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                exam_id INT NOT NULL,
+                student_id INT NOT NULL,
+                original_score DECIMAL(6,2) NULL,
+                adjusted_score DECIMAL(6,2) NOT NULL,
+                reason VARCHAR(255) NULL,
+                adjusted_by INT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY uniq_exam_student (exam_id, student_id),
+                INDEX idx_student (student_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+    }
+
+    /**
+     * Simpan atau reset penyesuaian nilai hasil rapat untuk 1 santri pada sesi tertentu.
+     * Nilai murni pengoreksi di tabel grades tetap tidak berubah.
+     */
+    public function saveStudentAdjustments($classId, $studentId, $sessionId, $academicYearId, array $adjustments, $reason, $userId) {
+        $this->ensureGradeAdjustmentsTable();
+
+        // Ambil daftar ujian yang valid untuk kelas, sesi, dan tahun ajaran ini
+        $stmtExams = $this->db->prepare("
+            SELECT e.id as exam_id, e.has_oral, sub.nama as subject_name
+            FROM exams e
+            JOIN subjects sub ON e.subject_id = sub.id
+            WHERE e.kelas_id = ? AND e.exam_session_id = ? AND e.academic_year_id = ? AND e.is_deleted = 0
+        ");
+        $stmtExams->execute([(int)$classId, (int)$sessionId, (int)$academicYearId]);
+        $exams = $stmtExams->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($exams)) {
+            return ['updated' => 0, 'reset' => 0, 'changes' => []];
+        }
+
+        $examsById = [];
+        foreach ($exams as $ex) {
+            $examsById[(int)$ex['exam_id']] = $ex;
+        }
+        $examIds = array_keys($examsById);
+        $inQuery = implode(',', array_fill(0, count($examIds), '?'));
+
+        // Ambil nilai asli saat ini dari tabel grades
+        $stmtOrig = $this->db->prepare("
+            SELECT exam_id, score_final, score_oral
+            FROM grades
+            WHERE student_id = ? AND exam_id IN ($inQuery)
+        ");
+        $stmtOrig->execute(array_merge([(int)$studentId], $examIds));
+        $origMap = [];
+        while ($r = $stmtOrig->fetch(PDO::FETCH_ASSOC)) {
+            $exId = (int)$r['exam_id'];
+            $hasOral = (int)($examsById[$exId]['has_oral'] ?? 0);
+            $origMap[$exId] = calculate_merged_grade($r['score_final'], $r['score_oral'], $hasOral);
+        }
+
+        $stmtUpsert = $this->db->prepare("
+            INSERT INTO grade_adjustments (exam_id, student_id, original_score, adjusted_score, reason, adjusted_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                original_score = COALESCE(original_score, VALUES(original_score)),
+                adjusted_score = VALUES(adjusted_score),
+                reason = VALUES(reason),
+                adjusted_by = VALUES(adjusted_by),
+                updated_at = CURRENT_TIMESTAMP
+        ");
+        $stmtDelete = $this->db->prepare("DELETE FROM grade_adjustments WHERE exam_id = ? AND student_id = ?");
+
+        $updated = 0;
+        $reset = 0;
+        $changes = [];
+
+        $this->db->beginTransaction();
+        try {
+            foreach ($adjustments as $exIdRaw => $valRaw) {
+                $exId = (int)$exIdRaw;
+                if (!isset($examsById[$exId])) continue;
+
+                $valStr = trim((string)$valRaw);
+                $origVal = $origMap[$exId] ?? null;
+
+                // Kosong atau sama dengan nilai asli -> hapus penyesuaian (kembali ke nilai murni)
+                if ($valStr === '' || ($origVal !== null && round((float)$valStr, 2) === round((float)$origVal, 2))) {
+                    $stmtDelete->execute([$exId, (int)$studentId]);
+                    if ($stmtDelete->rowCount() > 0) {
+                        $reset++;
+                        $changes[] = $examsById[$exId]['subject_name'] . ': reset ke ' . ($origVal ?? '-');
+                    }
+                    continue;
+                }
+
+                $newVal = round((float)str_replace(',', '.', $valStr), 2);
+                if ($newVal < 0) $newVal = 0;
+                if ($newVal > 100) $newVal = 100;
+
+                $stmtUpsert->execute([
+                    $exId,
+                    (int)$studentId,
+                    $origVal,
+                    $newVal,
+                    $reason ?: 'Keputusan Rapat Kenaikan Kelas',
+                    $userId ? (int)$userId : null
+                ]);
+                $updated++;
+                $changes[] = $examsById[$exId]['subject_name'] . ': ' . ($origVal ?? '-') . ' -> ' . $newVal;
+            }
+            $this->db->commit();
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        return ['updated' => $updated, 'reset' => $reset, 'changes' => $changes];
+    }
+
     public function getRekapRataRataKelas($sessionId, $academicYearId) {
+        $this->ensureGradeAdjustmentsTable();
         $sql = "
             SELECT 
                 k.id as kelas_id, 
@@ -584,11 +740,12 @@ class GradeModel extends Model {
                 AVG(sub_grades.student_avg) as nilai_rata_rata
             FROM kelas k
             JOIN (
-                SELECT g.student_id, se.kelas_id, AVG(g.score_final) as student_avg
+                SELECT g.student_id, se.kelas_id, AVG(COALESCE(ga.adjusted_score, g.score_final)) as student_avg
                 FROM grades g
                 JOIN exams e ON g.exam_id = e.id
                 JOIN student_enrollments se ON g.student_id = se.student_id AND se.academic_year_id = e.academic_year_id
-                WHERE e.exam_session_id = ? AND e.academic_year_id = ? AND e.is_deleted = 0 AND g.score_final IS NOT NULL
+                LEFT JOIN grade_adjustments ga ON ga.exam_id = g.exam_id AND ga.student_id = g.student_id
+                WHERE e.exam_session_id = ? AND e.academic_year_id = ? AND e.is_deleted = 0 AND COALESCE(ga.adjusted_score, g.score_final) IS NOT NULL
                 GROUP BY g.student_id, se.kelas_id
             ) sub_grades ON k.id = sub_grades.kelas_id
             WHERE k.academic_year_id = ?

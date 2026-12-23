@@ -1288,4 +1288,54 @@ class KelasController extends Controller {
         fclose($output);
         exit;
     }
+
+    /**
+     * Simpan penyesuaian nilai hasil rapat kenaikan kelas (hanya Admin / Panitia Ujian).
+     * Nilai murni pengoreksi di tabel grades tetap terjaga.
+     */
+    public function saveRaportAdjustment() {
+        require_login();
+
+        $classId = (int)($_POST['class_id'] ?? 0);
+        $sessionId = (int)($_POST['session_id'] ?? 0);
+        $studentId = (int)($_POST['student_id'] ?? 0);
+        $reason = trim($_POST['reason'] ?? 'Keputusan Rapat Kenaikan Kelas');
+        $adjustments = $_POST['adjustments'] ?? [];
+
+        if (!auth_can_manage_grades($sessionId ?: null)) {
+            add_flash('Akses ditolak. Hanya Admin atau Panitia Ujian yang dapat menyesuaikan nilai hasil rapat.', 'error');
+            $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+        }
+
+        if ($classId <= 0 || $sessionId <= 0 || $studentId <= 0 || !is_array($adjustments)) {
+            add_flash('Data penyesuaian nilai tidak valid.', 'error');
+            $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+        }
+
+        try {
+            $gradeModel = new \App\Models\GradeModel();
+            $result = $gradeModel->saveStudentAdjustments(
+                $classId,
+                $studentId,
+                $sessionId,
+                $this->currentYear['id'],
+                $adjustments,
+                $reason,
+                auth_get_user_id()
+            );
+
+            $totalChanged = ($result['updated'] ?? 0) + ($result['reset'] ?? 0);
+            if ($totalChanged > 0) {
+                $detailLog = implode(', ', array_slice($result['changes'], 0, 10));
+                log_activity("Penyesuaian nilai rapat Santri ID {$studentId} (Kelas ID: {$classId}, Sesi ID: {$sessionId}): {$detailLog}. Alasan: {$reason}");
+                add_flash("Penyesuaian nilai rapat berhasil disimpan ({$result['updated']} diubah, {$result['reset']} di-reset).", 'success');
+            } else {
+                add_flash('Tidak ada perubahan nilai yang disimpan.', 'info');
+            }
+        } catch (\Exception $e) {
+            add_flash('Gagal menyimpan penyesuaian nilai: ' . $e->getMessage(), 'error');
+        }
+
+        $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+    }
 }
