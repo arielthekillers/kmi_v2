@@ -659,7 +659,7 @@ class GradeController extends Controller {
         $kelasId = !empty($_GET['kelas_id']) ? (int)$_GET['kelas_id'] : null;
 
         $sessions = $model->getSessions($this->currentYear['id']);
-        $kelasList = $kelasModel->getAll($this->currentYear['id']);
+        $kelasList = $kelasModel->findAllActive();
         $reports = $model->getAdjustmentReport($this->currentYear['id'], $sessionId, $kelasId);
 
         if (isset($_GET['export']) && $_GET['export'] === 'csv') {
