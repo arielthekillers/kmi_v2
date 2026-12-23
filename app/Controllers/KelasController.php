@@ -180,10 +180,18 @@ class KelasController extends Controller {
             $data['students'] = $students;
         } elseif ($tab === 'raport') {
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
+            $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
             $activeSession = $gradeModel->getActiveSession($this->currentYear['id']);
-            
-            $sessionId = $_GET['session_id'] ?? ($activeSession ? $activeSession['id'] : '');
+
+            $validIds = array_column($sessions, 'id');
+            $sessionId = $_GET['session_id'] ?? '';
+            if (empty($sessionId) || !in_array($sessionId, $validIds)) {
+                if ($activeSession && in_array($activeSession['id'], $validIds)) {
+                    $sessionId = $activeSession['id'];
+                } else {
+                    $sessionId = !empty($sessions) ? $sessions[0]['id'] : '';
+                }
+            }
             
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
@@ -202,7 +210,7 @@ class KelasController extends Controller {
             }
 
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
+            $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
 
@@ -1289,8 +1297,16 @@ class KelasController extends Controller {
         exit;
     }
 
+    private function filterSessionsForClass(array $sessions, array $kelas) {
+        $isKelas6 = (trim((string)($kelas['tingkat'] ?? '')) === '6');
+        return array_values(array_filter($sessions, function ($s) use ($isKelas6) {
+            $isUsa = (strtoupper(trim($s['type'] ?? '')) === 'USA');
+            return $isKelas6 ? $isUsa : !$isUsa;
+        }));
+    }
+
     /**
-     * Simpan penyesuaian nilai hasil rapat kenaikan kelas (hanya Admin / Panitia Ujian).
+     * Simpan penyesuaian nilai manual (hanya Admin / Panitia Ujian).
      * Nilai murni pengoreksi di tabel grades tetap terjaga.
      */
     public function saveRaportAdjustment() {
@@ -1299,17 +1315,19 @@ class KelasController extends Controller {
         $classId = (int)($_POST['class_id'] ?? 0);
         $sessionId = (int)($_POST['session_id'] ?? 0);
         $studentId = (int)($_POST['student_id'] ?? 0);
-        $reason = trim($_POST['reason'] ?? 'Keputusan Rapat Kenaikan Kelas');
+        $reason = trim($_POST['reason'] ?? 'Penyesuaian nilai manual');
         $adjustments = $_POST['adjustments'] ?? [];
 
+        $redirectUrl = '/classes/detail?id=' . $classId . '&tab=raport_detail&session_id=' . $sessionId . '&student_id=' . $studentId;
+
         if (!auth_can_manage_grades($sessionId ?: null)) {
-            add_flash('Akses ditolak. Hanya Admin atau Panitia Ujian yang dapat menyesuaikan nilai hasil rapat.', 'error');
-            $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+            add_flash('Akses ditolak. Hanya Admin atau Panitia Ujian yang dapat menyesuaikan nilai manual.', 'error');
+            $this->redirect($redirectUrl);
         }
 
         if ($classId <= 0 || $sessionId <= 0 || $studentId <= 0 || !is_array($adjustments)) {
             add_flash('Data penyesuaian nilai tidak valid.', 'error');
-            $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+            $this->redirect($redirectUrl);
         }
 
         try {
@@ -1327,8 +1345,8 @@ class KelasController extends Controller {
             $totalChanged = ($result['updated'] ?? 0) + ($result['reset'] ?? 0);
             if ($totalChanged > 0) {
                 $detailLog = implode(', ', array_slice($result['changes'], 0, 10));
-                log_activity("Penyesuaian nilai rapat Santri ID {$studentId} (Kelas ID: {$classId}, Sesi ID: {$sessionId}): {$detailLog}. Alasan: {$reason}");
-                add_flash("Penyesuaian nilai rapat berhasil disimpan ({$result['updated']} diubah, {$result['reset']} di-reset).", 'success');
+                log_activity("Penyesuaian nilai manual Santri ID {$studentId} (Kelas ID: {$classId}, Sesi ID: {$sessionId}): {$detailLog}. Catatan: {$reason}");
+                add_flash("Penyesuaian nilai manual berhasil disimpan ({$result['updated']} diubah, {$result['reset']} di-reset).", 'success');
             } else {
                 add_flash('Tidak ada perubahan nilai yang disimpan.', 'info');
             }
@@ -1336,6 +1354,6 @@ class KelasController extends Controller {
             add_flash('Gagal menyimpan penyesuaian nilai: ' . $e->getMessage(), 'error');
         }
 
-        $this->redirect('/classes/detail?id=' . $classId . '&tab=raport&session_id=' . $sessionId);
+        $this->redirect($redirectUrl);
     }
 }
