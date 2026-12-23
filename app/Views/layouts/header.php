@@ -527,18 +527,6 @@
                         <i class="ri-heart-pulse-line mr-2 text-rose-500"></i>Perkembangan Santri
                     </a>
 
-                    <a href="<?= url('/tanqih') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 mt-1">
-                        <i class="ri-checkbox-circle-line mr-2 text-emerald-500"></i>Tanqih Idad
-                    </a>
-                    <a href="<?= url('/grades') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
-                        <i class="ri-edit-2-line mr-2 text-amber-500"></i>Koreksi Ujian
-                    </a>
-                    <?php if (auth_get_role() === 'admin' || auth_is_panitia()): ?>
-                        <a href="<?= url('/grades/panitia') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
-                            <i class="ri-team-line mr-2 text-indigo-500"></i>Panitia Ujian
-                        </a>
-                    <?php endif; ?>
-
                     <a href="<?= url('/tanqih/report') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 mt-1">
                         <i class="ri-file-list-3-line mr-2 text-cyan-500"></i>Laporan Tanqih
                     </a>

@@ -614,6 +614,8 @@ class GradeModel extends Model {
     }
 
     public function ensureGradeAdjustmentsTable() {
+        static $checked = false;
+        if ($checked) return;
         $this->db->exec("
             CREATE TABLE IF NOT EXISTS grade_adjustments (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -629,6 +631,7 @@ class GradeModel extends Model {
                 INDEX idx_student (student_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
+        $checked = true;
     }
 
     /**

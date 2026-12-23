@@ -124,10 +124,7 @@ class KelasController extends Controller {
             $data['schedule'] = $this->kelasModel->getScheduleWithDetails($id);
         } elseif ($tab === 'nilai') {
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
-            $activeSession = $gradeModel->getActiveSession($this->currentYear['id']);
-            
-            $sessionId = $_GET['session_id'] ?? ($activeSession ? $activeSession['id'] : '');
+            list($sessions, $sessionId) = $this->resolveSessionsForClass($gradeModel, $kelas, $_GET['session_id'] ?? '');
             
             $filters = ['kelas' => $id];
             if (!empty($sessionId)) {
@@ -180,18 +177,7 @@ class KelasController extends Controller {
             $data['students'] = $students;
         } elseif ($tab === 'raport') {
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
-            $activeSession = $gradeModel->getActiveSession($this->currentYear['id']);
-
-            $validIds = array_column($sessions, 'id');
-            $sessionId = $_GET['session_id'] ?? '';
-            if (empty($sessionId) || !in_array($sessionId, $validIds)) {
-                if ($activeSession && in_array($activeSession['id'], $validIds)) {
-                    $sessionId = $activeSession['id'];
-                } else {
-                    $sessionId = !empty($sessions) ? $sessions[0]['id'] : '';
-                }
-            }
+            list($sessions, $sessionId) = $this->resolveSessionsForClass($gradeModel, $kelas, $_GET['session_id'] ?? '');
             
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
@@ -233,10 +219,7 @@ class KelasController extends Controller {
             $data['leger'] = $leger;
         } elseif ($tab === 'perilaku') {
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
-            $activeSession = $gradeModel->getActiveSession($this->currentYear['id']);
-            
-            $sessionId = $_GET['session_id'] ?? ($activeSession ? $activeSession['id'] : '');
+            list($sessions, $sessionId) = $this->resolveSessionsForClass($gradeModel, $kelas, $_GET['session_id'] ?? '');
             
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
@@ -266,7 +249,7 @@ class KelasController extends Controller {
             }
 
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
+            $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
 
@@ -327,7 +310,7 @@ class KelasController extends Controller {
             }
 
             $gradeModel = new \App\Models\GradeModel();
-            $sessions = $gradeModel->getSessions($this->currentYear['id']);
+            $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
             $data['sessions'] = $sessions;
             $data['selected_session_id'] = $sessionId;
 
@@ -1303,6 +1286,22 @@ class KelasController extends Controller {
             $isUsa = (strtoupper(trim($s['type'] ?? '')) === 'USA');
             return $isKelas6 ? $isUsa : !$isUsa;
         }));
+    }
+
+    private function resolveSessionsForClass($gradeModel, array $kelas, $requestedSessionId = '') {
+        $sessions = $this->filterSessionsForClass($gradeModel->getSessions($this->currentYear['id']), $kelas);
+        $activeSession = $gradeModel->getActiveSession($this->currentYear['id']);
+        $validIds = array_column($sessions, 'id');
+
+        $sessionId = $requestedSessionId;
+        if (empty($sessionId) || !in_array($sessionId, $validIds)) {
+            if ($activeSession && in_array($activeSession['id'], $validIds)) {
+                $sessionId = $activeSession['id'];
+            } else {
+                $sessionId = !empty($sessions) ? $sessions[0]['id'] : '';
+            }
+        }
+        return [$sessions, $sessionId];
     }
 
     /**

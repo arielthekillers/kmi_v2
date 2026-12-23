@@ -53,101 +53,62 @@ $sem1Count = 0;
 $sem1AvgClassTotal = 0;
 $sem1AvgClassCount = 0;
 
-if (!empty($sem1SessionIds)) {
-    $inSem1 = implode(',', $sem1SessionIds);
-    // Student score
+$computeSemStats = function (array $sessionIds) use ($db, $student, $kelas) {
+    $total = 0; $count = 0; $avgClassTotal = 0; $avgClassCount = 0;
+    if (empty($sessionIds)) {
+        return [$total, $count, $avgClassTotal, $avgClassCount];
+    }
+    $inClause = implode(',', array_map('intval', $sessionIds));
+
+    // Student score (respecting manual grade_adjustments)
     $stmtG = $db->prepare("
-        SELECT g.score_final, g.score_oral, e.has_oral
+        SELECT g.score_final, g.score_oral, e.has_oral, ga.adjusted_score
         FROM grades g
         JOIN exams e ON g.exam_id = e.id
-        WHERE g.student_id = ? AND e.exam_session_id IN ($inSem1) AND e.is_deleted = 0 AND e.status = 'selesai'
+        LEFT JOIN grade_adjustments ga ON ga.exam_id = g.exam_id AND ga.student_id = g.student_id
+        WHERE g.student_id = ? AND e.exam_session_id IN ($inClause) AND e.is_deleted = 0 AND e.status = 'selesai'
     ");
     $stmtG->execute([$student['student_id']]);
-    $sem1Grades = $stmtG->fetchAll(\PDO::FETCH_ASSOC);
-    foreach ($sem1Grades as $row) {
-        $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
+    foreach ($stmtG->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $merged = ($row['adjusted_score'] !== null)
+            ? (float)$row['adjusted_score']
+            : calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
         if ($merged !== null) {
-            $sem1Total += round($merged);
-            $sem1Count++;
+            $total += round($merged);
+            $count++;
         }
     }
 
-    // Class average
+    // Class average (respecting manual grade_adjustments)
     $stmtAvg = $db->prepare("
-        SELECT g.score_final, g.score_oral, e.has_oral, e.id as exam_id
+        SELECT g.score_final, g.score_oral, e.has_oral, e.id as exam_id, ga.adjusted_score
         FROM grades g
         JOIN exams e ON g.exam_id = e.id
-        WHERE e.kelas_id = ? AND e.exam_session_id IN ($inSem1) AND e.is_deleted = 0 AND e.status = 'selesai'
+        LEFT JOIN grade_adjustments ga ON ga.exam_id = g.exam_id AND ga.student_id = g.student_id
+        WHERE e.kelas_id = ? AND e.exam_session_id IN ($inClause) AND e.is_deleted = 0 AND e.status = 'selesai'
     ");
     $stmtAvg->execute([$kelas['id']]);
-    $sem1AllGrades = $stmtAvg->fetchAll(\PDO::FETCH_ASSOC);
-    
     $gradesByExam = [];
-    foreach ($sem1AllGrades as $row) {
-        $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
+    foreach ($stmtAvg->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $merged = ($row['adjusted_score'] !== null)
+            ? (float)$row['adjusted_score']
+            : calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
         if ($merged !== null) {
             $gradesByExam[$row['exam_id']][] = $merged;
         }
     }
-    
-    foreach ($gradesByExam as $examId => $scoresList) {
+    foreach ($gradesByExam as $scoresList) {
         if (!empty($scoresList)) {
-            $sem1AvgClassTotal += array_sum($scoresList) / count($scoresList);
-            $sem1AvgClassCount++;
-        }
-    }
-}
-
-// Student grades for Sem 2
-$sem2Total = 0;
-$sem2Count = 0;
-$sem2AvgClassTotal = 0;
-$sem2AvgClassCount = 0;
-
-if (!empty($sem2SessionIds)) {
-    $inSem2 = implode(',', $sem2SessionIds);
-    // Student score
-    $stmtG = $db->prepare("
-        SELECT g.score_final, g.score_oral, e.has_oral
-        FROM grades g
-        JOIN exams e ON g.exam_id = e.id
-        WHERE g.student_id = ? AND e.exam_session_id IN ($inSem2) AND e.is_deleted = 0 AND e.status = 'selesai'
-    ");
-    $stmtG->execute([$student['student_id']]);
-    $sem2Grades = $stmtG->fetchAll(\PDO::FETCH_ASSOC);
-    foreach ($sem2Grades as $row) {
-        $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
-        if ($merged !== null) {
-            $sem2Total += round($merged);
-            $sem2Count++;
+            $avgClassTotal += array_sum($scoresList) / count($scoresList);
+            $avgClassCount++;
         }
     }
 
-    // Class average
-    $stmtAvg = $db->prepare("
-        SELECT g.score_final, g.score_oral, e.has_oral, e.id as exam_id
-        FROM grades g
-        JOIN exams e ON g.exam_id = e.id
-        WHERE e.kelas_id = ? AND e.exam_session_id IN ($inSem2) AND e.is_deleted = 0 AND e.status = 'selesai'
-    ");
-    $stmtAvg->execute([$kelas['id']]);
-    $sem2AllGrades = $stmtAvg->fetchAll(\PDO::FETCH_ASSOC);
-    
-    $gradesByExam = [];
-    foreach ($sem2AllGrades as $row) {
-        $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $row['has_oral']);
-        if ($merged !== null) {
-            $gradesByExam[$row['exam_id']][] = $merged;
-        }
-    }
-    
-    foreach ($gradesByExam as $examId => $scoresList) {
-        if (!empty($scoresList)) {
-            $sem2AvgClassTotal += array_sum($scoresList) / count($scoresList);
-            $sem2AvgClassCount++;
-        }
-    }
-}
+    return [$total, $count, $avgClassTotal, $avgClassCount];
+};
+
+list($sem1Total, $sem1Count, $sem1AvgClassTotal, $sem1AvgClassCount) = $computeSemStats($sem1SessionIds);
+list($sem2Total, $sem2Count, $sem2AvgClassTotal, $sem2AvgClassCount) = $computeSemStats($sem2SessionIds);
 
 $sem1Avg = $sem1Count > 0 ? $sem1Total / $sem1Count : null;
 $sem2Avg = $sem2Count > 0 ? $sem2Total / $sem2Count : null;

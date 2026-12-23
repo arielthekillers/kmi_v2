@@ -275,7 +275,7 @@
                                     <?= $sub['score_original'] !== null ? $sub['score_original'] : '-' ?>
                                 </td>
                                 <td class="py-1.5 px-2 text-center">
-                                    <input type="number" step="0.01" min="0" max="100"
+                                    <input type="number" step="1" min="0" max="100"
                                            name="adjustments[<?= $sub['exam_id'] ?>]"
                                            value="<?= $sub['score_final'] !== null ? $sub['score_final'] : '' ?>"
                                            data-orig="<?= $sub['score_original'] !== null ? $sub['score_original'] : '' ?>"
