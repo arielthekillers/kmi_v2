@@ -32,7 +32,11 @@
             }
             ?>
         </span>
-        <?php $canAdjustGrades = auth_can_manage_grades($selected_session_id ?: null); ?>
+        <?php
+        $currentRole = auth_get_role();
+        $currentUid = (int)auth_get_user_id();
+        $canAdjustGrades = ($currentRole === 'admin' || (int)($kelas['teacher_id'] ?? 0) === $currentUid || (int)($kelas['teacher_id_2'] ?? 0) === $currentUid);
+        ?>
         <?php if ($canAdjustGrades): ?>
             <button type="button" onclick="openManualAdjustmentModal()"
                     class="px-3 py-1.5 bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-200 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5">

@@ -1320,8 +1320,13 @@ class KelasController extends Controller {
 
         $redirectUrl = '/classes/detail?id=' . $classId . '&tab=raport_detail&session_id=' . $sessionId . '&student_id=' . $studentId;
 
-        if (!auth_can_manage_grades($sessionId ?: null)) {
-            add_flash('Akses ditolak. Hanya Admin atau Panitia Ujian yang dapat menyesuaikan nilai manual.', 'error');
+        $kelas = $this->kelasModel->getById($classId);
+        $role = auth_get_role();
+        $userId = (int)auth_get_user_id();
+        $isWaliKelas = $kelas && ((int)($kelas['teacher_id'] ?? 0) === $userId || (int)($kelas['teacher_id_2'] ?? 0) === $userId);
+
+        if ($role !== 'admin' && !$isWaliKelas) {
+            add_flash('Akses ditolak. Hanya Admin atau Wali Kelas yang dapat menyesuaikan nilai manual.', 'error');
             $this->redirect($redirectUrl);
         }
 
