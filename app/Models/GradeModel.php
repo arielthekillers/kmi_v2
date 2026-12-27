@@ -876,4 +876,337 @@ class GradeModel extends Model {
 
         return array_values($grouped);
     }
+
+    private function formatCompactClassName($tingkat, $abjad) {
+        $cleanAbjad = trim((string)$abjad);
+        $cleanAbjad = preg_replace('/\b(Pa\+Pi|Pa|Pi)\b/i', '', $cleanAbjad);
+        $cleanAbjad = str_replace(['.', ' '], '', $cleanAbjad);
+        $cleanAbjad = strtoupper($cleanAbjad);
+        return trim((string)$tingkat) . $cleanAbjad;
+    }
+
+    private function formatTingkatanLabel($tingkat, $abjad) {
+        $isInt = (stripos((string)$abjad, 'Int') !== false);
+        return 'Kelas ' . trim((string)$tingkat) . ($isInt ? ' INT' : ' KMI');
+    }
+
+    private function computeSessionStudentAndClassStats($academicYearId, $sessionId, $isUSA = false) {
+        $this->ensureGradeAdjustmentsTable();
+
+        $stmtKelas = $this->db->prepare("
+            SELECT id, tingkat, abjad, gender
+            FROM kelas
+            WHERE academic_year_id = ?
+            ORDER BY CAST(tingkat AS UNSIGNED) ASC, abjad ASC
+        ");
+        $stmtKelas->execute([(int)$academicYearId]);
+        $allKelas = $stmtKelas->fetchAll(PDO::FETCH_ASSOC);
+
+        $kelasList = array_values(array_filter($allKelas, function ($k) use ($isUSA) {
+            $t = trim((string)($k['tingkat'] ?? ''));
+            return $isUSA ? ($t === '6') : ($t !== '6');
+        }));
+
+        if (empty($kelasList)) {
+            return ['classes' => [], 'students' => []];
+        }
+
+        $kelasMap = [];
+        foreach ($kelasList as $k) {
+            $kelasMap[(int)$k['id']] = [
+                'id' => (int)$k['id'],
+                'tingkat' => trim((string)$k['tingkat']),
+                'abjad' => trim((string)$k['abjad']),
+                'gender' => trim((string)($k['gender'] ?? '')),
+                'short_name' => $this->formatCompactClassName($k['tingkat'], $k['abjad']),
+                'tingkatan' => $this->formatTingkatanLabel($k['tingkat'], $k['abjad']),
+                'student_avgs' => [],
+                'putra_avgs' => [],
+                'putri_avgs' => []
+            ];
+        }
+
+        // Fetch all completed exams for this session & year
+        $stmtExams = $this->db->prepare("
+            SELECT e.id as exam_id, e.kelas_id, e.has_oral
+            FROM exams e
+            WHERE e.academic_year_id = ? AND e.exam_session_id = ? AND e.is_deleted = 0 AND e.status = 'selesai'
+        ");
+        $stmtExams->execute([(int)$academicYearId, (int)$sessionId]);
+        $exams = $stmtExams->fetchAll(PDO::FETCH_ASSOC);
+
+        $examsById = [];
+        foreach ($exams as $ex) {
+            $examsById[(int)$ex['exam_id']] = $ex;
+        }
+
+        // Fetch active/graduated students in these classes
+        $kelasIds = array_keys($kelasMap);
+        $inKelas = implode(',', array_fill(0, count($kelasIds), '?'));
+        $stmtStudents = $this->db->prepare("
+            SELECT s.id as student_id, s.nama, s.nis, s.gender, se.kelas_id
+            FROM students s
+            INNER JOIN student_enrollments se ON s.id = se.student_id
+            WHERE se.kelas_id IN ($inKelas) AND se.academic_year_id = ? AND se.status IN ('Active', 'Graduated') AND s.deleted_at IS NULL
+            ORDER BY s.nama ASC
+        ");
+        $stmtStudents->execute(array_merge($kelasIds, [(int)$academicYearId]));
+        $students = $stmtStudents->fetchAll(PDO::FETCH_ASSOC);
+
+        $gradesByStudent = [];
+        if (!empty($examsById)) {
+            $examIds = array_keys($examsById);
+            $inExams = implode(',', array_fill(0, count($examIds), '?'));
+
+            $stmtGrades = $this->db->prepare("
+                SELECT g.student_id, g.exam_id, g.score_final, g.score_oral
+                FROM grades g
+                WHERE g.exam_id IN ($inExams)
+            ");
+            $stmtGrades->execute($examIds);
+            while ($row = $stmtGrades->fetch(PDO::FETCH_ASSOC)) {
+                $exId = (int)$row['exam_id'];
+                $hasOral = (int)($examsById[$exId]['has_oral'] ?? 0);
+                $merged = calculate_merged_grade($row['score_final'], $row['score_oral'], $hasOral);
+                if ($merged !== null) {
+                    $gradesByStudent[(int)$row['student_id']][$exId] = round((float)$merged);
+                }
+            }
+
+            $stmtAdj = $this->db->prepare("
+                SELECT ga.student_id, ga.exam_id, ga.adjusted_score
+                FROM grade_adjustments ga
+                WHERE ga.exam_id IN ($inExams)
+            ");
+            $stmtAdj->execute($examIds);
+            while ($adj = $stmtAdj->fetch(PDO::FETCH_ASSOC)) {
+                $gradesByStudent[(int)$adj['student_id']][(int)$adj['exam_id']] = round((float)$adj['adjusted_score']);
+            }
+        }
+
+        $studentRows = [];
+        foreach ($students as $st) {
+            $stId = (int)$st['student_id'];
+            $kId = (int)$st['kelas_id'];
+            if (!isset($kelasMap[$kId])) continue;
+
+            $scores = $gradesByStudent[$stId] ?? [];
+            if (empty($scores)) continue;
+
+            $avg = round(array_sum($scores) / count($scores), 2);
+            $isPutri = (strtoupper(trim((string)($st['gender'] ?? ''))) === 'P' || stripos((string)($st['gender'] ?? ''), 'Perempuan') !== false);
+
+            $kelasMap[$kId]['student_avgs'][] = $avg;
+            if ($isPutri) {
+                $kelasMap[$kId]['putri_avgs'][] = $avg;
+            } else {
+                $kelasMap[$kId]['putra_avgs'][] = $avg;
+            }
+
+            $studentRows[] = [
+                'student_id' => $stId,
+                'nama' => $st['nama'],
+                'nis' => $st['nis'],
+                'gender' => $isPutri ? 'P' : 'L',
+                'kelas_id' => $kId,
+                'kelas_short' => $kelasMap[$kId]['short_name'],
+                'tingkat' => $kelasMap[$kId]['tingkat'],
+                'tingkatan' => $kelasMap[$kId]['tingkatan'],
+                'avg' => $avg
+            ];
+        }
+
+        $classRows = [];
+        foreach ($kelasMap as $k) {
+            if (empty($k['student_avgs'])) continue;
+            $classRows[] = [
+                'id' => $k['id'],
+                'tingkat' => $k['tingkat'],
+                'abjad' => $k['abjad'],
+                'short_name' => $k['short_name'],
+                'tingkatan' => $k['tingkatan'],
+                'avg' => round(array_sum($k['student_avgs']) / count($k['student_avgs']), 2),
+                'avg_putra' => !empty($k['putra_avgs']) ? round(array_sum($k['putra_avgs']) / count($k['putra_avgs']), 2) : null,
+                'avg_putri' => !empty($k['putri_avgs']) ? round(array_sum($k['putri_avgs']) / count($k['putri_avgs']), 2) : null,
+            ];
+        }
+
+        return ['classes' => $classRows, 'students' => $studentRows];
+    }
+
+    /**
+     * Menghasilkan seluruh 8 bagian Laporan Panitia Ujian untuk sesi aktif.
+     */
+    public function getPanitiaReportData($academicYearId, $sessionId) {
+        $session = $this->getSessionById($sessionId);
+        if (!$session) {
+            return null;
+        }
+
+        $isUSA = (strtoupper(trim($session['type'] ?? '')) === 'USA');
+        $currStats = $this->computeSessionStudentAndClassStats($academicYearId, $sessionId, $isUSA);
+        $classes = $currStats['classes'];
+        $students = $currStats['students'];
+
+        // 1. Urutan Nilai Rata-Rata Perkelas (desc)
+        $classesDesc = $classes;
+        usort($classesDesc, function ($a, $b) {
+            return $b['avg'] <=> $a['avg'];
+        });
+        $highestClass = !empty($classesDesc) ? $classesDesc[0] : null;
+        $lowestClass = !empty($classesDesc) ? $classesDesc[count($classesDesc) - 1] : null;
+
+        // 2. Rekapitulasi Nilai Rata-Rata Perkelas (urutan kelas)
+        $classesOrdered = $classes;
+        $overallAvg = !empty($classesOrdered)
+            ? round(array_sum(array_column($classesOrdered, 'avg')) / count($classesOrdered), 2)
+            : 0;
+
+        // 3. Rekapitulasi Nilai Rata-Rata Kelas Putri (ranking desc)
+        $putriClasses = [];
+        foreach ($classes as $c) {
+            if ($c['avg_putri'] !== null) {
+                $putriClasses[] = [
+                    'short_name' => $c['short_name'],
+                    'avg' => $c['avg_putri']
+                ];
+            }
+        }
+        usort($putriClasses, function ($a, $b) {
+            return $b['avg'] <=> $a['avg'];
+        });
+        $putriOverallAvg = !empty($putriClasses)
+            ? round(array_sum(array_column($putriClasses, 'avg')) / count($putriClasses), 2)
+            : 0;
+
+        // 5. Rekapitulasi Nilai Rata-Rata Kelas Putra (ranking desc)
+        $putraClasses = [];
+        foreach ($classes as $c) {
+            if ($c['avg_putra'] !== null) {
+                $putraClasses[] = [
+                    'short_name' => $c['short_name'],
+                    'avg' => $c['avg_putra']
+                ];
+            }
+        }
+        usort($putraClasses, function ($a, $b) {
+            return $b['avg'] <=> $a['avg'];
+        });
+        $putraOverallAvg = !empty($putraClasses)
+            ? round(array_sum(array_column($putraClasses, 'avg')) / count($putraClasses), 2)
+            : 0;
+
+        // 4. Neraca Perbandingan Rata-Rata Setiap Kelas (Tahun Sebelumnya vs Tahun Aktif)
+        $stmtPrevYear = $this->db->prepare("SELECT * FROM academic_years WHERE id < ? ORDER BY id DESC LIMIT 1");
+        $stmtPrevYear->execute([(int)$academicYearId]);
+        $prevYear = $stmtPrevYear->fetch(PDO::FETCH_ASSOC);
+
+        $prevClassesByShort = [];
+        $prevYearName = null;
+        if ($prevYear) {
+            $prevYearName = $prevYear['name'];
+            $stmtPrevSess = $this->db->prepare("SELECT id FROM exam_sessions WHERE academic_year_id = ? AND type = ? LIMIT 1");
+            $stmtPrevSess->execute([(int)$prevYear['id'], $session['type']]);
+            $prevSessId = $stmtPrevSess->fetchColumn();
+            if ($prevSessId) {
+                $prevStats = $this->computeSessionStudentAndClassStats($prevYear['id'], $prevSessId, $isUSA);
+                foreach ($prevStats['classes'] as $pc) {
+                    $prevClassesByShort[$pc['short_name']] = $pc['avg'];
+                }
+            }
+        }
+
+        $comparisonRows = [];
+        $prevSum = 0; $prevCnt = 0;
+        $currSum = 0; $currCnt = 0;
+        foreach ($classesOrdered as $c) {
+            $prevVal = $prevClassesByShort[$c['short_name']] ?? null;
+            $currVal = $c['avg'];
+            $diff = ($prevVal !== null) ? round($currVal - $prevVal, 2) : null;
+            $ket = ($diff === null) ? '-' : ($diff > 0 ? 'Naik' : ($diff < 0 ? 'Turun' : 'Tetap'));
+            $pct = ($prevVal !== null && $prevVal > 0) ? round(($diff / $prevVal) * 100, 2) : null;
+
+            if ($prevVal !== null) {
+                $prevSum += $prevVal;
+                $prevCnt++;
+            }
+            $currSum += $currVal;
+            $currCnt++;
+
+            $comparisonRows[] = [
+                'short_name' => $c['short_name'],
+                'prev_avg' => $prevVal,
+                'curr_avg' => $currVal,
+                'diff' => $diff,
+                'status' => $ket,
+                'pct' => $pct
+            ];
+        }
+        $compPrevOverall = $prevCnt > 0 ? round($prevSum / $prevCnt, 2) : null;
+        $compCurrOverall = $currCnt > 0 ? round($currSum / $currCnt, 2) : 0;
+        $compDiffOverall = ($compPrevOverall !== null) ? round($compCurrOverall - $compPrevOverall, 2) : null;
+        $compPctOverall = ($compPrevOverall !== null && $compPrevOverall > 0) ? round(($compDiffOverall / $compPrevOverall) * 100, 2) : null;
+
+        // 6. 3 Peraih Nilai Tertinggi Putra & Putri (keseluruhan)
+        $putraStudents = array_values(array_filter($students, function ($s) { return $s['gender'] === 'L'; }));
+        $putriStudents = array_values(array_filter($students, function ($s) { return $s['gender'] === 'P'; }));
+
+        usort($putraStudents, function ($a, $b) { return $b['avg'] <=> $a['avg']; });
+        usort($putriStudents, function ($a, $b) { return $b['avg'] <=> $a['avg']; });
+
+        $top3Putra = array_slice($putraStudents, 0, 3);
+        $top3Putri = array_slice($putriStudents, 0, 3);
+
+        // 7 & 8. Peraih Nilai Tertinggi Pada Tiap Tingkatan (Putri & Putra, top 3 per tingkatan)
+        $groupTopByTingkatan = function (array $list) {
+            $groups = [];
+            foreach ($list as $st) {
+                $key = $st['tingkatan'];
+                if (!isset($groups[$key])) {
+                    $groups[$key] = [
+                        'tingkat_num' => (int)$st['tingkat'],
+                        'is_int' => (stripos($st['tingkatan'], 'INT') !== false) ? 1 : 0,
+                        'tingkatan' => $key,
+                        'students' => []
+                    ];
+                }
+                $groups[$key]['students'][] = $st;
+            }
+            uasort($groups, function ($a, $b) {
+                if ($a['tingkat_num'] !== $b['tingkat_num']) {
+                    return $a['tingkat_num'] <=> $b['tingkat_num'];
+                }
+                return $a['is_int'] <=> $b['is_int'];
+            });
+            foreach ($groups as &$g) {
+                usort($g['students'], function ($a, $b) { return $b['avg'] <=> $a['avg']; });
+                $g['students'] = array_slice($g['students'], 0, 3);
+            }
+            unset($g);
+            return array_values($groups);
+        };
+
+        return [
+            'session' => $session,
+            'classes_desc' => $classesDesc,
+            'highest_class' => $highestClass,
+            'lowest_class' => $lowestClass,
+            'classes_ordered' => $classesOrdered,
+            'overall_avg' => $overallAvg,
+            'putri_classes' => $putriClasses,
+            'putri_overall_avg' => $putriOverallAvg,
+            'putra_classes' => $putraClasses,
+            'putra_overall_avg' => $putraOverallAvg,
+            'prev_year_name' => $prevYearName,
+            'comparison_rows' => $comparisonRows,
+            'comp_prev_overall' => $compPrevOverall,
+            'comp_curr_overall' => $compCurrOverall,
+            'comp_diff_overall' => $compDiffOverall,
+            'comp_pct_overall' => $compPctOverall,
+            'top3_putra' => $top3Putra,
+            'top3_putri' => $top3Putri,
+            'top_by_tingkatan_putri' => $groupTopByTingkatan($putriStudents),
+            'top_by_tingkatan_putra' => $groupTopByTingkatan($putraStudents)
+        ];
+    }
 }

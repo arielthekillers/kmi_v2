@@ -100,4 +100,48 @@ class PanitiaController extends Controller {
         }
         redirect('/grades/panitia');
     }
+
+    /**
+     * Laporan Panitia Ujian (8 bagian) khusus sesi ujian yang berstatus Aktif.
+     */
+    public function report() {
+        require_login();
+
+        $activeAY = $this->ayModel->getActive();
+        if (!$activeAY) {
+            add_flash('Tahun ajaran aktif belum ditentukan.', 'error');
+            redirect('/');
+        }
+
+        $activeSessions = $this->gradeModel->getActiveSessions($activeAY['id']);
+        $requestedSessionId = !empty($_GET['session_id']) ? (int)$_GET['session_id'] : 0;
+
+        $selectedSession = null;
+        foreach ($activeSessions as $s) {
+            if ((int)$s['id'] === $requestedSessionId) {
+                $selectedSession = $s;
+                break;
+            }
+        }
+        if (!$selectedSession && !empty($activeSessions)) {
+            $selectedSession = $activeSessions[0];
+        }
+
+        if (!auth_can_manage_grades($selectedSession ? $selectedSession['id'] : null)) {
+            add_flash('Akses ditolak. Halaman ini khusus Admin atau Panitia Ujian.', 'error');
+            redirect('/grades');
+        }
+
+        $report = $selectedSession
+            ? $this->gradeModel->getPanitiaReportData($activeAY['id'], $selectedSession['id'])
+            : null;
+
+        $this->view('panitia/report', [
+            'title' => 'Laporan Panitia Ujian',
+            'activeAY' => $activeAY,
+            'activeSessions' => $activeSessions,
+            'selectedSession' => $selectedSession,
+            'report' => $report
+        ]);
+    }
 }

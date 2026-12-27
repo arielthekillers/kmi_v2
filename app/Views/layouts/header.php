@@ -279,6 +279,11 @@
                                             <i class="ri-scales-3-line text-amber-600 transition-colors"></i> Laporan Penyesuaian Nilai
                                         </a>
                                     <?php endif; ?>
+                                    <?php if (auth_get_role() === 'admin' || auth_is_panitia()): ?>
+                                        <a href="<?= url('/grades/panitia-report') ?>" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group/item">
+                                            <i class="ri-file-chart-2-line text-indigo-600 transition-colors"></i> Laporan Panitia Ujian
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -542,6 +547,11 @@
                     <?php if (auth_get_role() === 'admin'): ?>
                         <a href="<?= url('/grades/adjustment-report') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
                             <i class="ri-scales-3-line mr-2 text-amber-600"></i>Laporan Penyesuaian Nilai
+                        </a>
+                    <?php endif; ?>
+                    <?php if (auth_get_role() === 'admin' || auth_is_panitia()): ?>
+                        <a href="<?= url('/grades/panitia-report') ?>" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
+                            <i class="ri-file-chart-2-line mr-2 text-indigo-600"></i>Laporan Panitia Ujian
                         </a>
                     <?php endif; ?>
                 <?php endif; ?>
