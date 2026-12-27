@@ -1314,7 +1314,7 @@ class KelasController extends Controller {
         $classId = (int)($_POST['class_id'] ?? 0);
         $sessionId = (int)($_POST['session_id'] ?? 0);
         $studentId = (int)($_POST['student_id'] ?? 0);
-        $reason = trim($_POST['reason'] ?? 'Penyesuaian nilai manual');
+        $reason = trim($_POST['reason'] ?? '');
         $adjustments = $_POST['adjustments'] ?? [];
 
         $redirectUrl = '/classes/detail?id=' . $classId . '&tab=raport_detail&session_id=' . $sessionId . '&student_id=' . $studentId;
@@ -1331,6 +1331,11 @@ class KelasController extends Controller {
 
         if ($classId <= 0 || $sessionId <= 0 || $studentId <= 0 || !is_array($adjustments)) {
             add_flash('Data penyesuaian nilai tidak valid.', 'error');
+            $this->redirect($redirectUrl);
+        }
+
+        if ($reason === '') {
+            add_flash('Catatan penyesuaian wajib diisi.', 'error');
             $this->redirect($redirectUrl);
         }
 

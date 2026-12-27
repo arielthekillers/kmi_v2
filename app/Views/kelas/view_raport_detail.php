@@ -251,6 +251,14 @@
 
             <div id="manual-gap-banner" class="px-3 py-1.5 rounded-xl text-xs font-semibold border shrink-0"></div>
 
+            <div class="shrink-0">
+                <label for="manual-reason" class="block text-xs font-bold text-gray-700 mb-1">Catatan Penyesuaian <span class="text-rose-500">*</span></label>
+                <input type="text" id="manual-reason" name="reason" required
+                       value="<?= htmlspecialchars($existingReason ?? '') ?>"
+                       placeholder="Catatan wajib diisi (misal: Penyesuaian nilai sesuai ketetapan pimpinan)"
+                       class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:bg-white outline-none">
+            </div>
+
             <!-- Subject List -->
             <div class="overflow-y-auto flex-1 min-h-0 border border-gray-200 rounded-xl">
                 <table class="w-full text-left border-collapse text-xs">
@@ -292,13 +300,6 @@
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            </div>
-
-            <div class="shrink-0">
-                <label class="block text-xs font-bold text-gray-700 mb-1">Catatan Penyesuaian</label>
-                <input type="text" name="reason" value="<?= htmlspecialchars($existingReason ?: 'Penyesuaian nilai manual') ?>"
-                       placeholder="Misal: Penyesuaian nilai sesuai ketetapan pimpinan"
-                       class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:bg-white outline-none">
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 shrink-0">
