@@ -1319,7 +1319,7 @@ class KelasController extends Controller {
 
         $redirectUrl = '/classes/detail?id=' . $classId . '&tab=raport_detail&session_id=' . $sessionId . '&student_id=' . $studentId;
 
-        $kelas = $this->kelasModel->getById($classId);
+        $kelas = $this->kelasModel->find($classId);
         $role = auth_get_role();
         $userId = (int)auth_get_user_id();
         $isWaliKelas = $kelas && ((int)($kelas['teacher_id'] ?? 0) === $userId || (int)($kelas['teacher_id_2'] ?? 0) === $userId);
