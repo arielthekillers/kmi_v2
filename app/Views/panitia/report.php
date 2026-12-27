@@ -63,69 +63,66 @@ $fmtNum = function ($val) {
         margin: 0 !important;
     }
     .report-sheet {
-        display: block !important;
         box-shadow: none !important;
         border: none !important;
         border-radius: 0 !important;
         padding: 10mm 12mm !important;
         margin: 0 !important;
-        page-break-after: always;
-    }
-    .report-sheet:last-of-type {
-        page-break-after: auto;
+        max-width: 100% !important;
     }
 }
 </style>
 
-<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
     <!-- Control Bar -->
-    <div class="no-print bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-lg sm:text-xl font-extrabold text-gray-900 flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                        <i class="ri-file-chart-2-line text-lg"></i>
-                    </span>
-                    Laporan Panitia Ujian
-                </h1>
-                <p class="text-xs text-gray-500 mt-1">
-                    Hanya menampilkan sesi ujian berstatus <strong>Aktif</strong> pada Tahun Ajaran <strong><?= htmlspecialchars($aySlash) ?></strong>.
-                </p>
+    <div class="no-print bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i class="ri-file-chart-2-line text-xl"></i>
+                </span>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-gray-900">Laporan Panitia Ujian</h1>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        Sesi ujian berstatus <strong>Aktif</strong> &bull; Tahun Ajaran <strong><?= htmlspecialchars($aySlash) ?></strong>
+                    </p>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                <?php if (!empty($activeSessions)): ?>
-                    <form method="GET" action="<?= url('/grades/panitia-report') ?>">
-                        <select name="session_id" onchange="this.form.submit()"
-                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <?php if (!empty($activeSessions)): ?>
+                <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                    <form method="GET" action="<?= url('/grades/panitia-report') ?>" class="contents">
+                        <select name="session_id" onchange="this.form.submit()" aria-label="Pilih Sesi Ujian Aktif"
+                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer">
                             <?php foreach ($activeSessions as $as): ?>
                                 <option value="<?= (int)$as['id'] ?>" <?= ($selectedSession && $selectedSession['id'] == $as['id']) ? 'selected' : '' ?>>
-                                    Sesi Aktif: <?= htmlspecialchars($as['type']) ?>
+                                    Sesi: <?= htmlspecialchars($as['type']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                     </form>
-                    <button type="button" onclick="printAllPanitiaSheets()"
-                            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-                        <i class="ri-printer-line text-sm"></i> Cetak / Save PDF (Semua Halaman)
-                    </button>
-                <?php endif; ?>
-            </div>
-        </div>
 
-        <?php if (!empty($report)): ?>
-            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100" id="sheet-filter-pills">
-                <button type="button" onclick="filterPanitiaSheet('all', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Semua (8 Bagian)</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-1', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">1. Urutan Kelas</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-2', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">2. Rekap Perkelas</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-3', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">3. Kelas Putri</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-4', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">4. Neraca Perbandingan</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-5', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">5. Kelas Putra</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-6', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">6. 3 Peraih Tertinggi</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-7', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">7. Juara Kelas Putri</button>
-                <button type="button" onclick="filterPanitiaSheet('sheet-8', this)" class="sheet-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">8. Juara Kelas Putra</button>
-            </div>
-        <?php endif; ?>
+                    <?php if (!empty($report)): ?>
+                        <select id="panitia-sheet-select" onchange="selectPanitiaSheet(this.value)" aria-label="Pilih Jenis Laporan"
+                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer min-w-[230px]">
+                            <option value="sheet-1" selected>1. Urutan Nilai Rata-Rata Perkelas</option>
+                            <option value="sheet-2">2. Rekapitulasi Rata-Rata Perkelas</option>
+                            <option value="sheet-3">3. Rekapitulasi Rata-Rata Kelas Putri</option>
+                            <option value="sheet-4">4. Neraca Perbandingan Rata-Rata Kelas</option>
+                            <option value="sheet-5">5. Rekapitulasi Rata-Rata Kelas Putra</option>
+                            <option value="sheet-6">6. 3 Peraih Nilai Tertinggi Putra &amp; Putri</option>
+                            <option value="sheet-7">7. Peraih Nilai Tertinggi Tiap Kelas Putri</option>
+                            <option value="sheet-8">8. Peraih Nilai Tertinggi Tiap Kelas Putra</option>
+                        </select>
+
+                        <button type="button" onclick="window.print()"
+                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <i class="ri-printer-line text-sm"></i> Cetak / Save PDF
+                        </button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 
     <?php if (empty($activeSessions)): ?>
@@ -177,7 +174,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 2: REKAPITULASI NILAI RATA-RATA PERKELAS -->
-        <section id="sheet-2" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-2" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-5 text-sm">
                 <div>REKAPITULASI NILAI RATA-RATA PERKELAS</div>
                 <div><?= htmlspecialchars($sessionUpper) ?> <?= htmlspecialchars($aySlash) ?> M</div>
@@ -213,7 +210,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 3: REKAPITULASI NILAI RATA-RATA KELAS PUTRI -->
-        <section id="sheet-3" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-3" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-4 text-sm">
                 <div>REKAPITULASI NILAI RATA-RATA KELAS PUTRI</div>
             </div>
@@ -244,7 +241,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 4: NERACA PERBANDINGAN RATA-RATA SETIAP KELAS -->
-        <section id="sheet-4" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-4" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-5 text-sm">
                 <div>NERACA PERBANDINGAN RATA-RATA SETIAP KELAS</div>
                 <div><?= htmlspecialchars($sessionUpper) ?> <?= $report['prev_year_name'] ? htmlspecialchars(str_replace('-', '/', $report['prev_year_name'])) . ' DENGAN ' : '' ?><?= htmlspecialchars($aySlash) ?></div>
@@ -300,7 +297,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 5: REKAPITULASI NILAI RATA-RATA KELAS PUTRA -->
-        <section id="sheet-5" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-5" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-4 text-sm">
                 <div>REKAPITULASI NILAI RATA-RATA KELAS PUTRA</div>
             </div>
@@ -331,7 +328,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 6: 3 PERAIH NILAI TERTINGGI PUTRA & PUTRI -->
-        <section id="sheet-6" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10 space-y-6">
+        <section id="sheet-6" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10 space-y-6">
             <div>
                 <div class="text-center font-bold uppercase leading-snug mb-3 text-sm">
                     <div>3 PERAIH NILAI TERTINGGI PUTRA</div>
@@ -392,7 +389,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 7: PERAIH NILAI TERTINGGI PADA TIAP KELAS PUTRI -->
-        <section id="sheet-7" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-7" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-4 text-sm">
                 <div>PERAIH NILAI TERTINGGI PADA TIAP KELAS PUTRI</div>
                 <div><?= htmlspecialchars($sessionUpper) ?> <?= htmlspecialchars($aySlash) ?></div>
@@ -429,7 +426,7 @@ $fmtNum = function ($val) {
         </section>
 
         <!-- SHEET 8: PERAIH NILAI TERTINGGI PADA TIAP KELAS PUTRA -->
-        <section id="sheet-8" class="report-sheet rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
+        <section id="sheet-8" class="report-sheet hidden rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-10">
             <div class="text-center font-bold uppercase leading-snug mb-4 text-sm">
                 <div>PERAIH NILAI TERTINGGI PADA TIAP KELAS PUTRA</div>
                 <div><?= htmlspecialchars($sessionUpper) ?> <?= htmlspecialchars($aySlash) ?></div>
@@ -469,27 +466,10 @@ $fmtNum = function ($val) {
 </main>
 
 <script>
-function filterPanitiaSheet(targetId, btn) {
-    document.querySelectorAll('.sheet-pill').forEach(p => {
-        p.classList.remove('bg-indigo-600', 'text-white');
-        p.classList.add('bg-gray-100', 'text-gray-700');
-    });
-    if (btn) {
-        btn.classList.remove('bg-gray-100', 'text-gray-700');
-        btn.classList.add('bg-indigo-600', 'text-white');
-    }
-
+function selectPanitiaSheet(targetId) {
     document.querySelectorAll('.report-sheet').forEach(sec => {
-        if (targetId === 'all' || sec.id === targetId) {
-            sec.classList.remove('hidden');
-        } else {
-            sec.classList.add('hidden');
-        }
+        sec.classList.toggle('hidden', sec.id !== targetId);
     });
-}
-
-function printAllPanitiaSheets() {
-    window.print();
 }
 </script>
 
