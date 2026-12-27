@@ -73,27 +73,27 @@ $fmtNum = function ($val) {
 }
 </style>
 
-<main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
     <!-- Control Bar -->
     <div class="no-print bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex items-start gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
                 <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                     <i class="ri-file-chart-2-line text-xl"></i>
                 </span>
-                <div>
-                    <h1 class="text-base sm:text-lg font-extrabold text-gray-900">Laporan Panitia Ujian</h1>
-                    <p class="text-xs text-gray-500 mt-0.5">
-                        Sesi ujian berstatus <strong>Aktif</strong> &bull; Tahun Ajaran <strong><?= htmlspecialchars($aySlash) ?></strong>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-extrabold text-gray-900 truncate">Laporan Panitia Ujian</h1>
+                    <p class="text-xs text-gray-500 truncate">
+                        Sesi <strong>Aktif</strong> &bull; TA <strong><?= htmlspecialchars($aySlash) ?></strong>
                     </p>
                 </div>
             </div>
 
             <?php if (!empty($activeSessions)): ?>
-                <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                <div class="flex flex-col sm:flex-row lg:flex-nowrap items-stretch sm:items-center gap-2 shrink-0">
                     <form method="GET" action="<?= url('/grades/panitia-report') ?>" class="contents">
                         <select name="session_id" onchange="this.form.submit()" aria-label="Pilih Sesi Ujian Aktif"
-                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer">
+                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer shrink-0">
                             <?php foreach ($activeSessions as $as): ?>
                                 <option value="<?= (int)$as['id'] ?>" <?= ($selectedSession && $selectedSession['id'] == $as['id']) ? 'selected' : '' ?>>
                                     Sesi: <?= htmlspecialchars($as['type']) ?>
@@ -104,7 +104,7 @@ $fmtNum = function ($val) {
 
                     <?php if (!empty($report)): ?>
                         <select id="panitia-sheet-select" onchange="selectPanitiaSheet(this.value)" aria-label="Pilih Jenis Laporan"
-                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer min-w-[230px]">
+                                class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none cursor-pointer sm:w-64">
                             <option value="sheet-1" selected>1. Urutan Nilai Rata-Rata Perkelas</option>
                             <option value="sheet-2">2. Rekapitulasi Rata-Rata Perkelas</option>
                             <option value="sheet-3">3. Rekapitulasi Rata-Rata Kelas Putri</option>
@@ -116,7 +116,7 @@ $fmtNum = function ($val) {
                         </select>
 
                         <button type="button" onclick="window.print()"
-                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                             <i class="ri-printer-line text-sm"></i> Cetak / Save PDF
                         </button>
                     <?php endif; ?>
