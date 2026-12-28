@@ -80,9 +80,10 @@ class ScheduleModel extends Model {
     }
 
     /**
-     * Get replacement (2nd / latest) schedule entry for each slot in a class that has more than 1 entry
+     * Get replacement (2nd / latest) schedule entry for each slot in a class that differs from primary
      */
     public function getReplacementScheduleByClass($classId) {
+        $primary = $this->getPrimaryScheduleByClass($classId);
         $stmt = $this->db->prepare("
             SELECT s.* 
             FROM schedules s
@@ -97,6 +98,10 @@ class ScheduleModel extends Model {
         $stmt->execute([$classId, $this->academic_year_id]);
         $result = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $primSlot = $primary[$row['day']][$row['hour']] ?? null;
+            if ($primSlot && (int)$primSlot['mapel'] === (int)$row['subject_id'] && (int)$primSlot['pengajar'] === (int)$row['teacher_id']) {
+                continue;
+            }
             $result[$row['day']][$row['hour']] = [
                 'id' => $row['id'],
                 'mapel' => $row['subject_id'],
@@ -154,15 +159,25 @@ class ScheduleModel extends Model {
 
     /**
      * Add Jadwal Pengganti (Pergantian Resmi):
-     * Inserts new history entries for slots that have changed.
+     * Inserts new history entries for slots that have changed, or safely reverts to primary when cleared.
      */
     public function updateBatchPengganti($classId, $scheduleData) {
         try {
             $this->db->beginTransaction();
 
             $currentActive = $this->getByClass($classId);
+            $primarySchedule = $this->getPrimaryScheduleByClass($classId);
+            $replacementSchedule = $this->getReplacementScheduleByClass($classId);
 
             $stmtInsert = $this->db->prepare("INSERT INTO schedules (kelas_id, day, hour, subject_id, teacher_id, academic_year_id) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmtCheckAtt = $this->db->prepare("
+                SELECT COUNT(*) FROM attendance_logs 
+                WHERE kelas_id = ? AND hour = ? AND subject_id = ? AND teacher_id = ? AND academic_year_id = ?
+            ");
+            $stmtDeleteReplacements = $this->db->prepare("
+                DELETE FROM schedules 
+                WHERE kelas_id = ? AND academic_year_id = ? AND day = ? AND hour = ? AND id > ?
+            ");
 
             foreach ($scheduleData as $day => $hours) {
                 foreach ($hours as $hour => $slot) {
@@ -177,6 +192,41 @@ class ScheduleModel extends Model {
                         // Insert replacement entry if different from currently active slot
                         if ($activeMapel != $mapelId || $activePengajar != $pengajarId) {
                             $stmtInsert->execute([$classId, $day, $hour, $mapelId, $pengajarId, $this->academic_year_id]);
+                        }
+                    } else {
+                        // Slot dikosongkan ("Ikut Utama"): kembalikan ke Jadwal Utama jika sebelumnya ada pengganti
+                        $repSlot = $replacementSchedule[$day][$hour] ?? null;
+                        $primSlot = $primarySchedule[$day][$hour] ?? null;
+                        if ($repSlot && $primSlot) {
+                            $stmtCheckAtt->execute([
+                                $classId,
+                                $hour,
+                                $repSlot['mapel'],
+                                $repSlot['pengajar'],
+                                $this->academic_year_id
+                            ]);
+                            $hasAttendanceHistory = ((int)$stmtCheckAtt->fetchColumn() > 0);
+
+                            if (!$hasAttendanceHistory) {
+                                // Belum pernah dipakai absensi -> hapus entri pengganti agar kembali bersih ke Jadwal Utama
+                                $stmtDeleteReplacements->execute([
+                                    $classId,
+                                    $this->academic_year_id,
+                                    $day,
+                                    $hour,
+                                    $primSlot['id']
+                                ]);
+                            } elseif ($activeMapel != $primSlot['mapel'] || $activePengajar != $primSlot['pengajar']) {
+                                // Sudah ada riwayat absensi -> catat baris baru menyalin Jadwal Utama agar riwayat tetap terjaga
+                                $stmtInsert->execute([
+                                    $classId,
+                                    $day,
+                                    $hour,
+                                    $primSlot['mapel'],
+                                    $primSlot['pengajar'],
+                                    $this->academic_year_id
+                                ]);
+                            }
                         }
                     }
                 }
