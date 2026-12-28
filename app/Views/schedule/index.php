@@ -468,6 +468,32 @@
 </main>
 
 <!-- 4. Single Slot Modal: Edit Jadwal Utama / Pergantian Pengajar & Pelajaran (Per Hari & Jam) -->
+<style>
+.ts-dropdown {
+    z-index: 10050 !important;
+}
+#slotEditModal .ts-wrapper.single {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+#slotEditModal .ts-wrapper.single .ts-control {
+    border: 1px solid #d1d5db !important;
+    border-radius: 0.75rem !important;
+    padding: 0.55rem 0.75rem !important;
+    background-color: #f9fafb !important;
+    font-size: 0.8125rem !important;
+    font-weight: 500 !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+}
+#slotEditModal .ts-wrapper.single.focus .ts-control {
+    background-color: #ffffff !important;
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2) !important;
+}
+</style>
 <div id="slotEditModal" class="hidden fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
         <form action="<?= url('/schedule/store') ?>" method="POST" id="slotEditForm" onsubmit="return confirmSlotEditSubmit()">
@@ -494,7 +520,7 @@
 
                 <div>
                     <label id="slot_mapel_label" class="block text-xs font-bold text-gray-700 mb-1">Mata Pelajaran</label>
-                    <select id="slot_mapel_select" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                    <select id="slot_mapel_select" class="w-full text-xs">
                         <option value="" id="slot_mapel_empty_opt">- Kosongkan -</option>
                         <?php foreach ($subjectOptions as $p): ?>
                             <option value="<?= $p['id'] ?>"><?= htmlspecialchars($p['nama']) ?></option>
@@ -504,7 +530,7 @@
 
                 <div>
                     <label id="slot_pengajar_label" class="block text-xs font-bold text-gray-700 mb-1">Pengajar</label>
-                    <select id="slot_pengajar_select" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                    <select id="slot_pengajar_select" class="w-full text-xs">
                         <option value="" id="slot_pengajar_empty_opt">- Kosongkan -</option>
                         <?php foreach ($pengajarData as $u): ?>
                             <option value="<?= $u['id'] ?>"><?= htmlspecialchars($u['nama']) ?></option>
