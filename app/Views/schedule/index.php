@@ -97,41 +97,57 @@
                                     <?= $day ?>
                                 </td>
                                 <?php foreach ($hours as $h): ?>
-                                    <td class="px-2 py-3 text-center align-top border-l border-gray-100 hover:bg-gray-50 transition-colors">
+                                    <td class="px-2 py-2.5 text-center align-top border-l border-gray-100 hover:bg-gray-50/90 transition-colors group">
                                         <?php 
                                         if ($selectedKelasId) {
                                             // Class View
                                             $primary = $primaryJadwal[$day][$h] ?? [];
                                             $replacement = $replacementJadwal[$day][$h] ?? [];
 
-                                            $hasReplacement = !empty($replacement['mapel']) && 
-                                                              ($replacement['mapel'] != ($primary['mapel'] ?? '') || $replacement['pengajar'] != ($primary['pengajar'] ?? ''));
+                                            $primMapelId = $primary['mapel'] ?? '';
+                                            $primPengajarId = $primary['pengajar'] ?? '';
+                                            $repMapelId = $replacement['mapel'] ?? '';
+                                            $repPengajarId = $replacement['pengajar'] ?? '';
+
+                                            $primMapelName = $pelajaranData[$primMapelId]['nama'] ?? '-';
+                                            $primPengajarName = $pengajarData[$primPengajarId]['nama'] ?? '-';
+
+                                            $slotPayload = htmlspecialchars(json_encode([
+                                                'day' => $day,
+                                                'hour' => (int)$h,
+                                                'prim_mapel' => $primMapelId,
+                                                'prim_pengajar' => $primPengajarId,
+                                                'prim_mapel_name' => $primMapelName,
+                                                'prim_pengajar_name' => $primPengajarName,
+                                                'rep_mapel' => $repMapelId,
+                                                'rep_pengajar' => $repPengajarId,
+                                            ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8');
+
+                                            echo '<div class="flex items-center justify-end gap-1 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity">';
+                                            echo '<button type="button" data-slot="' . $slotPayload . '" onclick="openSlotModal(\'utama\', JSON.parse(this.dataset.slot))" class="w-6 h-6 rounded hover:bg-indigo-50 text-gray-400 hover:text-indigo-600 inline-flex items-center justify-center transition-colors" title="Edit Jadwal Utama (Hari ' . htmlspecialchars($day) . ' Jam ke-' . $h . ')"><i class="ri-edit-line text-sm"></i></button>';
+                                            echo '<button type="button" data-slot="' . $slotPayload . '" onclick="openSlotModal(\'pengganti\', JSON.parse(this.dataset.slot))" class="w-6 h-6 rounded hover:bg-amber-50 text-gray-400 hover:text-amber-600 inline-flex items-center justify-center transition-colors" title="Pergantian Pengajar / Pelajaran (Hari ' . htmlspecialchars($day) . ' Jam ke-' . $h . ')"><i class="ri-user-shared-line text-sm"></i></button>';
+                                            echo '</div>';
+
+                                            $hasReplacement = !empty($repMapelId) && 
+                                                              ($repMapelId != $primMapelId || $repPengajarId != $primPengajarId);
 
                                             if ($hasReplacement) {
                                                 // 1. Render Old (Strikethrough / Coret)
-                                                $oldMapelName = $pelajaranData[$primary['mapel']]['nama'] ?? '-';
-                                                $oldPengajarName = $pengajarData[$primary['pengajar']]['nama'] ?? '-';
                                                 echo '<div class="opacity-50 line-through decoration-red-500 decoration-2 mb-2 p-1 bg-gray-50 rounded border border-gray-200" title="Jadwal Sebelumnya">';
-                                                echo '<div class="text-xs font-semibold text-gray-500 line-clamp-1">' . htmlspecialchars($oldMapelName) . '</div>';
-                                                echo '<div class="text-[10px] text-gray-400 line-clamp-1">' . htmlspecialchars($oldPengajarName) . '</div>';
+                                                echo '<div class="text-xs font-semibold text-gray-500 line-clamp-1">' . htmlspecialchars($primMapelName) . '</div>';
+                                                echo '<div class="text-[10px] text-gray-400 line-clamp-1">' . htmlspecialchars($primPengajarName) . '</div>';
                                                 echo '</div>';
 
                                                 // 2. Render New Active (Replacement)
-                                                $newMapelName = $pelajaranData[$replacement['mapel']]['nama'] ?? '-';
-                                                $newPengajarName = $pengajarData[$replacement['pengajar']]['nama'] ?? '-';
+                                                $newMapelName = $pelajaranData[$repMapelId]['nama'] ?? '-';
+                                                $newPengajarName = $pengajarData[$repPengajarId]['nama'] ?? '-';
                                                 echo '<div class="font-semibold text-indigo-700 mb-1 line-clamp-2" title="' . htmlspecialchars($newMapelName) . '">' . htmlspecialchars($newMapelName) . '</div>';
                                                 echo '<div class="text-xs text-gray-500 line-clamp-2" title="' . htmlspecialchars($newPengajarName) . '">' . htmlspecialchars($newPengajarName) . '</div>';
                                             } else {
                                                 // Normal Active Slot
-                                                $mapelId = $primary['mapel'] ?? '';
-                                                $pengajarId = $primary['pengajar'] ?? '';
-                                                
-                                                $mapelName = $pelajaranData[$mapelId]['nama'] ?? '-';
-                                                $pengajarName = $pengajarData[$pengajarId]['nama'] ?? '-';
-                                                
-                                                if ($mapelId) {
-                                                    echo '<div class="font-semibold text-indigo-700 mb-1 line-clamp-2" title="'.htmlspecialchars($mapelName).'">'.htmlspecialchars($mapelName).'</div>';
-                                                    echo '<div class="text-xs text-gray-500 line-clamp-2" title="'.htmlspecialchars($pengajarName).'">'.htmlspecialchars($pengajarName).'</div>';
+                                                if ($primMapelId) {
+                                                    echo '<div class="font-semibold text-indigo-700 mb-1 line-clamp-2" title="'.htmlspecialchars($primMapelName).'">'.htmlspecialchars($primMapelName).'</div>';
+                                                    echo '<div class="text-xs text-gray-500 line-clamp-2" title="'.htmlspecialchars($primPengajarName).'">'.htmlspecialchars($primPengajarName).'</div>';
                                                 } else {
                                                     echo '<span class="text-gray-300">-</span>';
                                                 }
@@ -451,6 +467,64 @@
 
 </main>
 
+<!-- 4. Single Slot Modal: Edit Jadwal Utama / Pergantian Pengajar & Pelajaran (Per Hari & Jam) -->
+<div id="slotEditModal" class="hidden fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+        <form action="<?= url('/schedule/store') ?>" method="POST" id="slotEditForm" onsubmit="return confirmSlotEditSubmit()">
+            <?= csrf_token_field() ?>
+            <input type="hidden" name="kelas_id" value="<?= htmlspecialchars($selectedKelasId) ?>">
+            <input type="hidden" name="mode" id="slot_mode_input" value="utama">
+
+            <div class="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
+                <div>
+                    <span id="slot_mode_badge" class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md mb-1">Jadwal Utama</span>
+                    <h3 id="slot_modal_title" class="text-base font-extrabold text-gray-900">Edit Jadwal</h3>
+                    <p id="slot_modal_subtitle" class="text-xs text-gray-500 mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeSlotModal()" class="text-gray-400 hover:text-gray-600 p-1">
+                    <i class="ri-close-line text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div id="slot_primary_info" class="hidden p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs">
+                    <span class="text-[10px] font-bold uppercase text-gray-400 block mb-0.5">Jadwal Utama Saat Ini</span>
+                    <div class="font-bold text-gray-800" id="slot_primary_text">-</div>
+                </div>
+
+                <div>
+                    <label id="slot_mapel_label" class="block text-xs font-bold text-gray-700 mb-1">Mata Pelajaran</label>
+                    <select id="slot_mapel_select" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                        <option value="" id="slot_mapel_empty_opt">- Kosongkan -</option>
+                        <?php foreach ($subjectOptions as $p): ?>
+                            <option value="<?= $p['id'] ?>"><?= htmlspecialchars($p['nama']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div>
+                    <label id="slot_pengajar_label" class="block text-xs font-bold text-gray-700 mb-1">Pengajar</label>
+                    <select id="slot_pengajar_select" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
+                        <option value="" id="slot_pengajar_empty_opt">- Kosongkan -</option>
+                        <?php foreach ($pengajarData as $u): ?>
+                            <option value="<?= $u['id'] ?>"><?= htmlspecialchars($u['nama']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeSlotModal()" class="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 rounded-xl text-xs font-bold transition">
+                    Batal
+                </button>
+                <button type="submit" id="slot_submit_btn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <i class="ri-save-line"></i> <span id="slot_submit_text">Simpan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     function toggleModal(id) {
         document.getElementById(id).classList.toggle('hidden');
@@ -461,6 +535,89 @@
 
     function openEditModal(modalId) {
         toggleModal(modalId || 'editJadwalModal');
+    }
+
+    let slotMapelTs = null;
+    let slotPengajarTs = null;
+
+    function openSlotModal(mode, slot) {
+        const modal = document.getElementById('slotEditModal');
+        const modeInput = document.getElementById('slot_mode_input');
+        const badge = document.getElementById('slot_mode_badge');
+        const title = document.getElementById('slot_modal_title');
+        const subtitle = document.getElementById('slot_modal_subtitle');
+        const primInfo = document.getElementById('slot_primary_info');
+        const primText = document.getElementById('slot_primary_text');
+        const mapelSel = document.getElementById('slot_mapel_select');
+        const pengajarSel = document.getElementById('slot_pengajar_select');
+        const mapelLabel = document.getElementById('slot_mapel_label');
+        const pengajarLabel = document.getElementById('slot_pengajar_label');
+        const submitBtn = document.getElementById('slot_submit_btn');
+        const submitText = document.getElementById('slot_submit_text');
+
+        // Destroy existing TomSelect instances before updating option text & values
+        if (slotMapelTs) { slotMapelTs.destroy(); slotMapelTs = null; }
+        if (slotPengajarTs) { slotPengajarTs.destroy(); slotPengajarTs = null; }
+
+        modeInput.value = mode;
+        mapelSel.name = `schedule[${slot.day}][${slot.hour}][mapel]`;
+        pengajarSel.name = `schedule[${slot.day}][${slot.hour}][pengajar]`;
+
+        subtitle.textContent = `Hari ${slot.day} • Jam ke-${slot.hour}`;
+
+        if (mode === 'pengganti') {
+            badge.className = 'inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md mb-1 bg-amber-100 text-amber-800';
+            badge.textContent = 'Jadwal Pengganti';
+            title.textContent = 'Pergantian Pengajar / Pelajaran';
+            mapelLabel.textContent = 'Mata Pelajaran Pengganti';
+            pengajarLabel.textContent = 'Pengajar Pengganti';
+            document.getElementById('slot_mapel_empty_opt').textContent = '- Tidak ada pengganti (Ikut Utama) -';
+            document.getElementById('slot_pengajar_empty_opt').textContent = '- Tidak ada pengganti (Ikut Utama) -';
+
+            primInfo.classList.remove('hidden');
+            primText.textContent = slot.prim_mapel ? `${slot.prim_mapel_name} — ${slot.prim_pengajar_name}` : '(Slot utama masih kosong)';
+
+            mapelSel.value = slot.rep_mapel ? String(slot.rep_mapel) : '';
+            pengajarSel.value = slot.rep_pengajar ? String(slot.rep_pengajar) : '';
+
+            submitBtn.className = 'px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5';
+            submitText.textContent = 'Simpan Pergantian';
+        } else {
+            badge.className = 'inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md mb-1 bg-indigo-100 text-indigo-800';
+            badge.textContent = 'Jadwal Utama';
+            title.textContent = 'Edit Jadwal Utama';
+            mapelLabel.textContent = 'Mata Pelajaran';
+            pengajarLabel.textContent = 'Pengajar';
+            document.getElementById('slot_mapel_empty_opt').textContent = '- Kosongkan Slot -';
+            document.getElementById('slot_pengajar_empty_opt').textContent = '- Kosongkan Slot -';
+
+            primInfo.classList.add('hidden');
+
+            mapelSel.value = slot.prim_mapel ? String(slot.prim_mapel) : '';
+            pengajarSel.value = slot.prim_pengajar ? String(slot.prim_pengajar) : '';
+
+            submitBtn.className = 'px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5';
+            submitText.textContent = 'Simpan Jadwal Utama';
+        }
+
+        modal.classList.remove('hidden');
+
+        if (typeof TomSelect !== 'undefined') {
+            slotMapelTs = new TomSelect(mapelSel, { allowEmptyOption: true, dropdownParent: 'body' });
+            slotPengajarTs = new TomSelect(pengajarSel, { allowEmptyOption: true, dropdownParent: 'body' });
+        }
+    }
+
+    function closeSlotModal() {
+        document.getElementById('slotEditModal').classList.add('hidden');
+    }
+
+    function confirmSlotEditSubmit() {
+        const mode = document.getElementById('slot_mode_input').value;
+        if (mode === 'pengganti') {
+            return confirm('Simpan Pergantian Pengajar / Pelajaran pada jam ini?');
+        }
+        return confirm('Simpan perubahan Jadwal Utama pada jam ini?');
     }
 </script>
 
