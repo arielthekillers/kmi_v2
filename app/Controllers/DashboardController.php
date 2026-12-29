@@ -84,11 +84,19 @@ class DashboardController extends Controller {
         }
 
         // 5. Attendance Summary (Tanqih)
-        // Total Slots Today for this year
-        $sqlSlots = "SELECT COUNT(*) FROM schedules WHERE day = ? AND academic_year_id = ?";
+        // Total Slots Today for this year (latest per kelas, day, hour)
+        $sqlSlots = "
+            SELECT COUNT(*) FROM schedules s
+            INNER JOIN (
+                SELECT MAX(id) as max_id
+                FROM schedules
+                WHERE day = ? AND academic_year_id = ?
+                GROUP BY kelas_id, hour
+            ) latest ON s.id = latest.max_id
+        ";
         $paramsSlots = [$todayDay, $yearId];
         if ($role === 'pengajar' && $userId) {
-            $sqlSlots .= " AND teacher_id = ?";
+            $sqlSlots .= " WHERE s.teacher_id = ?";
             $paramsSlots[] = $userId;
         }
         $stmtSlots = $pdo->prepare($sqlSlots);

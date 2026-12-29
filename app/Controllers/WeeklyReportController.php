@@ -111,7 +111,17 @@ class WeeklyReportController extends Controller {
             $ayId = $activeAy['id'] ?? null;
         }
         
-        $schedulesSql = "SELECT s.*, u.nama as teacher_nama FROM schedules s JOIN users u ON s.teacher_id = u.id WHERE s.academic_year_id = ?";
+        $schedulesSql = "
+            SELECT s.*, u.nama as teacher_nama
+            FROM schedules s
+            INNER JOIN (
+                SELECT MAX(id) as max_id
+                FROM schedules
+                WHERE academic_year_id = ?
+                GROUP BY kelas_id, day, hour
+            ) latest ON s.id = latest.max_id
+            JOIN users u ON s.teacher_id = u.id
+        ";
         $stmt = $db->prepare($schedulesSql);
         $stmt->execute([$ayId]);
         $schedules = $stmt->fetchAll(\PDO::FETCH_ASSOC);

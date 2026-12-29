@@ -168,10 +168,15 @@ class TvShowcaseController extends Controller {
                        sub.nama as mapel_nama,
                        u.nama as teacher_nama, u.id as teacher_user_id
                 FROM schedules s
+                INNER JOIN (
+                    SELECT MAX(id) as max_id
+                    FROM schedules
+                    WHERE day = ? AND academic_year_id = ?
+                    GROUP BY kelas_id, hour
+                ) latest ON s.id = latest.max_id
                 JOIN kelas k ON s.kelas_id = k.id
                 JOIN subjects sub ON s.subject_id = sub.id
                 LEFT JOIN users u ON s.teacher_id = u.id
-                WHERE s.day = ? AND s.academic_year_id = ?
                 ORDER BY s.hour ASC, k.legacy_id ASC";
 
         $stmt = $pdo->prepare($sql);

@@ -25,10 +25,15 @@ class AttendanceModel extends Model {
                        sub.nama as mapel_nama,
                        u.nama as teacher_nama
                 FROM schedules s
+                INNER JOIN (
+                    SELECT MAX(id) as max_id
+                    FROM schedules
+                    WHERE day = ? AND academic_year_id = ?
+                    GROUP BY kelas_id, hour
+                ) latest ON s.id = latest.max_id
                 JOIN kelas k ON s.kelas_id = k.id
                 JOIN subjects sub ON s.subject_id = sub.id
                 LEFT JOIN users u ON s.teacher_id = u.id
-                WHERE s.day = ? AND s.academic_year_id = ?
                 ORDER BY s.hour ASC, k.tingkat ASC, k.abjad ASC";
 
         $stmt = $this->db->prepare($sql);
@@ -273,14 +278,19 @@ class AttendanceModel extends Model {
     public function getTeacherReportStats($startDate, $endDate, $academicYearId = null) {
         $ayId = $academicYearId ?? $this->academic_year_id;
 
-        // 1. Fetch all schedules for this academic year
+        // 1. Fetch latest schedules for this academic year
         $schedulesSql = "
             SELECT s.*, u.nama as teacher_nama, sub.nama as mapel_nama, k.tingkat, k.abjad
             FROM schedules s
+            INNER JOIN (
+                SELECT MAX(id) as max_id
+                FROM schedules
+                WHERE academic_year_id = ?
+                GROUP BY kelas_id, day, hour
+            ) latest ON s.id = latest.max_id
             JOIN users u ON s.teacher_id = u.id
             JOIN subjects sub ON s.subject_id = sub.id
             JOIN kelas k ON s.kelas_id = k.id
-            WHERE s.academic_year_id = ?
             ORDER BY k.tingkat ASC, k.abjad ASC, s.hour ASC
         ";
         $stmt = $this->db->prepare($schedulesSql);
