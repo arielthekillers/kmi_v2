@@ -172,7 +172,7 @@ class ScheduleModel extends Model {
             $stmtInsert = $this->db->prepare("INSERT INTO schedules (kelas_id, day, hour, subject_id, teacher_id, academic_year_id) VALUES (?, ?, ?, ?, ?, ?)");
             $stmtCheckAtt = $this->db->prepare("
                 SELECT COUNT(*) FROM attendance_logs 
-                WHERE kelas_id = ? AND hour = ? AND subject_id = ? AND teacher_id = ? AND academic_year_id = ?
+                WHERE kelas_id = ? AND hour = ? AND teacher_id = ? AND academic_year_id = ?
             ");
             $stmtDeleteReplacements = $this->db->prepare("
                 DELETE FROM schedules 
@@ -201,7 +201,6 @@ class ScheduleModel extends Model {
                             $stmtCheckAtt->execute([
                                 $classId,
                                 $hour,
-                                $repSlot['mapel'],
                                 $repSlot['pengajar'],
                                 $this->academic_year_id
                             ]);
