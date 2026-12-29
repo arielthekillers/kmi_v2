@@ -106,7 +106,7 @@ class WeeklyReportController extends Controller {
         $db = \App\Core\Database::getInstance()->getConnection();
         $ayId = $_SESSION['academic_year_id'] ?? null;
         if (!$ayId) {
-            $ayModel = new \App\Models\AcademicYearModel();
+            $ayModel = new AcademicYearModel();
             $activeAy = $ayModel->getActive();
             $ayId = $activeAy['id'] ?? null;
         }
@@ -431,7 +431,7 @@ class WeeklyReportController extends Controller {
 
         $ayId = $_SESSION['academic_year_id'] ?? null;
         if (!$ayId) {
-            $ayModel = new \App\Models\AcademicYearModel();
+            $ayModel = new AcademicYearModel();
             $activeAy = $ayModel->getActive();
             $ayId = $activeAy['id'] ?? null;
         }
@@ -602,7 +602,7 @@ class WeeklyReportController extends Controller {
 
         $ayId = $_SESSION['academic_year_id'] ?? null;
         if (!$ayId) {
-            $ayModel = new \App\Models\AcademicYearModel();
+            $ayModel = new AcademicYearModel();
             $activeAy = $ayModel->getActive();
             $ayId = $activeAy['id'] ?? null;
         }
